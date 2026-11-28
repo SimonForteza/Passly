@@ -131,6 +131,40 @@ exportá `PASSLY_DB_PASSWORD` y `PASSLY_BROKER_PASSWORD` en la terminal antes de
 
 Sin el perfil `demo`, la base arranca vacía.
 
+### Base en Supabase (PAS-58)
+
+La base del entorno desplegado está en Supabase (Postgres 17, región `us-west-2`). El backend no
+cambia: solo cambian las tres variables `PASSLY_DB_*`.
+
+- **Conexión: Session pooler, puerto 5432.** La "Direct connection" (`db.<ref>.supabase.co`)
+  solo tiene IPv6 y no se alcanza desde una red sin IPv6 ni desde Railway. El 6543 (Transaction
+  pooler) tampoco sirve: rompe los prepared statements de JPA.
+- **El Data API de Supabase está apagado.** El frontend nunca le habla a la base: todo pasa por
+  los componentes del backend.
+- **Los esquemas se crean una vez** con `db/init/01-esquemas.sql`. Las tablas las crea Flyway en
+  el primer arranque, igual que en local.
+- **Las credenciales van en `.env.supabase`** (ignorado por git, como todo `.env.*`):
+
+  ```bash
+  # .env.supabase
+  PASSLY_DB_URL=jdbc:postgresql://aws-0-us-west-2.pooler.supabase.com:5432/postgres?sslmode=require
+  PASSLY_DB_USER=postgres.<ref-del-proyecto>
+  PASSLY_DB_PASSWORD=<la del proyecto>
+  ```
+
+  Para correr el backend local contra Supabase:
+
+  ```bash
+  docker compose up -d artemis mailpit
+  set -a; . ./.env; . ./.env.supabase; set +a
+  cd backend && SPRING_PROFILES_ACTIVE=demo ./mvnw spring-boot:run
+  ```
+
+- **El backend desplegado tiene que estar en la misma región que la base** (Railway: US West).
+  Cada request hace varias consultas. Desde Buenos Aires, cada viaje a Oregón suma unos 170 ms, y
+  una consulta a la cartelera tarda alrededor de 1,3 s. Con el backend al lado de la base, esa
+  latencia desaparece.
+
 ### Cambios de esquema (Flyway)
 
 Las tablas las crea **Flyway** al arrancar el backend, desde
