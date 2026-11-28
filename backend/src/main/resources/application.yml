@@ -117,6 +117,10 @@ passly:
       # pasarela real es cambiar esta propiedad, nada de codigo -- mismo patron que las variables
       # de entorno de la base de datos (CLAUDE.md 4.8).
       base-url: ${PASSLY_PASARELA_PAGO_URL:http://localhost:${server.port}}
+  asistente:
+    # Gateway de IA (PAS-57, ia-gateway/). Es el unico que conoce la API key del proveedor; el
+    # backend solo le habla por HTTP. En docker compose es http://ia-gateway:8090.
+    gateway-url: ${PASSLY_IA_GATEWAY_URL:http://localhost:8090}
   web:
     # Origen permitido por CORS para la app web (PAS-14, ver Javadoc de ConfiguracionDeSeguridad).
     # Default al puerto de Vite en desarrollo; en deploy se pisa por variable de entorno, mismo

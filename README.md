@@ -257,6 +257,16 @@ Desde el evento, se puede agregar al carrito sin sesión y pagar como invitado c
 
 La migración aditiva de octubre forma parte de la migración inicial de Flyway (`V1__esquema_inicial.sql`).
 
+## Asistente de IA (PAS-57)
+
+Al crear un evento, o al editar un borrador, el botón **Sugerir descripción con IA** propone un
+texto que el organizador revisa antes de usar. El backend le habla a `ia-gateway/`, un servicio
+Node interno que es el único que conoce la API key.
+
+**La key es opcional.** Sin `PASSLY_IA_API_KEY` en el `.env`, el asistente responde "no
+disponible" con un mensaje amable y el resto funciona igual. Detalle, seguridad y casos de prueba
+en [docs/ia.md](docs/ia.md).
+
 ## Control de acceso (PAS-31)
 
 Los usuarios VALIDADOR y ORGANIZADOR tienen **Validar entradas** en el menu. Vera, del perfil demo,

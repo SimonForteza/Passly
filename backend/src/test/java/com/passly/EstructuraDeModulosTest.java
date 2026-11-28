@@ -100,6 +100,18 @@ class EstructuraDeModulosTest {
         assertThat(facturacion.getAllDependencies(MODULOS).isEmpty()).isTrue();
     }
 
+    /**
+     * El asistente de IA (PAS-57) no depende de nadie: no lee eventos ni usuarios, solo redacta a
+     * partir de lo que le manda la web. Si alguna vez importara otro modulo para "enriquecer" el
+     * prompt, este test y {@code allowedDependencies = {}} lo frenan: seria la puerta a mandarle al
+     * modelo datos de otra persona.
+     */
+    @Test
+    void elAsistenteDeIaNoDependeDeNingunComponente() {
+        var asistente = MODULOS.getModuleByName("asistente").orElseThrow();
+        assertThat(asistente.getAllDependencies(MODULOS).isEmpty()).isTrue();
+    }
+
     @Test
     void generarDocumentacion() {
         new Documenter(MODULOS).writeDocumentation();

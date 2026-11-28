@@ -1432,6 +1432,33 @@ FlashPass (Figma Web 25 a 27). Sin portada, la tarjeta muestra el nombre sobre u
   Demo: `docs/http/15-portada-evento.http`. El perfil `demo` sube portadas generadas
   (`resources/demo/portadas/`) con el mismo contrato que usa la API.
 
+**Asistente de IA con gateway propio (PAS-57, 28/11).** Es la funcionalidad de IA que pide la
+consigna (eje E). En el alta o la edición de un borrador, "Sugerir descripción con IA" propone un
+texto armado con nombre, fecha, lugar y las ideas del organizador. La propuesta aparece aparte y
+**nunca se guarda sola**. Detalle y casos de prueba en [`docs/ia.md`](docs/ia.md).
+- **Módulo `asistente`** con `allowedDependencies = {}`: no lee la base ni consulta otros
+  componentes. El modelo solo recibe lo que el organizador escribió, así que no puede filtrar
+  datos de otro usuario: la fuga de datos está descartada por diseño, no por un filtro. Lo afirma
+  `EstructuraDeModulosTest`.
+- **Port `ModeloDeLenguaje` + Adapter `GatewayDeIa`** (mismo patrón que ADR-004), con 2 s de
+  conexión y 5 s de lectura. Arma su propio `RestClient` desde el builder para no volver ambiguo
+  el `@Bean RestClient` de `pagos`.
+- **`ia-gateway/`** (Node 22, sin dependencias): es el único que conoce la API key. Corta al
+  proveedor a los 4,5 s, limita a 10 pedidos por minuto por usuario (429) y loguea sin contenido.
+  No publica puerto. Es el componente en otra tecnología (punto extra de heterogeneidad).
+- **Sin key por defecto** (`PASSLY_IA_API_KEY` es opcional): el gateway responde 503 y la web
+  muestra "No pudimos sugerir una descripción… Podés escribir la descripción vos y guardar el
+  evento igual". G1 no depende de una cuenta paga.
+- **Defensas OWASP LLM:**
+  - Las instrucciones van solo en el prompt de sistema. Los datos van en un bloque
+    `<datos_del_evento>` con `<` y `>` neutralizados.
+  - `ValidadorDeDescripcion` (backend) descarta las salidas vacías, las de más de 800
+    caracteres, las que traen URL o email, las que repiten el marcador del prompt y las que
+    responden `FUERA_DE_DOMINIO`.
+- **Tests:** 31 en el backend (unitarios, Adapter contra un servidor HTTP real con timeout de
+  verdad, e integración con el gateway caído) y 16 en el gateway (`node --test`, job propio en
+  el CI).
+
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 
 1. ~~`ServicioDeEventos` — primer componente implementado~~ ✅ hecho

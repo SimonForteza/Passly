@@ -2243,3 +2243,46 @@ dd {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* Asistente de IA para la descripción del evento (PAS-57) */
+.asistente-ia {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.asistente-ia-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.asistente-ia-error,
+.asistente-ia-sugerencia {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radio-input);
+}
+
+.asistente-ia-error {
+  border: 1px solid var(--color-advertencia);
+  background: rgba(245, 166, 35, 0.1);
+}
+
+.asistente-ia-sugerencia {
+  border: 1px dashed var(--color-border-fuerte);
+  background: var(--color-surface-alt);
+}
+
+.asistente-ia-sugerencia p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.asistente-ia-etiqueta {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-texto-secundario);
+}

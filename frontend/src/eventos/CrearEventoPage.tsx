@@ -9,6 +9,7 @@ import { mensajeDeError } from '../lib/http/ApiError';
 import type { CrearTipoEntradaRequest } from './types';
 import { useProductoraActual } from '../productoras/GestionLayout';
 import { useCambiosSinGuardar } from '../lib/useCambiosSinGuardar';
+import SugerirDescripcion from '../asistente/SugerirDescripcion';
 
 const TIPO_ENTRADA_INICIAL: CrearTipoEntradaRequest = {
   nombre: '',
@@ -172,6 +173,15 @@ export function CrearEventoPage() {
             onChange={(e) => setDescripcion(e.target.value)}
           />
         </label>
+        <SugerirDescripcion
+          nombre={nombre}
+          lugar={lugar}
+          fecha={fecha}
+          hora={hora}
+          descripcionActual={descripcion}
+          deshabilitado={guardando}
+          onUsar={setDescripcion}
+        />
 
         <label>
           Fecha

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { EstadoError } from '../layout/EstadoError';
 import { EstadoCarga } from '../layout/EstadoCarga';
 import { useCambiosSinGuardar } from '../lib/useCambiosSinGuardar';
+import SugerirDescripcion from '../asistente/SugerirDescripcion';
 import { useProductoraActual } from '../productoras/GestionLayout';
 import {
   agregarTipoEntrada,
@@ -316,6 +317,17 @@ export function EditarEventoPage() {
                 onChange={(e) => setDescripcion(e.target.value)}
               />
             </label>
+            {borrador ? (
+              <SugerirDescripcion
+                nombre={nombre}
+                lugar={lugar}
+                fecha={fecha}
+                hora={hora}
+                descripcionActual={descripcion}
+                deshabilitado={ocupado}
+                onUsar={setDescripcion}
+              />
+            ) : null}
             <label>
               Fecha
               <input

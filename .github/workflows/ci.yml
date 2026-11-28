@@ -132,6 +132,21 @@ jobs:
           path: backend/target/pit-reports/
           if-no-files-found: warn
 
+  ia-gateway:
+    name: Gateway de IA (node --test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: ia-gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Sin dependencias externas: no hay npm install. Los tests usan un proveedor simulado.
+      - run: npm test
+
   frontend:
     name: Frontend (lint + build)
     runs-on: ubuntu-latest

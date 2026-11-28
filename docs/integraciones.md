@@ -159,7 +159,7 @@ llamadas a externos quedan **fuera** de ese límite a propósito:
 - [ ] SOAP: manejo de **Fault** y protección contra **XXE** (consigna del 30/11)
 - [ ] Pasarela: **timeout de 5 s con fallback** (hoy hay timeout, sin fallback) (30/11)
 - [ ] API REST: **Idempotency-Key** en la compra autenticada y **ETag** (30/11)
-- [ ] Gateway de la **funcionalidad de IA**: sumarla como integración nueva (30/11)
+- [x] Gateway de la **funcionalidad de IA** (PAS-57): backend → `ia-gateway` (Node, HTTP síncrono, red interna) → proveedor del modelo. Timeout de 5 s con fallback amable, 429 por usuario y API key opcional. Detalle en [ia.md](ia.md)
 
 > El plan completo con fechas y responsables está en [plan-entregas.md](plan-entregas.md).
 

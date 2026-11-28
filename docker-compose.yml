@@ -64,6 +64,21 @@ services:
       timeout: 5s
       retries: 20
 
+  # Gateway de IA (PAS-57): el unico servicio que conoce la API key del proveedor. Sin puerto
+  # publicado: solo el backend le habla, por la red interna. La key es OPCIONAL: sin ella la IA
+  # responde "no disponible" y la web muestra el mensaje para escribir la descripcion a mano.
+  ia-gateway:
+    build: ./ia-gateway
+    image: passly-ia-gateway:local
+    environment:
+      IA_API_KEY: ${PASSLY_IA_API_KEY:-}
+      IA_MODELO: ${PASSLY_IA_MODELO:-claude-haiku-5-5}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8090/salud').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   backend:
     build: ./backend
     image: passly-backend:local
@@ -73,6 +88,8 @@ services:
       artemis:
         condition: service_healthy
       mailpit:
+        condition: service_healthy
+      ia-gateway:
         condition: service_healthy
     environment:
       # Datos de demo: productoras, eventos y los usuarios de la tabla del README.
@@ -90,6 +107,7 @@ services:
       PASSLY_SMTP_PORT: "1025"
       PASSLY_CORREO_REMITENTE: ${PASSLY_CORREO_REMITENTE:-entradas@passly.test}
       PASSLY_WEB_ORIGEN: http://localhost:3000
+      PASSLY_IA_GATEWAY_URL: http://ia-gateway:8090
     ports:
       # Sin 127.0.0.1: la app movil del validador le habla al backend por la IP de la red local.
       - "8080:8080"
