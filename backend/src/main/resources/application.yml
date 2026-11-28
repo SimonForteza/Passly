@@ -99,7 +99,8 @@ passly:
     intervalo-ms: ${PASSLY_CORREO_INTERVALO_MS:10000}
   facturacion:
     consumidor-activo: ${PASSLY_FACTURACION_CONSUMIDOR_ACTIVO:true}
-    afip-url: ${PASSLY_AFIP_URL:http://127.0.0.1:8088/afip}
+    afip-url: ${PASSLY_AFIP_URL:https://127.0.0.1:8088/afip}
+    afip-certificado: ${PASSLY_AFIP_CERTIFICADO:}
     afip-cuit: ${PASSLY_AFIP_CUIT:20999999981}
   tickets:
     # Secreto usado para firmar el contenido de los QR. El valor por defecto solo facilita la

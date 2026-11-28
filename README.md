@@ -279,7 +279,11 @@ consulta al mock SOAP de AFIP por cada compra confirmada. La factura queda `AUTO
 o `RECHAZADA` con el motivo fiscal. Artemis reintenta los fallos técnicos y envía a `DLQ` los mensajes
 que agotan los intentos.
 
-El WSDL está en [AFIP mock](http://127.0.0.1:8088/afip?wsdl). El mock admite los modos
+El mock sirve el WSDL en `https://localhost:8088/afip?wsdl`. Compose genera un certificado de
+demo y entrega solamente su parte pública al backend. Si corrés el backend fuera de Compose,
+copiá el certificado con `docker compose cp afip-mock:/run/afip-trust/afip.pem ./afip-demo.pem`
+y configurá `PASSLY_AFIP_CERTIFICADO=file:<ruta-absoluta>/afip-demo.pem`.
+El mock admite los modos
 `normal`, `negocio`, `tecnico` y `lento` mediante `AFIP_MOCK_MODO`.
 Para aplicar un cambio de modo, ejecutar `docker compose up -d afip-mock`.
 Flyway crea el esquema `facturacion` y sus tablas al arrancar.

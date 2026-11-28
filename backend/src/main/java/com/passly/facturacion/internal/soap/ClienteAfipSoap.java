@@ -4,6 +4,7 @@ import com.passly.facturacion.internal.negocio.ClienteAfip;
 import com.passly.facturacion.internal.soap.contrato.AutorizarRequest;
 import com.passly.facturacion.internal.soap.contrato.AutorizarResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
 import org.springframework.oxm.jaxb.Jaxb2Marshaller;
 import org.springframework.stereotype.Component;
 import org.springframework.ws.client.core.WebServiceTemplate;
@@ -11,9 +12,16 @@ import org.springframework.ws.soap.SoapVersion;
 import org.springframework.ws.soap.client.SoapFaultClientException;
 import org.springframework.ws.soap.client.core.SoapActionCallback;
 import org.springframework.ws.soap.saaj.SaajSoapMessageFactory;
+import org.springframework.ws.transport.http.HttpsUrlConnectionMessageSender;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.TrustManagerFactory;
 import javax.xml.namespace.QName;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.security.GeneralSecurityException;
+import java.security.KeyStore;
+import java.security.cert.CertificateFactory;
 
 @Component
 class ClienteAfipSoap implements ClienteAfip {
@@ -23,9 +31,31 @@ class ClienteAfipSoap implements ClienteAfip {
     private final String cuit;
 
     ClienteAfipSoap(@Value("${passly.facturacion.afip-url}") String url,
-                    @Value("${passly.facturacion.afip-cuit}") String cuit) {
+                    @Value("${passly.facturacion.afip-cuit}") String cuit,
+                    @Value("${passly.facturacion.afip-certificado:}") Resource certificado)
+            throws GeneralSecurityException, IOException {
         this.soap = plantillaSoap(url);
+        if (certificado != null) {
+            this.soap.setMessageSender(transporteTls(certificado));
+        }
         this.cuit = cuit;
+    }
+
+    private static HttpsUrlConnectionMessageSender transporteTls(Resource certificado)
+            throws GeneralSecurityException, IOException {
+        var confianza = KeyStore.getInstance(KeyStore.getDefaultType());
+        confianza.load(null, null);
+        try (var contenido = certificado.getInputStream()) {
+            confianza.setCertificateEntry("afip", CertificateFactory.getInstance("X.509")
+                    .generateCertificate(contenido));
+        }
+        var gestores = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+        gestores.init(confianza);
+        var contexto = SSLContext.getInstance("TLS");
+        contexto.init(null, gestores.getTrustManagers(), null);
+        var transporte = new HttpsUrlConnectionMessageSender();
+        transporte.setSslSocketFactory(contexto.getSocketFactory());
+        return transporte;
     }
 
     private static WebServiceTemplate plantillaSoap(String url) {

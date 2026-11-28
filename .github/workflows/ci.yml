@@ -218,7 +218,7 @@ jobs:
         working-directory: frontend
         run: |
           npm ci --ignore-scripts
-          npx playwright install --with-deps chromium
+          npm run test:e2e:install
 
       - name: Generar secretos efímeros de demo
         run: |

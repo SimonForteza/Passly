@@ -3,16 +3,17 @@
 import hashlib
 import os
 import re
+import shutil
 import time
 from decimal import Decimal, InvalidOperation
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPSServer
 from pathlib import Path
 from xml.etree import ElementTree
 from xml.parsers import expat
 
 SOAP = "http://schemas.xmlsoap.org/soap/envelope/"
 AFIP = "urn:passly:afip:v1"
-WSDL = Path(os.getenv("AFIP_WSDL", "backend/src/main/resources/afip/afip.wsdl"))
+WSDL = Path(__file__).resolve().parents[2] / "backend/src/main/resources/afip/afip.wsdl"
 MODE = os.getenv("AFIP_MOCK_MODO", "normal")
 SLOW_SECONDS = float(os.getenv("AFIP_MOCK_DEMORA_SEGUNDOS", "5"))
 MAX_BODY = 16_384
@@ -58,6 +59,7 @@ class AfipHandler(BaseHTTPRequestHandler):
     def reply(self, status, xml):
         self.send_response(status)
         self.send_header("Content-Type", "text/xml; charset=utf-8")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Length", str(len(xml)))
         self.end_headers()
         try:
@@ -78,10 +80,18 @@ class AfipHandler(BaseHTTPRequestHandler):
         ))
 
     def do_GET(self):
-        if self.path == "/afip?wsdl":
-            self.reply(200, WSDL.read_bytes())
-        else:
+        if self.path != "/afip?wsdl":
             self.send_error(404)
+            return
+        # Recurso fijo del build. Se entrega como descarga, sin interpretar su contenido.
+        with WSDL.open("rb") as contrato:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/wsdl+xml")
+            self.send_header("Content-Disposition", 'attachment; filename="afip.wsdl"')
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(os.fstat(contrato.fileno()).st_size))
+            self.end_headers()
+            shutil.copyfileobj(contrato, self.wfile)
 
     def do_POST(self):
         if self.path != "/afip":
@@ -110,4 +120,10 @@ class AfipHandler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     if MODE not in {"normal", "negocio", "tecnico", "lento"}:
         raise SystemExit("AFIP_MOCK_MODO debe ser normal, negocio, tecnico o lento")
-    ThreadingHTTPServer((os.getenv("AFIP_MOCK_HOST", "127.0.0.1"), 8088), AfipHandler).serve_forever()
+    with ThreadingHTTPSServer(
+        (os.getenv("AFIP_MOCK_HOST", "127.0.0.1"), 8088),
+        AfipHandler,
+        certfile=os.environ["AFIP_TLS_CERT"],
+        keyfile=os.environ["AFIP_TLS_KEY"],
+    ) as servidor:
+        servidor.serve_forever()

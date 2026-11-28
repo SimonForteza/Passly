@@ -18,7 +18,9 @@ mientras el carrito use sesiones en memoria.
 | Backend | `/backend` | `/backend/railway.toml` | Dominio HTTPS público, con healthcheck en `/actuator/health/readiness`. |
 | Artemis | `/` | `/infra/artemis/railway.toml` | Solo red privada, puerto 61616. |
 
-Adjuntar a Artemis un volumen en `/var/lib/artemis-instance/data` para conservar los mensajes y configurar `RAILWAY_RUN_UID=0` para el montaje de Railway.
+Adjuntar a Artemis un volumen en `/var/lib/artemis-instance/data` para conservar los mensajes.
+Configurar `RAILWAY_RUN_UID=0` para que el arranque ceda el directorio al usuario de Artemis.
+El proceso del broker corre como ese usuario sin privilegios.
 El archivo `broker.xml` se incorpora desde el repositorio en cada build. Configurar
 `ARTEMIS_USER`, `ARTEMIS_PASSWORD` y `ANONYMOUS_LOGIN=false`. Usar un entorno Railway con red dual
 stack para el acceptor IPv4 del broker. Mantener la consola de Artemis en la red privada.
@@ -37,7 +39,10 @@ Configurar el backend con las siguientes variables:
 
 Para probar facturación SOAP, agregar el mock de PAS-50 como servicio privado. Con la raíz
 del repositorio como contexto, indicar `RAILWAY_DOCKERFILE_PATH=infra/afip-mock/Dockerfile`.
-Usar su URL en la variable `PASSLY_AFIP_URL` del backend, por ejemplo `http://afip-mock.railway.internal:8088/afip`. Guardar los secretos del gateway de IA en las variables
+Usar `PASSLY_AFIP_URL=https://afip-mock.railway.internal:8088/afip` en el backend. Proveer al mock
+un certificado para ese hostname con `AFIP_TLS_CERT` y `AFIP_TLS_KEY` mediante archivos del servicio.
+Si el certificado es privado, montar solo el certificado de confianza en el backend y pasar su
+ruta como `PASSLY_AFIP_CERTIFICADO=file:/ruta/afip.pem`. Guardar los secretos del gateway de IA en las variables
 del servicio que los consume.
 
 ## Vercel y validador móvil
