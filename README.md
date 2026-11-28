@@ -131,6 +131,21 @@ exportá `PASSLY_DB_PASSWORD` y `PASSLY_BROKER_PASSWORD` en la terminal antes de
 
 Sin el perfil `demo`, la base arranca vacía.
 
+### Cambios de esquema (Flyway)
+
+Las tablas las crea **Flyway** al arrancar el backend, desde
+`backend/src/main/resources/db/migration/`. Hibernate solo valida (`ddl-auto: validate`).
+
+- **Para agregar o cambiar una tabla o columna**, crear un archivo nuevo
+  `V<siguiente número>__descripcion.sql` (por ejemplo, `V2__topico_ticket_emitido.sql`) con el
+  `ALTER` o el `CREATE` correspondiente.
+- **Nunca editar una migración ya mergeada**: Flyway guarda el checksum de cada una y, si cambia, se
+  niega a arrancar.
+- Si una entidad tiene un campo sin su migración, el backend no arranca y el error dice qué
+  columna falta.
+- Una base creada antes del 28/11 (por Hibernate) se marca sola como V1 la primera vez. Si está
+  muy desactualizada, recrearla con `docker compose down -v`.
+
 ## Levantar la app web
 
 Requisito: Node 20+. Con el backend corriendo en `:8080` (paso anterior):
@@ -227,7 +242,7 @@ Falla con `Module 'eventos' depends on ... Allowed targets: none`.
 `docker compose up -d` levanta Postgres y ActiveMQ Artemis. Consola: http://localhost:8161/console,
 usuario y clave de desarrollo `passly` (externalizables en `.env`). La cola durable `orden.pagada`
 registra una factura `PENDIENTE_AFIP` por compra confirmada; SOAP todavia no esta integrado.
-Con una base existente, crear el esquema `facturacion` antes de arrancar; no borrar el volumen.
+Flyway crea el esquema `facturacion` y sus tablas al arrancar.
 Guion de consumidor detenido, duplicados y DLQ: [docs/mensajeria.md](docs/mensajeria.md).
 
 ## Productoras, invitaciones y compras invitadas
@@ -240,7 +255,7 @@ Los correos quedan en una cola persistente con reintentos. En desarrollo, `docke
 
 Desde el evento, se puede agregar al carrito sin sesión y pagar como invitado con la tarjeta de prueba vigente. Usa el mismo `ServicioDePagos` que la compra autenticada; los datos de tarjeta solo viven en memoria mientras se completa el formulario. La orden y los QR se consultan desde el enlace privado enviado por email; si se pierde, la pantalla `/orden-invitado` permite emitir uno nuevo con el número de orden y el email de compra. El enlace se invalida al solicitar otro.
 
-La migración aditiva de octubre corre automáticamente antes de Hibernate al iniciar el backend. Conserva órdenes existentes; no hace falta borrar el volumen.
+La migración aditiva de octubre forma parte de la migración inicial de Flyway (`V1__esquema_inicial.sql`).
 
 ## Control de acceso (PAS-31)
 

@@ -23,7 +23,7 @@ El endpoint legado de alta directa de miembros permanece disponible para cliente
 
 El intento conserva una clave de idempotencia dentro de la sesión del comprador. Un rechazo conocido permite un intento nuevo. Si el estado del cobro resulta ambiguo por una falla del proveedor, la API bloquea nuevos cobros con esa clave y el caso requiere conciliación antes de generar otra.
 
-La migración `backend/src/main/resources/db/migraciones/20261018-altas-invitados.sql` agrega las tablas e índices necesarios y permite `comprador_id` nulo en órdenes invitadas, sus tickets y sus facturas. El nombre y email se copian a la orden como datos históricos. No se guarda el token de acceso en texto plano.
+La migración del 18/10 (desde el 28/11, parte de `backend/src/main/resources/db/migration/V1__esquema_inicial.sql`, PAS-48) agrega las tablas e índices necesarios y permite `comprador_id` nulo en órdenes invitadas, sus tickets y sus facturas. El nombre y email se copian a la orden como datos históricos. No se guarda el token de acceso en texto plano.
 
 ## Pruebas
 

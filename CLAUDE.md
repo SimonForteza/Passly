@@ -69,7 +69,7 @@ issues PAS-33 a PAS-40 para el 16/11. **Cada issue, al cerrarse, actualiza ese p
 - Los dueños invitan por email a STAFF o VALIDADOR. El enlace dura siete días, admite una aceptación y requiere iniciar sesión con el email invitado. La cola `notificaciones.correo` guarda entrega pendiente y reintentos; Docker Compose levanta Mailpit (`http://localhost:8025`, SMTP local `:1025`). En producción se configura `PASSLY_SMTP_*`.
 - Una compra sin cuenta conserva su carrito en la sesión, cobra con `ServicioDePagos` usando tarjeta de prueba (igual que el checkout autenticado), emite los mismos QR y manda un enlace privado de orden. Los datos de tarjeta no se guardan. El enlace dura hasta 30 días después del último evento. Se puede reemplazar desde la pantalla de recuperación; número de orden y email se responden de forma genérica y con límite por hora.
 - Las órdenes de cuenta conservan su comprador. Órdenes y tickets invitados guardan `comprador_id` nulo; la orden mantiene nombre y email históricos. El acceso privado guarda solamente el hash del token. El intento usa `Idempotency-Key`; estados ambiguos no vuelven a cobrar automáticamente y necesitan conciliación.
-- La migración aditiva `backend/src/main/resources/db/migraciones/20261018-altas-invitados.sql` se ejecuta antes de Hibernate y conserva órdenes existentes. No recrear el volumen local.
+- La migración aditiva del 18/10 (`20261018-altas-invitados.sql`) quedó absorbida en `db/migration/V1__esquema_inicial.sql` cuando el esquema pasó a Flyway (PAS-48, 28/11).
 
 ### Enlaces
 
@@ -1488,14 +1488,19 @@ FlashPass (Figma Web 25 a 27). Sin portada, la tarjeta muestra el nombre sobre u
 
 ### Deuda técnica declarada
 
-- **`ddl-auto: update` → migrar a Flyway (o `validate`).** Al 14/11 sigue pendiente; ahora pesa
-  para el **build reproducible con un solo comando** (G1 a G9 del 07/12).
-  Hoy Hibernate crea y evoluciona las tablas al arrancar (`ddl-auto: update` en
-  `application.yml`). Sirve para el desarrollo diario, pero no versiona el esquema
-  ni sabe borrar columnas. El plan —declarado hasta ahora solo en comentarios de
-  `backend/src/main/resources/application.yml` y `docs/ddl-eventos.sql`— es pasar a
-  Flyway, o exportar el DDL y usar `ddl-auto: validate`, antes de la Obligatoria 2.
-  `docs/ddl-eventos.sql` es el punto de partida para esa migración.
+- ~~**`ddl-auto: update` → migrar a Flyway.**~~ **Saldada el 28/11 (PAS-48).** El esquema lo
+  crea Flyway desde `backend/src/main/resources/db/migration/` y Hibernate corre con
+  `ddl-auto: validate`.
+  - `V1__esquema_inicial.sql` es el `pg_dump --schema-only` de lo que generaba Hibernate, más el
+    índice único `lower(email)` de la migración del 18/10. Ese índice, en una base nueva, nunca
+    llegaba a crearse: el script corría antes de que existiera la tabla.
+  - Flyway administra los nueve esquemas (`spring.flyway.schemas`) y guarda su historial en
+    `eventos.flyway_schema_history`.
+  - Con `baseline-on-migrate`, una base vieja creada por Hibernate se marca como V1 sin volver a
+    correrlo.
+  - **Regla desde ahora:** cada tabla o columna nueva lleva su `V<n>__descripcion.sql`, y una
+    migración ya mergeada no se edita. Si falta, `validate` hace que el backend no arranque y
+    dice qué falta.
 - **Compensación del cobro, best-effort (PAS-8).** Si `ConfirmacionDeCompra.confirmar`
   falla después de que la pasarela aprobó el cobro, `VentaServiceImpl` llama a
   `PasarelaDePago.revertir` y relanza. Si *esa* llamada también fallara, el cobro
