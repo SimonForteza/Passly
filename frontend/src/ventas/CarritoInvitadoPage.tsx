@@ -232,7 +232,7 @@ export function CarritoInvitadoPage() {
               <p className="aviso-pasarela">
                 El pago se procesa con la pasarela externa en modo de prueba.
               </p>
-              <button
+              <button type="submit"
                 className="boton boton-primario"
                 disabled={ocupado || cuenta.vencido || pagoEnRevision}
               >

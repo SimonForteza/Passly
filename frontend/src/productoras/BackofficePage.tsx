@@ -102,7 +102,7 @@ export function BackofficePage() {
               ? 'Puede crear, editar y publicar eventos de esta productora. Solo el dueño administra las invitaciones.'
               : 'Puede controlar los QR de los eventos publicados de esta productora. No puede gestionar eventos ni invitar personas.'}
           </p>
-          <button className="boton boton-primario" disabled={guardando}>
+          <button type="submit" className="boton boton-primario" disabled={guardando}>
             {guardando ? 'Creando invitación…' : 'Enviar invitación'}
           </button>
         </form>

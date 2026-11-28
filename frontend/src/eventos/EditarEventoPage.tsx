@@ -123,7 +123,7 @@ function FilaTipoEntrada({
           />
         </label>
         {!soloAmpliar ? (
-          <button
+          <button type="submit"
             className="boton boton-secundario"
             disabled={ocupado || !editado}
           >
@@ -150,7 +150,7 @@ function FilaTipoEntrada({
               onChange={(e) => setSumar(Number(e.target.value))}
             />
           </label>
-          <button
+          <button type="submit"
             className="boton boton-secundario"
             disabled={ocupado || sumar <= 0}
           >
@@ -347,7 +347,7 @@ export function EditarEventoPage() {
               />
             </label>
             {borrador ? (
-              <button
+              <button type="submit"
                 className="boton boton-primario"
                 disabled={ocupado || !datosModificados}
               >
@@ -413,7 +413,7 @@ export function EditarEventoPage() {
                   }
                 />
               </label>
-              <button className="boton boton-primario" disabled={ocupado}>
+              <button type="submit" className="boton boton-primario" disabled={ocupado}>
                 {ocupado ? 'Agregando…' : 'Agregar categoría'}
               </button>
             </form>
