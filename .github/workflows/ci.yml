@@ -1,18 +1,27 @@
 name: CI
 
-# Suite completa del backend contra Postgres real + build del frontend (PAS-38).
+# Pipeline de calidad (PAS-38, ampliado en PAS-49 para G3 y el eje B):
+#   - backend:     suite completa contra Postgres real + cobertura JaCoCo con umbral (80/70)
+#   - mutation:    PIT sobre el dominio y la capa de negocio, con umbral de 60 %
+#   - frontend:    lint + build de la app web
+#   - seguridad:   secretos en todo el historial (gitleaks) y dependencias vulnerables (Trivy,
+#                  npm audit)
+# El analisis estatico (SonarCloud) corre como analisis automatico de SonarCloud sobre cada push
+# y PR, y publica su Quality Gate como check del PR.
 # modulith-boundaries.yml sigue aparte: es el chequeo rapido de fronteras, sin base.
 #
 # Infraestructura que necesitan los tests:
 # - Postgres: todos los @SpringBootTest. Se levanta como service container en el 5433, el mismo
 #   puerto que docker-compose, asi que el default de PASSLY_DB_URL sirve sin configurar nada.
-# - Artemis: no hace falta. MensajeriaIntegrationTest levanta su propio broker embebido en el
-#   61618; el resto de los tests apaga el consumidor o tolera que el broker no este.
+#   Flyway crea las tablas al arrancar (db/migration).
+# - Artemis: no hace falta. MensajeriaIntegrationTest levanta su propio broker en el 61618; el
+#   resto de los tests apaga el consumidor o tolera que el broker no este.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
+    tags: ['v*']
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -20,8 +29,9 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (./mvnw verify + cobertura)
+    name: Backend (tests + cobertura con umbral)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -53,9 +63,26 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Tests + reporte de cobertura (JaCoCo)
+      # El wrapper baja Maven la primera vez. Cachearlo evita que una caida de la red del
+      # runner haga fallar el build sin que haya cambiado nada (0 tests inestables).
+      - name: Cache de la distribucion de Maven
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Tests + cobertura (falla si negocio < 80 % lineas o < 70 % ramas)
         working-directory: backend
         run: ./mvnw --batch-mode --no-transfer-progress verify
+
+      # SCA sobre el jar que se despliega: son exactamente las librerias que corren, sin tener
+      # que resolver el pom contra Maven Central. Falla con CVE altas o criticas que tengan
+      # version corregida (asi se detecto Tomcat 11.0.24 y Jackson 3.1.5 el 28/11).
+      - name: Dependencias del backend con CVE altas o criticas (Trivy)
+        run: |
+          mkdir -p /tmp/sca && cp backend/target/backend-*.jar /tmp/sca/
+          docker run --rm -v /tmp/sca:/scan aquasec/trivy:0.67.2 rootfs /scan \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-version-check
 
       - name: Publicar reporte de cobertura
         if: always()
@@ -65,16 +92,50 @@ jobs:
           path: backend/target/site/jacoco/
           if-no-files-found: warn
 
-      - name: Publicar reportes de tests si algo fallo
-        if: failure()
+      - name: Publicar reportes de tests
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports
           path: backend/target/surefire-reports/
+          if-no-files-found: warn
+
+  mutation:
+    name: Mutation testing (PIT, umbral 60 %)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Cache de la distribucion de Maven
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: PIT (falla si el mutation score baja de 60 %)
+        working-directory: backend
+        run: ./mvnw --batch-mode --no-transfer-progress test-compile org.pitest:pitest-maven:mutationCoverage
+
+      - name: Publicar reporte de mutaciones
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pit-reports
+          path: backend/target/pit-reports/
+          if-no-files-found: warn
 
   frontend:
     name: Frontend (lint + build)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
@@ -88,6 +149,39 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - run: npm ci
+      # --ignore-scripts: ninguna dependencia ejecuta scripts de instalacion (SonarCloud S6505).
+      - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run build
+
+  seguridad:
+    name: Seguridad (secretos + dependencias)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Historial completo: G6 pide que no haya secretos en NINGUN commit, no solo en el ultimo.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secretos en todo el historial (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 \
+            git /repo --redact --verbose --report-format sarif --report-path /repo/gitleaks.sarif
+
+      # Las dependencias del backend se escanean en el job backend, sobre el jar compilado.
+      - name: Dependencias de la web y la app movil con CVE altas o criticas (Trivy)
+        run: |
+          mkdir -p /tmp/sca/web /tmp/sca/app
+          cp frontend/package-lock.json /tmp/sca/web/
+          cp app-validador/package-lock.json /tmp/sca/app/
+          docker run --rm -v /tmp/sca:/scan aquasec/trivy:0.67.2 fs /scan \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-version-check
+
+      - name: Publicar reporte de gitleaks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks
+          path: gitleaks.sarif
+          if-no-files-found: ignore

@@ -1,0 +1,15 @@
+# Hallazgos de gitleaks revisados a mano y descartados como falsos positivos (G6, PAS-49).
+# Cada linea es la huella exacta de UN hallazgo (commit:archivo:regla:linea): si aparece un
+# secreto nuevo en esos mismos archivos, gitleaks lo sigue reportando.
+#
+# 1 y 2. docs/http/07-seguridad.http: tokens INVALIDOS a proposito, para demostrar en vivo que la
+#    API responde 401. El primero tiene la firma reemplazada por texto ("firma-que-no-corresponde")
+#    y el segundo es alg: none, sin firma. Ninguno sirve para autenticarse contra ningun entorno.
+5bda65afff795a8fa4021a1387ba31b4356eb934:docs/http/07-seguridad.http:jwt:132
+5bda65afff795a8fa4021a1387ba31b4356eb934:docs/http/07-seguridad.http:jwt:136
+#
+# 3 y 4. .env.example (versiones anteriores al 28/11): el texto de relleno
+#    "cambiar-por-un-secreto-seguro-de-32-caracteres", que nunca fue una clave en uso. Desde
+#    PAS-48 la plantilla deja las variables obligatorias vacias.
+437602507599aa948830ab8ee5f8d2f534de72a0:.env.example:generic-api-key:18
+4df46fff2a82e82b8f2410eaf1fbe8168d6ccd8b:.env.example:generic-api-key:14
