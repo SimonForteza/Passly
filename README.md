@@ -50,25 +50,101 @@ vuelve a la pantalla de ingreso.
   [informe PDF](docs/entrega-2/informe-segunda-entrega.pdf).
 - [Trazabilidad de historias](docs/trazabilidad.md) y [registro de feedback de diseño](docs/feedback-diseno.md).
 
-## Levantar el entorno
+## Levantar todo (un comando)
 
-Requisitos: Java 21, Maven (o el wrapper `./mvnw` incluido), Docker.
+**Requisito único:** Docker (Docker Desktop en Windows y macOS) con Docker Compose v2. No hace
+falta instalar Java, Maven ni Node.
+
+**1. Crear el `.env`** en la raíz del repo, a partir de la plantilla:
 
 ```bash
-# 1. Base de datos (Postgres local, descartable)
-docker compose down -v && docker compose up -d
+cp .env.example .env
+```
+
+**2. Completar las cuatro variables obligatorias** de la sección 1 del `.env`. Cualquier valor
+sirve, porque es un entorno local:
+
+| Variable | Qué poner |
+|---|---|
+| `PASSLY_DB_PASSWORD` | Una contraseña cualquiera para la base local |
+| `PASSLY_BROKER_PASSWORD` | Una contraseña cualquiera para el broker (también entra a la consola de Artemis, usuario `passly`) |
+| `PASSLY_JWT_SECRET` | Un texto de **32 caracteres o más** (por ejemplo, `openssl rand -base64 48`) |
+| `PASSLY_QR_SECRET` | Otro texto de **32 caracteres o más** |
+
+Si falta alguna, `docker compose` no arranca y dice cuál es.
+
+**3. Levantar:**
+
+```bash
+docker compose up --build
+```
+
+La primera vez tarda unos minutos, porque compila el backend y la web. Está listo cuando
+`passly-web` aparece como *healthy* (`docker compose ps`).
+
+**4. Entrar** a **http://localhost:3000**. El perfil `demo` ya cargó productoras, eventos y
+estos usuarios, todos con la contraseña **`passly1234`**:
+
+| Usuario | Rol | Para probar |
+|---|---|---|
+| `comprador@passly.test` | Comprador | Comprar entradas y ver los QR en *Mis órdenes* |
+| `organizador@passly.test` | Organizador (dueño de Aurora) | Crear, editar, publicar y cancelar eventos |
+| `organizador2@passly.test` | Organizador (otra productora) | Ver que no puede tocar los eventos de Aurora |
+| `validador@passly.test` | Validador de Aurora | Validar entradas en *Validar entradas* |
+| `admin@passly.test` | Administrador | Dar de alta usuarios con roles especiales |
+
+Otras URLs:
+
+| Qué | URL |
+|---|---|
+| App web | http://localhost:3000 |
+| API REST (backend) | http://localhost:8080 (salud: `/actuator/health`) |
+| Correos enviados (Mailpit) | http://localhost:8025 |
+| Consola del broker (Artemis) | http://localhost:8161/console (usuario `passly`, clave `PASSLY_BROKER_PASSWORD`) |
+
+Para apagar: `docker compose down`. Para empezar de cero, borrando la base y el broker:
+`docker compose down -v`.
+
+> Si ya tenías un volumen de Postgres de antes (creado con la clave `passly`), poné
+> `PASSLY_DB_PASSWORD=passly` o recrealo con `docker compose down -v`: Postgres fija la clave
+> la primera vez que se crea el volumen.
+
+## Modo desarrollo (backend y web fuera de Docker)
+
+Requisitos: Java 21, Maven (o el wrapper `./mvnw` incluido), Node 20+ y Docker. Con el `.env`
+completo, se levanta solo la infraestructura y se corre el código desde el IDE:
+
+```bash
+# 1. Infraestructura (Postgres, Artemis y Mailpit)
+docker compose up -d postgres artemis mailpit
 
 # 2. Backend, con datos de demo
 cd backend
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
 ```
 
-El `down -v` recrea el volumen, y hace falta la primera vez despues de un cambio de esquema:
-`db/init/` solo corre en la inicializacion del volumen, y con `ddl-auto: update` Hibernate no
-agrega una columna `not null` a una tabla que ya tiene filas. Despues, `up -d` alcanza.
+`./mvnw` no lee el `.env`: sin variables de entorno, el backend usa los defaults de
+`application.yml` (Postgres en `localhost:5433` con usuario y clave `passly`, Artemis en
+`:61616`, Mailpit en `:1025`). Si en el `.env` pusiste otras claves para la base o el broker,
+exportá `PASSLY_DB_PASSWORD` y `PASSLY_BROKER_PASSWORD` en la terminal antes de correr `./mvnw`
+(ver la sección 3 de [.env.example](.env.example), que también explica cómo apuntar a Supabase).
 
-Sin el perfil `demo`, la base arranca vacia. Sin variables de entorno, el backend se conecta
-al Postgres de `docker-compose.yml` (ver [.env.example](.env.example) para apuntar a Supabase).
+Sin el perfil `demo`, la base arranca vacía.
+
+### Cambios de esquema (Flyway)
+
+Las tablas las crea **Flyway** al arrancar el backend, desde
+`backend/src/main/resources/db/migration/`. Hibernate solo valida (`ddl-auto: validate`).
+
+- **Para agregar o cambiar una tabla o columna**, crear un archivo nuevo
+  `V<siguiente número>__descripcion.sql` (por ejemplo, `V2__topico_ticket_emitido.sql`) con el
+  `ALTER` o el `CREATE` correspondiente.
+- **Nunca editar una migración ya mergeada**: Flyway guarda el checksum de cada una y, si cambia, se
+  niega a arrancar.
+- Si una entidad tiene un campo sin su migración, el backend no arranca y el error dice qué
+  columna falta.
+- Una base creada antes del 28/11 (por Hibernate) se marca sola como V1 la primera vez. Si está
+  muy desactualizada, recrearla con `docker compose down -v`.
 
 ## Levantar la app web
 
@@ -166,7 +242,7 @@ Falla con `Module 'eventos' depends on ... Allowed targets: none`.
 `docker compose up -d` levanta Postgres y ActiveMQ Artemis. Consola: http://localhost:8161/console,
 usuario y clave de desarrollo `passly` (externalizables en `.env`). La cola durable `orden.pagada`
 registra una factura `PENDIENTE_AFIP` por compra confirmada; SOAP todavia no esta integrado.
-Con una base existente, crear el esquema `facturacion` antes de arrancar; no borrar el volumen.
+Flyway crea el esquema `facturacion` y sus tablas al arrancar.
 Guion de consumidor detenido, duplicados y DLQ: [docs/mensajeria.md](docs/mensajeria.md).
 
 ## Productoras, invitaciones y compras invitadas
@@ -179,7 +255,7 @@ Los correos quedan en una cola persistente con reintentos. En desarrollo, `docke
 
 Desde el evento, se puede agregar al carrito sin sesión y pagar como invitado con la tarjeta de prueba vigente. Usa el mismo `ServicioDePagos` que la compra autenticada; los datos de tarjeta solo viven en memoria mientras se completa el formulario. La orden y los QR se consultan desde el enlace privado enviado por email; si se pierde, la pantalla `/orden-invitado` permite emitir uno nuevo con el número de orden y el email de compra. El enlace se invalida al solicitar otro.
 
-La migración aditiva de octubre corre automáticamente antes de Hibernate al iniciar el backend. Conserva órdenes existentes; no hace falta borrar el volumen.
+La migración aditiva de octubre forma parte de la migración inicial de Flyway (`V1__esquema_inicial.sql`).
 
 ## Control de acceso (PAS-31)
 

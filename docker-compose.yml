@@ -1,53 +1,116 @@
-# Infraestructura de desarrollo de Passly.
+# Passly completo con un solo comando (PAS-48, condicion G1):
 #
-# Postgres y ActiveMQ Artemis: cola orden.pagada implementada para el Checkpoint 2.
-# El topico ticket.emitido se incorpora en la Obligatoria 2.
+#   cp .env.example .env      # completar las 4 variables obligatorias (ver README)
+#   docker compose up --build
 #
-# El backend NO se containeriza: corre como JAR ejecutable con Tomcat embebido
-# (./mvnw spring-boot:run). El contenedor que administra el ciclo de vida de los
-# componentes es el contenedor IoC de Spring, que es lo que evalua la Unidad II.
+# Levanta la base, el broker, el servidor de correo de prueba, el backend (con datos de demo)
+# y la app web. Si falta el .env o alguna variable obligatoria, docker compose corta antes de
+# arrancar con un mensaje que dice cual falta.
+#
+# Containerizar el backend no cambia la respuesta a "cual es el contenedor": el que administra
+# el ciclo de vida de los componentes (scopes, callbacks, transacciones) es el contenedor IoC de
+# Spring. Docker empaqueta el proceso.
+#
+# Modo desarrollo (backend con ./mvnw y front con npm run dev): levantar solo la infraestructura
+# con `docker compose up -d postgres artemis mailpit`. Los puertos 5433, 61616 y 1025 quedan
+# publicados en el host para eso.
 
 services:
-  mailpit:
-    image: axllent/mailpit:latest
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: passly
+      POSTGRES_USER: ${PASSLY_DB_USER:-passly}
+      POSTGRES_PASSWORD: ${PASSLY_DB_PASSWORD:?Falta PASSLY_DB_PASSWORD en .env (ver README, seccion "Levantar todo")}
     ports:
-      - "127.0.0.1:1025:1025"
-      - "127.0.0.1:8025:8025"
+      # En el host se usa 5433 para no chocar con un Postgres instalado localmente.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - passly-pgdata:/var/lib/postgresql/data
+      # Un esquema por componente (CLAUDE.md 4.8). Corre solo al inicializar el volumen.
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d passly"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   artemis:
     image: apache/artemis:2.53.0-alpine
-    container_name: passly-artemis
     environment:
       ARTEMIS_USER: ${PASSLY_BROKER_USER:-passly}
-      ARTEMIS_PASSWORD: ${PASSLY_BROKER_PASSWORD:-passly}
+      ARTEMIS_PASSWORD: ${PASSLY_BROKER_PASSWORD:?Falta PASSLY_BROKER_PASSWORD en .env (ver README, seccion "Levantar todo")}
       ANONYMOUS_LOGIN: "false"
     ports:
-      - "61616:61616"
-      - "8161:8161"
+      - "127.0.0.1:61616:61616"
+      - "127.0.0.1:8161:8161"
     volumes:
       - passly-artemis-data:/var/lib/artemis-instance
       - ./infra/artemis/broker.xml:/var/lib/artemis-instance/etc-override/broker.xml:ro
-  postgres:
-    image: postgres:17
-    container_name: passly-db
-    environment:
-      POSTGRES_DB: passly
-      POSTGRES_USER: passly
-      # Base local y descartable: esta credencial no es un secreto y por eso puede
-      # vivir en el repo. Las credenciales reales (Supabase) van por variables de
-      # entorno y nunca se commitean. Ver .env.example.
-      POSTGRES_PASSWORD: passly
-    ports:
-      # En el host usamos 5433 para no chocar con una instalacion local de Postgres.
-      # Dentro del contenedor Postgres sigue escuchando en 5432.
-      - "5433:5432"
-    volumes:
-      - passly-pgdata:/var/lib/postgresql/data
-      # Postgres ejecuta estos scripts UNA SOLA VEZ, al inicializar el volumen.
-      # Para rehacer el esquema desde cero: docker compose down -v && docker compose up -d
-      - ./db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U passly -d passly"]
+      test: ["CMD-SHELL", "nc -z localhost 61616"]
       interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    image: passly-backend:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      artemis:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+    environment:
+      # Datos de demo: productoras, eventos y los usuarios de la tabla del README.
+      SPRING_PROFILES_ACTIVE: ${PASSLY_PERFIL:-demo}
+      PASSLY_DB_URL: jdbc:postgresql://postgres:5432/passly
+      PASSLY_DB_USER: ${PASSLY_DB_USER:-passly}
+      PASSLY_DB_PASSWORD: ${PASSLY_DB_PASSWORD:?Falta PASSLY_DB_PASSWORD en .env (ver README, seccion "Levantar todo")}
+      PASSLY_BROKER_URL: tcp://artemis:61616?connectTimeout=3000&callTimeout=3000&initialConnectAttempts=0&reconnectAttempts=0
+      PASSLY_BROKER_USER: ${PASSLY_BROKER_USER:-passly}
+      PASSLY_BROKER_PASSWORD: ${PASSLY_BROKER_PASSWORD:?Falta PASSLY_BROKER_PASSWORD en .env (ver README, seccion "Levantar todo")}
+      PASSLY_JWT_SECRET: ${PASSLY_JWT_SECRET:?Falta PASSLY_JWT_SECRET en .env (minimo 32 caracteres, ver README)}
+      PASSLY_JWT_DURACION: ${PASSLY_JWT_DURACION:-2h}
+      PASSLY_QR_SECRET: ${PASSLY_QR_SECRET:?Falta PASSLY_QR_SECRET en .env (minimo 32 caracteres, ver README)}
+      PASSLY_SMTP_HOST: mailpit
+      PASSLY_SMTP_PORT: "1025"
+      PASSLY_CORREO_REMITENTE: ${PASSLY_CORREO_REMITENTE:-entradas@passly.test}
+      PASSLY_WEB_ORIGEN: http://localhost:3000
+    ports:
+      # Sin 127.0.0.1: la app movil del validador le habla al backend por la IP de la red local.
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 30
+
+  web:
+    build: ./frontend
+    image: passly-web:local
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
       timeout: 5s
       retries: 10
 

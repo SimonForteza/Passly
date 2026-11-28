@@ -10,11 +10,16 @@ spring:
       mail.smtp.connectiontimeout: 3000
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
-  sql:
-    init:
-      mode: always
-      schema-locations: classpath:db/migraciones/20261018-altas-invitados.sql
-      separator: "^^^"
+  # Flyway versiona el esquema (PAS-48): cada cambio de tablas es un archivo
+  # db/migration/V<n>__descripcion.sql, que se aplica una sola vez y en orden.
+  # Flyway administra los nueve esquemas de componente; su tabla de historial queda en el
+  # primero (eventos.flyway_schema_history).
+  flyway:
+    schemas: eventos,usuarios,productoras,pagos,ventas,tickets,facturacion,accesos,notificaciones
+    # Una base que ya tenia tablas de antes de Flyway (creadas por Hibernate) se marca como V1
+    # sin volver a correrlo. Una base vacia corre V1 entero.
+    baseline-on-migrate: true
+    baseline-version: 1
   application:
     name: passly-backend
 
@@ -44,12 +49,11 @@ spring:
 
   jpa:
     hibernate:
-      # Hibernate crea y evoluciona las tablas al arrancar. El esquema 'eventos' en cambio
-      # lo crea db/init/01-esquemas.sql: Hibernate crea tablas, no esquemas.
-      #
-      # Deuda tecnica declarada: 'update' no versiona el esquema ni sabe borrar columnas.
-      # Antes de la Obligatoria 2 conviene pasar a Flyway, o exportar el DDL y usar 'validate'.
-      ddl-auto: update
+      # Las tablas las crea Flyway (db/migration). Hibernate solo verifica al arrancar que
+      # las entidades coincidan con la base: si alguien agrega un campo sin su migracion, el
+      # backend no arranca y lo dice, en vez de alterar la base en silencio.
+      # (Hasta el 28/11 era 'update', deuda declarada en CLAUDE.md 10.)
+      ddl-auto: validate
 
     # Boot lo trae en true. Desactivarlo cierra la sesion de Hibernate al salir de la capa
     # de negocio: si alguna vez una entidad se filtrara hasta el controller, el acceso lazy
