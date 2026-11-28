@@ -142,8 +142,8 @@ se reintenta desde la cola.
 
 | Necesidad | Tecnología | Por qué |
 |---|---|---|
-| Plataforma | **Spring Boot 4.1.1 / Java 21** | Habilitado explícitamente por la cátedra. Su contenedor administra ciclo de vida, scopes, transacciones y seguridad de forma declarativa |
-| Modularización | **Spring Modulith 2.1.1** | Verifica automáticamente las fronteras entre componentes y genera diagramas desde el código |
+| Plataforma | **Spring Boot 4.1.3 / Java 21** | Habilitado explícitamente por la cátedra. Su contenedor administra ciclo de vida, scopes, transacciones y seguridad de forma declarativa |
+| Modularización | **Spring Modulith 2.1.3** | Verifica automáticamente las fronteras entre componentes y genera diagramas desde el código |
 | Persistencia | **Supabase (PostgreSQL)** | Postgres gestionado, compatible con JPA, con soporte nativo de esquemas |
 | Acceso a datos | **Spring Data JPA + Hibernate** | Patrón DAO y transacciones declarativas |
 | Mensajería | **ActiveMQ Artemis (Docker)** | Broker JMS nativo, alineado con la Unidad V |
@@ -158,7 +158,7 @@ Spring Modulith 2.1.1. Es la combinación correcta según la matriz de compatibi
 (Modulith 2.x está alineado con Boot 4.x; Modulith 1.4.x lo está con Boot 3.5.x, no con 3.x en
 general), pero difiere de lo que decía esta tabla en el informe entregado el 31/08. Si lo
 preguntan: la versión se verificó contra la documentación oficial antes de fijarla, no se
-copió de memoria, y el par 4.1.1 / 2.1.1 es consistente entre sí.
+copió de memoria, y el par 4.1.1 / 2.1.1 es consistente entre sí. **28/11 (PAS-49):** se subió a 4.1.3 / 2.1.3 (parches de la misma línea) porque Trivy detectó en el jar Tomcat 11.0.24 (4 CVE críticas) y Jackson 3.1.5 (5 altas); 4.1.3 trae Tomcat 11.0.27 y Jackson 3.1.8, ya corregidos.
 
 **Por qué Artemis y no RabbitMQ:** la Unidad V es JMS específicamente. Artemis
 y ActiveMQ Classic hablan JMS nativo; RabbitMQ implementa AMQP y obligaría a una
