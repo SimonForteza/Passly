@@ -1,5 +1,7 @@
 package com.passly.tickets.internal.negocio;
 
+import com.passly.mensajeria.Outbox;
+import com.passly.tickets.TicketEmitido;
 import com.passly.tickets.dto.EmitirTicketsRequest;
 import com.passly.tickets.dto.LineaDeEmisionDTO;
 import com.passly.tickets.dto.TicketDTO;
@@ -19,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -37,11 +40,19 @@ class TicketServiceImplTest {
 
     private final TicketRepository repositorio = mock(TicketRepository.class);
     private final GeneradorDeQr qr = new GeneradorDeQr("secreto-de-prueba-de-al-menos-32-caracteres");
-    private final TicketServiceImpl servicio = new TicketServiceImpl(repositorio, qr, new TicketMapper(qr));
+    private final Outbox outbox = mock(Outbox.class);
+    private final TicketServiceImpl servicio = new TicketServiceImpl(repositorio, qr, new TicketMapper(qr), outbox);
 
     @Test
     @SuppressWarnings("unchecked")
     void emiteUnTicketPorUnidadConUnQrFirmadoDistinto() {
+        when(repositorio.saveAll(any())).thenAnswer(invocacion -> {
+            List<Ticket> nuevos = invocacion.getArgument(0);
+            for (int indice = 0; indice < nuevos.size(); indice++) {
+                ReflectionTestUtils.setField(nuevos.get(indice), "id", (long) indice + 1);
+            }
+            return nuevos;
+        });
         servicio.emitirTickets(new EmitirTicketsRequest(30L, 4L, List.of(
                 new LineaDeEmisionDTO(EVENTO, 10L, "General", 2),
                 new LineaDeEmisionDTO(EVENTO, 20L, "VIP", 1))));
@@ -59,6 +70,12 @@ class TicketServiceImplTest {
             assertThat(qr.esValido(t.getContenidoQr())).isTrue();
         });
         assertThat(tickets).extracting(Ticket::getContenidoQr).doesNotHaveDuplicates();
+
+        var emision = ArgumentCaptor.forClass(TicketEmitido.class);
+        verify(outbox).registrar(eq(Outbox.Destino.TICKET_EMITIDO), eq(30L), emision.capture());
+        assertThat(emision.getValue().idComprador()).isEqualTo(4L);
+        assertThat(emision.getValue().entradas()).extracting(TicketEmitido.Entrada::idTicket)
+                .containsExactly(1L, 2L, 3L);
     }
 
     @Test
