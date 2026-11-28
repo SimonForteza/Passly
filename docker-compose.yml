@@ -18,7 +18,6 @@
 services:
   postgres:
     image: postgres:17
-    container_name: passly-db
     environment:
       POSTGRES_DB: passly
       POSTGRES_USER: ${PASSLY_DB_USER:-passly}
@@ -38,7 +37,6 @@ services:
 
   artemis:
     image: apache/artemis:2.53.0-alpine
-    container_name: passly-artemis
     environment:
       ARTEMIS_USER: ${PASSLY_BROKER_USER:-passly}
       ARTEMIS_PASSWORD: ${PASSLY_BROKER_PASSWORD:?Falta PASSLY_BROKER_PASSWORD en .env (ver README, seccion "Levantar todo")}
@@ -57,7 +55,6 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.27
-    container_name: passly-mailpit
     ports:
       - "127.0.0.1:1025:1025"
       - "127.0.0.1:8025:8025"
@@ -70,7 +67,6 @@ services:
   backend:
     build: ./backend
     image: passly-backend:local
-    container_name: passly-backend
     depends_on:
       postgres:
         condition: service_healthy
@@ -107,7 +103,6 @@ services:
   web:
     build: ./frontend
     image: passly-web:local
-    container_name: passly-web
     depends_on:
       backend:
         condition: service_healthy

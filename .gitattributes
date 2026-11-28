@@ -1,0 +1,6 @@
+# Archivos que se ejecutan o se leen dentro de contenedores Linux: siempre con LF, aunque el
+# repo se clone en Windows con core.autocrlf (G1: build reproducible en cualquier maquina).
+Dockerfile text eol=lf
+*.sh text eol=lf
+*.conf text eol=lf
+db/init/*.sql text eol=lf
