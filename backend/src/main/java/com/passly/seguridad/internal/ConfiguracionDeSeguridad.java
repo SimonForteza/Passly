@@ -114,7 +114,7 @@ class ConfiguracionDeSeguridad {
                         // Login (PAS-33): canjea email + contraseña por un JWT. Publico por definicion.
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         // Healthcheck sin credenciales, para probes y demo.
-                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/readiness").permitAll()
                         // El mock de la pasarela de pago (PAS-7/PAS-29, com.passly.pagos.internal.pasarelamock)
                         // simula un proveedor externo al que PagoServiceImpl le habla por HTTP real.
                         // Un proveedor real tendria su propio esquema de autenticacion, nunca las

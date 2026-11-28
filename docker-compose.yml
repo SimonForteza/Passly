@@ -79,6 +79,24 @@ services:
       timeout: 5s
       retries: 20
 
+  afip-mock:
+    build:
+      context: .
+      dockerfile: infra/afip-mock/Dockerfile
+    environment:
+      AFIP_MOCK_MODO: ${AFIP_MOCK_MODO:-normal}
+      AFIP_MOCK_DEMORA_SEGUNDOS: ${AFIP_MOCK_DEMORA_SEGUNDOS:-5}
+    ports:
+      - "127.0.0.1:8088:8088"
+    volumes:
+      - afip-private:/run/afip-private
+      - afip-trust:/run/afip-trust
+    healthcheck:
+      test: ["CMD", "python", "-c", "import ssl; from urllib.request import urlopen; urlopen('https://127.0.0.1:8088/afip?wsdl', context=ssl.create_default_context(cafile='/run/afip-trust/afip.pem'), timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   backend:
     build: ./backend
     image: passly-backend:local
@@ -90,6 +108,8 @@ services:
       mailpit:
         condition: service_healthy
       ia-gateway:
+        condition: service_healthy
+      afip-mock:
         condition: service_healthy
     environment:
       # Datos de demo: productoras, eventos y los usuarios de la tabla del README.
@@ -103,11 +123,16 @@ services:
       PASSLY_JWT_SECRET: ${PASSLY_JWT_SECRET:?Falta PASSLY_JWT_SECRET en .env (minimo 32 caracteres, ver README)}
       PASSLY_JWT_DURACION: ${PASSLY_JWT_DURACION:-2h}
       PASSLY_QR_SECRET: ${PASSLY_QR_SECRET:?Falta PASSLY_QR_SECRET en .env (minimo 32 caracteres, ver README)}
+      PASSLY_AFIP_URL: ${PASSLY_AFIP_URL:-https://afip-mock:8088/afip}
+      PASSLY_AFIP_CERTIFICADO: ${PASSLY_AFIP_CERTIFICADO-file:/run/afip-trust/afip.pem}
+      PASSLY_AFIP_CUIT: ${PASSLY_AFIP_CUIT:-20999999981}
       PASSLY_SMTP_HOST: mailpit
       PASSLY_SMTP_PORT: "1025"
       PASSLY_CORREO_REMITENTE: ${PASSLY_CORREO_REMITENTE:-entradas@passly.test}
       PASSLY_WEB_ORIGEN: http://localhost:3000
       PASSLY_IA_GATEWAY_URL: http://ia-gateway:8090
+    volumes:
+      - afip-trust:/run/afip-trust:ro
     ports:
       # Sin 127.0.0.1: la app movil del validador le habla al backend por la IP de la red local.
       - "8080:8080"
@@ -133,5 +158,7 @@ services:
       retries: 10
 
 volumes:
+  afip-private:
+  afip-trust:
   passly-artemis-data:
   passly-pgdata:

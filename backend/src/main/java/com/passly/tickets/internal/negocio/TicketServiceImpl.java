@@ -1,6 +1,8 @@
 package com.passly.tickets.internal.negocio;
 
 import com.passly.tickets.TicketService;
+import com.passly.tickets.TicketEmitido;
+import com.passly.mensajeria.Outbox;
 import com.passly.tickets.dto.EmitirTicketsRequest;
 import com.passly.tickets.dto.TicketDTO;
 import com.passly.tickets.internal.datos.Ticket;
@@ -21,7 +23,10 @@ class TicketServiceImpl implements TicketService {
     private final GeneradorDeQr generadorDeQr;
     private final TicketMapper mapper;
 
-    TicketServiceImpl(TicketRepository repository, GeneradorDeQr generadorDeQr, TicketMapper mapper) {
+    private final Outbox outbox;
+
+    TicketServiceImpl(TicketRepository repository, GeneradorDeQr generadorDeQr, TicketMapper mapper, Outbox outbox) {
+        this.outbox = outbox;
         this.repository = repository;
         this.generadorDeQr = generadorDeQr;
         this.mapper = mapper;
@@ -44,7 +49,12 @@ class TicketServiceImpl implements TicketService {
                         generadorDeQr.crearContenido(codigo)));
             }
         }
-        repository.saveAll(nuevos);
+        var emitidos = repository.saveAll(nuevos).stream()
+                .map(ticket -> new TicketEmitido.Entrada(ticket.getId(), ticket.getEventoId(),
+                        TicketEmitido.huella(ticket.getContenidoQr())))
+                .toList();
+        outbox.registrar(Outbox.Destino.TICKET_EMITIDO, solicitud.idOrden(),
+                new TicketEmitido(solicitud.idOrden(), solicitud.idComprador(), emitidos));
     }
 
     @Override

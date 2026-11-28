@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.Optional;
 
 public interface FacturaRepository extends JpaRepository<Factura, Long> {
     // No usar exists + save: dos consumidores pueden competir por la misma orden.
@@ -28,4 +29,19 @@ public interface FacturaRepository extends JpaRepository<Factura, Long> {
     int insertarInvitadoSiNoExiste(@Param("orden") Long orden,@Param("comprador") Long comprador,
             @Param("nombre") String nombre,@Param("email") String email,@Param("total") BigDecimal total,
             @Param("cobrada") OffsetDateTime cobrada);
+
+    @Query(value = "SELECT estado FROM facturacion.factura WHERE orden_id = :orden FOR UPDATE", nativeQuery = true)
+    Optional<String> bloquearEstado(@Param("orden") Long orden);
+
+    @Modifying
+    @Query(value = """
+        UPDATE facturacion.factura SET estado = 'AUTORIZADA', cae = :cae WHERE orden_id = :orden
+        """, nativeQuery = true)
+    void registrarAutorizacion(@Param("orden") Long orden, @Param("cae") String cae);
+
+    @Modifying
+    @Query(value = """
+        UPDATE facturacion.factura SET estado = 'RECHAZADA', motivo_rechazo = :motivo WHERE orden_id = :orden
+        """, nativeQuery = true)
+    void registrarRechazo(@Param("orden") Long orden, @Param("motivo") String motivo);
 }

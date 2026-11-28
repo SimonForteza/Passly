@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                  xmlns:afip="urn:passly:afip:v1" targetNamespace="urn:passly:afip:v1"
+                  name="AfipMock">
+    <wsdl:types>
+        <xs:schema targetNamespace="urn:passly:afip:v1" elementFormDefault="qualified">
+            <xs:element name="AutorizarRequest">
+                <xs:complexType><xs:sequence>
+                    <xs:element name="ordenId" type="xs:long"/>
+                    <xs:element name="cuit" type="xs:string"/>
+                    <xs:element name="total" type="xs:decimal"/>
+                </xs:sequence></xs:complexType>
+            </xs:element>
+            <xs:element name="AutorizarResponse">
+                <xs:complexType><xs:sequence>
+                    <xs:element name="cae" type="xs:string"/>
+                </xs:sequence></xs:complexType>
+            </xs:element>
+            <xs:element name="CuitInvalido" type="xs:string"/>
+            <xs:element name="ServicioNoDisponible" type="xs:string"/>
+        </xs:schema>
+    </wsdl:types>
+    <wsdl:message name="AutorizarRequest"><wsdl:part name="body" element="afip:AutorizarRequest"/></wsdl:message>
+    <wsdl:message name="AutorizarResponse"><wsdl:part name="body" element="afip:AutorizarResponse"/></wsdl:message>
+    <wsdl:message name="CuitInvalido"><wsdl:part name="fault" element="afip:CuitInvalido"/></wsdl:message>
+    <wsdl:message name="ServicioNoDisponible"><wsdl:part name="fault" element="afip:ServicioNoDisponible"/></wsdl:message>
+    <wsdl:portType name="AfipPortType">
+        <wsdl:operation name="Autorizar">
+            <wsdl:input message="afip:AutorizarRequest"/>
+            <wsdl:output message="afip:AutorizarResponse"/>
+            <wsdl:fault name="CuitInvalido" message="afip:CuitInvalido"/>
+            <wsdl:fault name="ServicioNoDisponible" message="afip:ServicioNoDisponible"/>
+        </wsdl:operation>
+    </wsdl:portType>
+    <wsdl:binding name="AfipSoapBinding" type="afip:AfipPortType">
+        <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
+        <wsdl:operation name="Autorizar">
+            <soap:operation soapAction="urn:passly:afip:v1:Autorizar"/>
+            <wsdl:input><soap:body use="literal"/></wsdl:input>
+            <wsdl:output><soap:body use="literal"/></wsdl:output>
+            <wsdl:fault name="CuitInvalido"><soap:fault name="CuitInvalido" use="literal"/></wsdl:fault>
+            <wsdl:fault name="ServicioNoDisponible"><soap:fault name="ServicioNoDisponible" use="literal"/></wsdl:fault>
+        </wsdl:operation>
+    </wsdl:binding>
+    <wsdl:service name="AfipMock">
+        <wsdl:port name="AfipSoap" binding="afip:AfipSoapBinding">
+            <soap:address location="https://localhost:8088/afip"/>
+        </wsdl:port>
+    </wsdl:service>
+</wsdl:definitions>

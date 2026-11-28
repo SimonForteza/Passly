@@ -70,7 +70,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         properties = {
                 "server.port=18081",
                 "passly.pagos.pasarela.base-url=http://localhost:18081",
-                "passly.facturacion.consumidor-activo=false"})
+                "passly.facturacion.consumidor-activo=false",
+                "passly.mensajeria.publicador-activo=false",
+                "passly.mensajeria.consumidores-ticket-activos=false"})
 class ConfirmarCompraTest {
 
     private static final String TARJETA_APROBADA = "4242424242424242";
@@ -92,8 +94,8 @@ class ConfirmarCompraTest {
     @Autowired
     private TicketService ticketService;
 
-    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
-    private org.springframework.jms.core.JmsTemplate jms;
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     /** Espia del cobro real: PAS-37 exige que un evento fuera de venta no llegue a cobrarse. */
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
@@ -103,9 +105,7 @@ class ConfirmarCompraTest {
 
     @BeforeEach
     void setUp() {
-        org.mockito.Mockito.doNothing().when(jms).send(org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.any(org.springframework.jms.core.MessageCreator.class));
-        org.mockito.Mockito.clearInvocations(jms, pagoService);
+        org.mockito.Mockito.clearInvocations(pagoService);
         this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
                 .build();
@@ -139,9 +139,10 @@ class ConfirmarCompraTest {
         assertThat(conSobra.cupoDisponible()).isEqualTo(5);
         assertThat(sinCupo.cupoDisponible()).isEqualTo(2);
 
-        org.mockito.Mockito.verify(jms, org.mockito.Mockito.never()).send(
-                org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.any(org.springframework.jms.core.MessageCreator.class));
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM mensajeria.outbox
+                WHERE NULLIF(cuerpo, '')::jsonb ->> 'idComprador' = ?
+                """, Long.class, comprador.id().toString())).isZero();
 
         // El carrito sobrevive: no se vacio porque la compra no se confirmo.
         mockMvc.perform(get("/api/ventas/carrito").with(actuante).session(sesion))
@@ -232,8 +233,10 @@ class ConfirmarCompraTest {
                 .andReturn().getResponse().getContentAsString();
         Long idOrden = extraerId(respuesta);
 
-        org.mockito.Mockito.verify(jms).send(org.mockito.ArgumentMatchers.eq("orden.pagada"),
-                org.mockito.ArgumentMatchers.any(org.springframework.jms.core.MessageCreator.class));
+        assertThat(jdbc.queryForList("""
+                SELECT destino FROM mensajeria.outbox
+                WHERE id_orden = ?
+                """, String.class, idOrden)).containsExactlyInAnyOrder("ORDEN_PAGADA", "TICKET_EMITIDO");
         assertThat(ticketService.listarTicketsDeOrden(idOrden, comprador.id()))
                 .hasSize(3)
                 .allSatisfy(ticket -> {
