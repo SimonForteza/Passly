@@ -20,5 +20,5 @@
                 "usuarios", "usuarios :: dto",
                 "tickets", "tickets :: dto",
                 "pagos", "pagos :: dto",
-                "notificaciones"})
+                "notificaciones", "mensajeria"})
 package com.passly.ventas;

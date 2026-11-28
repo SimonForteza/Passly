@@ -41,6 +41,8 @@ class AltasInvitadosIntegrationTest {
     @Autowired JsonMapper json;
     @Autowired com.passly.facturacion.FacturacionService facturacion;
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean com.passly.pagos.PagoService pagos;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    com.passly.facturacion.internal.negocio.ClienteAfip afip;
     MockMvc mvc;
     UsuarioDTO duenio;
     Long productora;
@@ -252,6 +254,7 @@ class AltasInvitadosIntegrationTest {
     }
     @Test void facturaInvitadaConservaIdentidadYEsIdempotente() {
         long orden=Math.abs(UUID.randomUUID().getMostSignificantBits() >>> 1);
+        org.mockito.Mockito.when(afip.solicitarFacturacion(orden, BigDecimal.TEN)).thenReturn("12345678901234");
         facturacion.registrarOrdenPagada(orden,null,BigDecimal.TEN,OffsetDateTime.now(),"Invitado", "invitado@test.com");
         facturacion.registrarOrdenPagada(orden,null,BigDecimal.TEN,OffsetDateTime.now(),"Otro nombre", "otro@test.com");
         assertThat(jdbc.queryForObject("select comprador_id from facturacion.factura where orden_id=?",Long.class,orden)).isNull();

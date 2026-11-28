@@ -45,7 +45,8 @@ class AccesoServiceImplTest {
     private final ProductoraService productoras = mock(ProductoraService.class);
     private final TicketService tickets = mock(TicketService.class);
     private final ValidacionRepository validaciones = mock(ValidacionRepository.class);
-    private final AccesoServiceImpl servicio = new AccesoServiceImpl(eventos, productoras, tickets, validaciones);
+    private final PrecargaDeTickets precarga = mock(PrecargaDeTickets.class);
+    private final AccesoServiceImpl servicio = new AccesoServiceImpl(eventos, productoras, tickets, validaciones, precarga);
 
     @ParameterizedTest(name = "{0} -> ticket informado={1}")
     @CsvSource({

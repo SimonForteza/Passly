@@ -79,6 +79,21 @@ services:
       timeout: 5s
       retries: 20
 
+  afip-mock:
+    build:
+      context: .
+      dockerfile: infra/afip-mock/Dockerfile
+    environment:
+      AFIP_MOCK_MODO: ${AFIP_MOCK_MODO:-normal}
+      AFIP_MOCK_DEMORA_SEGUNDOS: ${AFIP_MOCK_DEMORA_SEGUNDOS:-5}
+    ports:
+      - "127.0.0.1:8088:8088"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8088/afip?wsdl', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
   backend:
     build: ./backend
     image: passly-backend:local
@@ -90,6 +105,8 @@ services:
       mailpit:
         condition: service_healthy
       ia-gateway:
+        condition: service_healthy
+      afip-mock:
         condition: service_healthy
     environment:
       # Datos de demo: productoras, eventos y los usuarios de la tabla del README.
@@ -103,6 +120,8 @@ services:
       PASSLY_JWT_SECRET: ${PASSLY_JWT_SECRET:?Falta PASSLY_JWT_SECRET en .env (minimo 32 caracteres, ver README)}
       PASSLY_JWT_DURACION: ${PASSLY_JWT_DURACION:-2h}
       PASSLY_QR_SECRET: ${PASSLY_QR_SECRET:?Falta PASSLY_QR_SECRET en .env (minimo 32 caracteres, ver README)}
+      PASSLY_AFIP_URL: ${PASSLY_AFIP_URL:-http://afip-mock:8088/afip}
+      PASSLY_AFIP_CUIT: ${PASSLY_AFIP_CUIT:-20999999981}
       PASSLY_SMTP_HOST: mailpit
       PASSLY_SMTP_PORT: "1025"
       PASSLY_CORREO_REMITENTE: ${PASSLY_CORREO_REMITENTE:-entradas@passly.test}

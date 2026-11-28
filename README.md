@@ -21,7 +21,7 @@ Passly es **multi-productora**: un comprador elige entre fiestas de distintos or
 cada productora publica y gestiona solo las suyas.
 
 Diez modulos backend implementados: `usuarios`, `productoras`, `eventos`, `seguridad`, `ventas`,
-`pagos`, `tickets`, `accesos`, `notificaciones` (cola de correo) y `facturacion` (esta ultima sin SOAP todavia). Spring Modulith verifica sus fronteras en el build y las dependencias estan
+`pagos`, `tickets`, `accesos`, `notificaciones` (cola de correo) y `facturacion` (con mock SOAP de AFIP). Spring Modulith verifica sus fronteras en el build y las dependencias estan
 **declaradas** modulo por modulo. El grafo de negocio es aciclico: `ventas` depende directamente
 de `eventos`, `usuarios`, `tickets` y `pagos`; `eventos -> productoras -> usuarios`; `pagos` y `tickets` no dependen de otro
 modulo. Ventas cobra a traves de `PagoService` (PAS-29): el checkout manda la tarjeta, el cobro
@@ -171,7 +171,7 @@ Las tablas las crea **Flyway** al arrancar el backend, desde
 `backend/src/main/resources/db/migration/`. Hibernate solo valida (`ddl-auto: validate`).
 
 - **Para agregar o cambiar una tabla o columna**, crear un archivo nuevo
-  `V<siguiente número>__descripcion.sql` (por ejemplo, `V2__topico_ticket_emitido.sql`) con el
+  `V<siguiente número>__descripcion.sql` (por ejemplo, `V4__cambio_de_esquema.sql`) con el
   `ALTER` o el `CREATE` correspondiente.
 - **Nunca editar una migración ya mergeada**: Flyway guarda el checksum de cada una y, si cambia, se
   niega a arrancar.
@@ -271,13 +271,19 @@ Falla con `Module 'eventos' depends on ... Allowed targets: none`.
   oficial de Postgres no reconoce (solo tiene `America/Argentina/Buenos_Aires`), y la conexion
   JDBC fallaba con `FATAL: invalid value for parameter "TimeZone"`.
 
-## Mensajeria (PAS-32)
+## Mensajería (PAS-32, PAS-50, PAS-51 y PAS-41)
 
 `docker compose up -d` levanta Postgres y ActiveMQ Artemis. Consola: http://localhost:8161/console,
 usuario y clave de desarrollo `passly` (externalizables en `.env`). La cola durable `orden.pagada`
-registra una factura `PENDIENTE_AFIP` por compra confirmada; SOAP todavia no esta integrado.
+consulta al mock SOAP de AFIP por cada compra confirmada. La factura queda `AUTORIZADA` con CAE
+o `RECHAZADA` con el motivo fiscal. Artemis reintenta los fallos técnicos y envía a `DLQ` los mensajes
+que agotan los intentos.
+
+El WSDL está en [AFIP mock](http://127.0.0.1:8088/afip?wsdl). El mock admite los modos
+`normal`, `negocio`, `tecnico` y `lento` mediante `AFIP_MOCK_MODO`.
+Para aplicar un cambio de modo, ejecutar `docker compose up -d afip-mock`.
 Flyway crea el esquema `facturacion` y sus tablas al arrancar.
-Guion de consumidor detenido, duplicados y DLQ: [docs/mensajeria.md](docs/mensajeria.md).
+Guion de outbox, suscripciones durables, correos, duplicados y DLQ: [docs/mensajeria.md](docs/mensajeria.md).
 
 ## Productoras, invitaciones y compras invitadas
 
@@ -307,3 +313,7 @@ Los usuarios VALIDADOR y ORGANIZADOR tienen **Validar entradas** en el menu. Ver
 valida entradas de Aurora. La ruta `/validar` permite camara o ingreso manual, con uso unico bajo
 concurrencia. La camara necesita HTTPS o localhost. Guion: [docs/accesos.md](docs/accesos.md).
 En bases existentes crear `accesos` y `facturacion` antes de arrancar; no borrar datos.
+
+## Despliegue
+
+Ver la [guía de despliegue](docs/despliegue.md) para Railway, Supabase, Vercel y el validador móvil.

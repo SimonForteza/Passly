@@ -6,7 +6,17 @@ import org.apache.activemq.artemis.core.config.impl.ConfigurationImpl;
 import org.apache.activemq.artemis.core.server.ActiveMQServer;
 import org.apache.activemq.artemis.core.server.ActiveMQServers;
 import org.apache.activemq.artemis.core.settings.impl.AddressSettings;
+import com.sun.net.httpserver.HttpServer;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -24,10 +34,61 @@ import java.time.Duration;
     "passly.pagos.pasarela.base-url=http://localhost:18083",
     "spring.artemis.broker-url=tcp://127.0.0.1:61618",
     "spring.artemis.user=", "spring.artemis.password=",
-    "passly.facturacion.consumidor-activo=true"
+    "passly.facturacion.consumidor-activo=true",
+    "passly.mensajeria.consumidores-ticket-activos=false",
+    "passly.mensajeria.intervalo-ms=100"
 })
 @Import(MensajeriaIntegrationTest.Broker.class)
 class MensajeriaIntegrationTest {
+    private static final String CAE = "12345678901234";
+    private static final String CAE_XML = "<a:AutorizarResponse><a:cae>" + CAE + "</a:cae></a:AutorizarResponse>";
+    private static final Pattern ORDEN = Pattern.compile("<(?:\\w+:)?ordenId>([0-9]+)</(?:\\w+:)?ordenId>");
+    private static final ConcurrentHashMap<Long, String> RESPUESTAS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Long, Integer> SOLICITUDES = new ConcurrentHashMap<>();
+    private static final HttpServer AFIP = iniciarAfip();
+
+    @DynamicPropertySource
+    static void configurarAfip(DynamicPropertyRegistry propiedades) {
+        propiedades.add("passly.facturacion.afip-url", () -> "http://127.0.0.1:" + AFIP.getAddress().getPort() + "/afip");
+    }
+
+    @AfterAll
+    static void detenerAfip() {
+        AFIP.stop(0);
+    }
+
+    private static HttpServer iniciarAfip() {
+        try {
+            HttpServer servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            servidor.createContext("/afip", intercambio -> {
+                try (intercambio) {
+                    var orden = ORDEN.matcher(new String(intercambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                    if (!orden.find()) {
+                        intercambio.sendResponseHeaders(400, -1);
+                        return;
+                    }
+                    long id = Long.parseLong(orden.group(1));
+                    SOLICITUDES.merge(id, 1, Integer::sum);
+                    String respuesta = RESPUESTAS.getOrDefault(id, CAE_XML);
+                    String declaracion = respuesta.equals("DTD") ? "<!DOCTYPE Envelope>" : "";
+                    String cuerpo = respuesta.equals("DTD") ? CAE_XML : respuesta;
+                    String xml = declaracion + """
+                            <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:a="urn:passly:afip:v1">
+                            <s:Body>%s</s:Body></s:Envelope>
+                            """.formatted(cuerpo);
+                    byte[] bytes = xml.getBytes(StandardCharsets.UTF_8);
+                    intercambio.getResponseHeaders().set("Content-Type", "text/xml; charset=utf-8");
+                    intercambio.sendResponseHeaders(cuerpo.contains("<s:Fault>") ? 500 : 200, bytes.length);
+                    intercambio.getResponseBody().write(bytes);
+                }
+            });
+            servidor.start();
+            return servidor;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     static class Broker {
         @Bean(initMethod = "start", destroyMethod = "stop")
@@ -83,10 +144,11 @@ class MensajeriaIntegrationTest {
             long orden = tools.jackson.databind.json.JsonMapper.builder().build().readTree(respuesta).get("id").asLong();
             assertThat(jdbc.queryForObject("select count(*) from facturacion.factura where orden_id=?", Long.class, orden)).isZero();
             await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
-                    assertThat(broker.locateQueue("orden.pagada").getMessageCount()).isEqualTo(1));
+                    assertThat(broker.locateQueue("orden.pagada").getMessageCount()).isPositive());
             listener.start();
             await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
-                    assertThat(jdbc.queryForObject("select count(*) from facturacion.factura where orden_id=?", Long.class, orden)).isEqualTo(1));
+                    assertThat(jdbc.queryForList("select cae from facturacion.factura where orden_id=? and estado='AUTORIZADA'",
+                            String.class, orden)).containsExactly(CAE));
         } finally {
             listener.start();
         }
@@ -115,7 +177,53 @@ class MensajeriaIntegrationTest {
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                 assertThat(jdbc.queryForObject("select count(*) from facturacion.factura where orden_id=?", Long.class, orden)).isEqualTo(1));
         await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
-                assertThat(jdbc.queryForObject("select count(*) from facturacion.factura where orden_id=? and estado='PENDIENTE_AFIP'", Long.class, orden)).isEqualTo(1));
+                assertThat(jdbc.queryForObject("select count(*) from facturacion.factura where orden_id=? and estado='AUTORIZADA' and cae='12345678901234'", Long.class, orden)).isEqualTo(1));
+    }
+
+    @Test
+    void rechazoFiscalPersisteUnMensajeLimpioSinReintentar() {
+        long orden = UUID.randomUUID().getMostSignificantBits() >>> 1;
+        RESPUESTAS.put(orden, """
+                <s:Fault><faultcode>s:Client</faultcode><faultstring>Detalle interno</faultstring>
+                <detail><a:CuitInvalido>Detalle interno</a:CuitInvalido></detail></s:Fault>
+                """);
+        jms.convertAndSend("orden.pagada", mensajeValido(orden));
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(jdbc.queryForList("select motivo_rechazo from facturacion.factura where orden_id=? and estado='RECHAZADA' and cae is null",
+                        String.class, orden)).containsExactly("CUIT inválido"));
+        await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                assertThat(SOLICITUDES.get(orden)).isEqualTo(1));
+    }
+
+    @Test
+    void faultTecnicoRevierteLaFacturaYTerminaEnDlq() {
+        verificarFalloReintentable("""
+                <s:Fault><faultcode>s:Server</faultcode><faultstring>Error transitorio</faultstring>
+                <detail><a:ServicioNoDisponible>Error transitorio</a:ServicioNoDisponible></detail></s:Fault>
+                """);
+    }
+
+    @Test
+    void respuestaConDtdSeRechazaAntesDeAutorizar() {
+        verificarFalloReintentable("DTD");
+    }
+
+    private void verificarFalloReintentable(String respuesta) {
+        long orden = UUID.randomUUID().getMostSignificantBits() >>> 1;
+        RESPUESTAS.put(orden, respuesta);
+        String mensaje = mensajeValido(orden);
+        jms.convertAndSend("orden.pagada", mensaje);
+        jms.setReceiveTimeout(500);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(jms.receiveAndConvert("DLQ")).isEqualTo(mensaje));
+        assertThat(SOLICITUDES.get(orden)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("select count(*) from facturacion.factura where orden_id=?", Long.class, orden)).isZero();
+    }
+
+    private static String mensajeValido(long orden) {
+        return """
+                {"idOrden":%d,"idComprador":1,"total":10,"cobradaEn":"2026-10-18T20:00:00Z"}
+                """.formatted(orden);
     }
 
     @Test

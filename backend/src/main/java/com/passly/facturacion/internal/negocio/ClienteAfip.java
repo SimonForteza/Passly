@@ -1,6 +1,15 @@
 package com.passly.facturacion.internal.negocio;
 
-/** Puerto de integracion fiscal. El adapter SOAP se implementa en la Obligatoria 2. */
+import java.math.BigDecimal;
+
+/** Puerto de autorización fiscal de una orden pagada. */
 public interface ClienteAfip {
-    void solicitarFacturacion(Long idOrden);
+    String solicitarFacturacion(Long idOrden, BigDecimal total);
+
+    /** Rechazo fiscal definitivo, con un mensaje apto para persistir. */
+    final class Rechazo extends RuntimeException {
+        public Rechazo(String mensaje) {
+            super(mensaje);
+        }
+    }
 }

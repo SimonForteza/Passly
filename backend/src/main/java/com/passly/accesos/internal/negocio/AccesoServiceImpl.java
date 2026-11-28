@@ -20,8 +20,11 @@ class AccesoServiceImpl implements AccesoService {
     private final ProductoraService productoras;
     private final TicketService tickets;
     private final ValidacionRepository validaciones;
+    private final PrecargaDeTickets precarga;
+
     AccesoServiceImpl(EventoService eventos, ProductoraService productoras,
-                     TicketService tickets, ValidacionRepository validaciones) {
+                     TicketService tickets, ValidacionRepository validaciones, PrecargaDeTickets precarga) {
+        this.precarga = precarga;
         this.eventos = eventos;
         this.productoras = productoras;
         this.tickets = tickets;
@@ -36,6 +39,13 @@ class AccesoServiceImpl implements AccesoService {
         if (evento.estado() != EstadoEvento.PUBLICADO) {
             validaciones.save(new Validacion(null, evento.id(), idValidador, Resultado.INVALIDO));
             return new ValidacionDTO(Resultado.INVALIDO, null, "Este evento no admite ingresos.");
+        }
+        // La precarga permite identificar una entrada de otro evento. Consumir una
+        // entrada sigue requiriendo la actualización atómica del registro de Tickets.
+        var deOtroEvento = precarga.buscarTicketDeOtroEvento(solicitud.contenidoQr(), evento.id());
+        if (deOtroEvento.isPresent() && tickets.esContenidoQrValido(solicitud.contenidoQr())) {
+            validaciones.save(new Validacion(deOtroEvento.get(), evento.id(), idValidador, Resultado.OTRO_EVENTO));
+            return new ValidacionDTO(Resultado.OTRO_EVENTO, null, "Esta entrada pertenece a otro evento.");
         }
         var uso = tickets.validarYUsar(solicitud.contenidoQr(), evento.id());
         var resultado = Resultado.valueOf(uso.resultado().name());

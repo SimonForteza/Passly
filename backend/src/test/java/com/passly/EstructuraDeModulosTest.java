@@ -52,11 +52,12 @@ class EstructuraDeModulosTest {
      * consultar otro componente para cumplir su responsabilidad.
      */
     @Test
-    void usuariosYTicketsSonRaicesDelGrafoDeDependencias() {
+    void ticketsSoloDependeDeLaInfraestructuraDeMensajeria() {
         var usuarios = MODULOS.getModuleByName("usuarios").orElseThrow();
         var tickets = MODULOS.getModuleByName("tickets").orElseThrow();
         assertThat(usuarios.getAllDependencies(MODULOS).isEmpty()).isTrue();
-        assertThat(tickets.getAllDependencies(MODULOS).isEmpty()).isTrue();
+        var mensajeria = MODULOS.getModuleByName("mensajeria").orElseThrow();
+        assertThat(tickets.getAllDependencies(MODULOS).contains(mensajeria)).isTrue();
     }
 
     /**

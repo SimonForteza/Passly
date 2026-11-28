@@ -200,3 +200,58 @@ jobs:
           name: gitleaks
           path: gitleaks.sarif
           if-no-files-found: ignore
+
+  e2e:
+    name: E2E (Compose demo + Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar navegadores Playwright
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      - name: Generar secretos efímeros de demo
+        run: |
+          for key in PASSLY_DB_PASSWORD PASSLY_BROKER_PASSWORD PASSLY_JWT_SECRET PASSLY_QR_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo ::add-mask::$value
+            echo "$key=$value" >> "$GITHUB_ENV"
+          done
+          echo "PASSLY_PERFIL=demo" >> "$GITHUB_ENV"
+
+      # PAS-59 consumes the full Compose stack supplied by PAS-48.
+      # Each pass starts with an empty database so demo seeding and purchases are repeatable.
+      - name: Ejecutar tres corridas limpias
+        env:
+          E2E_EXTERNAL_SERVER: '1'
+          E2E_BASE_URL: http://localhost:3000
+        run: |
+          set -euo pipefail
+          for run in 1 2 3; do
+            echo "E2E consecutive run ${run}/3"
+            docker compose down --volumes --remove-orphans
+            docker compose up --build --detach --wait
+            (cd frontend && npm run test:e2e)
+          done
+
+      - name: Publicar reporte HTML de Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          if-no-files-found: warn
+
+      - name: Detener Compose
+        if: always()
+        run: docker compose down --volumes --remove-orphans
