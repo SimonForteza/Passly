@@ -27,20 +27,26 @@ const fondoDeLaPagina = (page: Page) =>
 
 const contrastes = (page: Page) =>
   page.evaluate((lista) => {
+    // El color lo resuelve el navegador: el CSS minificado acorta los hexadecimales (#000), así
+    // que leer la variable como texto no sirve.
+    const muestra = document.body.appendChild(document.createElement('span'));
     const luminancia = (nombre: string) => {
-      const hex = getComputedStyle(document.documentElement)
-        .getPropertyValue(`--color-${nombre}`)
-        .trim();
-      const [r, g, b] = [1, 3, 5].map((i) => {
-        const canal = parseInt(hex.slice(i, i + 2), 16) / 255;
-        return canal <= 0.03928 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
-      });
+      muestra.style.color = `var(--color-${nombre})`;
+      const [r, g, b] = getComputedStyle(muestra)
+        .color.match(/\d+/g)!
+        .slice(0, 3)
+        .map((valor) => {
+          const canal = Number(valor) / 255;
+          return canal <= 0.03928 ? canal / 12.92 : ((canal + 0.055) / 1.055) ** 2.4;
+        });
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
-    return lista.map(([texto, fondo]) => {
+    const resultados = lista.map(([texto, fondo]) => {
       const [claro, oscuro] = [luminancia(texto), luminancia(fondo)].sort((a, b) => b - a);
       return { par: `${texto} sobre ${fondo}`, valor: (claro + 0.05) / (oscuro + 0.05) };
     });
+    muestra.remove();
+    return resultados;
   }, pares);
 
 test('los tres temas se cambian en vivo y mantienen el contraste', async ({ page }) => {
