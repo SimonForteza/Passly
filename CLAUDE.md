@@ -1459,6 +1459,13 @@ texto armado con nombre, fecha, lugar y las ideas del organizador. La propuesta 
   verdad, e integración con el gateway caído) y 16 en el gateway (`node --test`, job propio en
   el CI).
 
+**Historias, trazabilidad y casos (PAS-55, 29/11).** `docs/funcional.md` define HU-01 a HU-16 en
+Dado/Cuando/Entonces, con MoSCoW y criterios con id (`HU-XX.Cn`). La matriz criterio → caso → test →
+resultado → evidencia → defecto y la especificación de casos (`CP-XX-NN`, 74 % negativos o de borde)
+están en `docs/entrega-final/testing.md`, partes 2 y 3. **Regla:** un criterio nuevo lleva su caso en
+los dos archivos, y un PASÓ solo se anota con evidencia. Ejecutar los casos de pantalla encontró
+**DEF-006** (abierto): desde "Ingresar" en el encabezado, el alta no vuelve al evento.
+
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 
 1. ~~`ServicioDeEventos` — primer componente implementado~~ ✅ hecho
