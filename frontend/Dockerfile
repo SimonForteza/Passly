@@ -7,7 +7,7 @@
 # de sesion del carrito (CLAUDE.md 4.7) viaja sin configuracion cross-site.
 
 # ---- Etapa 1: build ----
-FROM node:22.21-alpine AS build
+FROM node:22.23-alpine AS build
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -25,6 +25,12 @@ RUN npm run build
 # Imagen oficial de nginx que corre con un usuario sin privilegios y escucha en el 8080
 # (SonarCloud docker:S6471).
 FROM nginxinc/nginx-unprivileged:1.29-alpine
+# PAS-61 (Trivy): la imagen publicada trae paquetes de Alpine con CVE altas y criticas ya
+# corregidas (openssl, curl, libxml2, musl, zlib...). Se actualizan al construir y se vuelve al
+# usuario sin privilegios de la imagen (101).
+USER root
+RUN apk upgrade --no-cache
+USER 101
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
     NGINX_ENVSUBST_FILTER="^(NGINX_LOCAL_RESOLVERS|PASSLY_BACKEND_HOST)$" \
     PASSLY_BACKEND_HOST=backend
