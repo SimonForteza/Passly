@@ -14,7 +14,7 @@ COPY package.json package-lock.json ./
 # --ignore-scripts: ninguna dependencia ejecuta scripts de instalacion durante el build
 # (SonarCloud docker:S6505). Vite, Rolldown y oxlint traen sus binarios como paquetes
 # opcionales, sin postinstall.
-RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --ignore-scripts
+RUN --mount=type=cache,id=passly-npm,target=/root/.npm npm ci --no-audit --no-fund --ignore-scripts
 
 COPY . .
 # Vacio = la API se llama en el mismo origen (/api), ver src/lib/http/httpClient.ts.
