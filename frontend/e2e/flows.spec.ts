@@ -115,3 +115,19 @@ test('credenciales incorrectas muestran error y no crean sesión', async ({ page
   await expect(page).toHaveURL(/\/login$/);
   expect(await page.evaluate(() => sessionStorage.getItem('passly.sesion'))).toBeNull();
 });
+
+// DEF-006: el botón del encabezado tiene que recordar desde qué evento se ingresó.
+test('quien se registra desde el encabezado vuelve al mismo evento', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: new RegExp(eventName) }).click();
+  await expect(page.getByRole('heading', { name: eventName })).toBeVisible();
+  const urlDelEvento = page.url();
+  await page.getByRole('link', { name: 'Ingresar', exact: true }).click();
+  await page.getByRole('link', { name: 'Crear una' }).click();
+  await page.getByLabel('Nombre', { exact: true }).fill('Alta E2E');
+  await page.getByLabel('Email').fill(`alta-${Date.now()}@passly.test`);
+  await page.getByLabel('Contraseña').fill(password);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(page).toHaveURL(urlDelEvento);
+  await expect(page.getByRole('button', { name: 'Continuar al pago' })).toBeVisible();
+});
