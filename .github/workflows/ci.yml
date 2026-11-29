@@ -5,7 +5,8 @@ name: CI
 #   - mutation:    PIT sobre el dominio y la capa de negocio, con umbral de 60 %
 #   - frontend:    lint + build de la app web
 #   - seguridad:   secretos en todo el historial (gitleaks) y dependencias vulnerables (Trivy,
-#                  npm audit)
+#                  npm audit). Las imagenes Docker y el ZAP baseline corren en el job e2e, que
+#                  ya las construye y deja el Compose levantado (PAS-61).
 # El analisis estatico (SonarCloud) corre como analisis automatico de SonarCloud sobre cada push
 # y PR, y publica su Quality Gate como check del PR.
 # modulith-boundaries.yml sigue aparte: es el chequeo rapido de fronteras, sin base.
@@ -243,6 +244,32 @@ jobs:
             docker compose up --build --detach --wait
             (cd frontend && npm run test:e2e)
           done
+
+      # PAS-61: las imagenes que se publican, no solo los lockfiles. Las imagenes base traian
+      # paquetes de Alpine con CVE altas y criticas; los Dockerfiles los actualizan al construir.
+      - name: Imagenes con CVE altas o criticas (Trivy)
+        run: |
+          for imagen in passly-backend:local passly-web:local passly-ia-gateway:local; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.67.2 image "$imagen" \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-version-check
+          done
+
+      # PAS-61: ZAP baseline (pasivo) contra el Compose que dejo levantado la ultima corrida.
+      # -I: los WARN estan justificados uno por uno en docs/entrega-final/testing.md (parte 6);
+      # el job falla si aparece un FAIL.
+      - name: OWASP ZAP baseline
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:3000 -j -I -r zap-baseline.html -J zap-baseline.json
+
+      - name: Publicar reporte de ZAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline
+          path: zap/
+          if-no-files-found: ignore
 
       - name: Publicar reporte HTML de Playwright
         if: always()

@@ -18,7 +18,12 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -77,6 +82,10 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 class ConfiguracionDeSeguridad {
 
+    private static final String CORP = "Cross-Origin-Resource-Policy";
+    private static final RequestMatcher PORTADAS =
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/eventos/*/portada");
+
     @Bean
     SecurityFilterChain filtros(
             HttpSecurity http,
@@ -111,7 +120,15 @@ class ConfiguracionDeSeguridad {
                         .frameOptions(frame -> frame.deny())
                         .httpStrictTransportSecurity(hsts -> hsts
                                 .includeSubDomains(true)
-                                .maxAgeInSeconds(31_536_000)))
+                                .maxAgeInSeconds(31_536_000))
+                        // PAS-61 (ZAP 90004): ningun otro sitio embebe las respuestas de la API...
+                        .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                                new NegatedRequestMatcher(PORTADAS),
+                                new StaticHeadersWriter(CORP, "same-origin")))
+                        // ...salvo la portada: la cartelera la pide con un <img>, y en produccion
+                        // el front puede estar en otro origen.
+                        .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                                PORTADAS, new StaticHeadersWriter(CORP, "cross-origin"))))
                 .authorizeHttpRequests(auth -> auth
                         // PAS-52: el forward a /error de un request ya autorizado (404, 405, JSON
                         // mal formado) no se vuelve a autorizar; si no, saldria 401 en vez del error real.

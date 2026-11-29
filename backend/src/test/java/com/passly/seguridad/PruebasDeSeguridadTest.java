@@ -165,7 +165,11 @@ class PruebasDeSeguridadTest {
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("X-Frame-Options", "DENY"))
                 .andExpect(header().string("Referrer-Policy", "no-referrer"))
-                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")));
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "same-origin"));
+        // La portada si la puede embeber el front desde otro origen (PAS-61).
+        mockMvc.perform(get("/api/eventos/999999/portada"))
+                .andExpect(header().string("Cross-Origin-Resource-Policy", "cross-origin"));
 
         // Por HTTP no se manda HSTS: el navegador lo ignoraria igual.
         mockMvc.perform(get("/api/eventos"))
