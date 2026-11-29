@@ -100,6 +100,7 @@ Authorization: Bearer {{loginComprador.response.body.$.token}}
 # de bajar el cupo por debajo de lo vendido. Ese escenario ya no existe; la invariante se prueba
 # en TipoEntradaTest (unitario). Ver docs/http/13-cancelacion-evento.http para el State completo.
 POST {{baseUrl}}/api/ventas/ordenes
+Idempotency-Key: {{$guid}}
 Authorization: Bearer {{loginComprador.response.body.$.token}}
 Content-Type: application/json
 

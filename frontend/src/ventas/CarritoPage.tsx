@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { EstadoCarga } from '../layout/EstadoCarga';
 import { EstadoError } from '../layout/EstadoError';
-import { ApiError } from '../lib/http/ApiError';
+import { ApiError, esSinConexion } from '../lib/http/ApiError';
 import { useAuth } from '../lib/auth/AuthContext';
 import { verCarritoInvitado, transferirCarritoInvitado } from './invitadosApi';
 import { confirmarCompra, obtenerCarrito, vaciarCarrito } from './api';
@@ -22,6 +22,8 @@ import { nombreDeEvento, useEventos } from './useEventos';
 function mensajeDePago(causa: unknown): string | null {
   if (!(causa instanceof ApiError)) return null;
   if (causa.status === 402) return 'El pago fue rechazado. Revisá los datos o probá con otra tarjeta.';
+  // PAS-52: fallback de la pasarela (lenta o caída). No hubo compra: el detalle del backend lo explica.
+  if (causa.status === 503 && causa.carritoIntacto) return causa.detail;
   if (causa.status === 503) return 'No pudimos confirmar el resultado del pago. No vuelvas a intentarlo hasta que verifiquemos qué pasó.';
   return null;
 }
@@ -40,6 +42,9 @@ export function CarritoPage() {
   const [tarjeta, setTarjeta] = useState(TARJETA_VACIA);
   const [erroresTarjeta, setErroresTarjeta] = useState<Record<string, string>>({});
   const montado = useRef(true);
+  // PAS-52: una Idempotency-Key por intento de pago. Se conserva solo si el intento anterior se
+  // quedó sin respuesta (red caída): reintentar con la misma clave no puede cobrar dos veces.
+  const claveDeIntento = useRef<string | null>(null);
 
   const recibir = useCallback((nuevo: CarritoDTO) => {
     if (!montado.current) return;
@@ -88,10 +93,12 @@ export function CarritoPage() {
     setErrorDePago(null);
     setPagoEnRevision(false);
     try {
-      const orden = await confirmarCompra({
-        ...tarjeta,
-        numero: digitosDeNumero(tarjeta.numero),
-      });
+      claveDeIntento.current ??= crypto.randomUUID();
+      const orden = await confirmarCompra(
+        { ...tarjeta, numero: digitosDeNumero(tarjeta.numero) },
+        claveDeIntento.current,
+      );
+      claveDeIntento.current = null;
       setTarjeta(TARJETA_VACIA);
       await vaciarCarrito().catch(() => undefined);
       navigate(`/mis-ordenes/${orden.id}`, {
@@ -99,11 +106,13 @@ export function CarritoPage() {
         state: { recienConfirmada: true },
       });
     } catch (causa) {
+      // Con respuesta del backend el intento terminó: el próximo pago usa una clave nueva.
+      if (!esSinConexion(causa)) claveDeIntento.current = null;
       if (causa instanceof ApiError && causa.status === 400 && causa.errores) {
         setErroresTarjeta(quitarPrefijoTarjeta(causa.errores));
       } else if (causa instanceof ApiError && (causa.status === 402 || causa.status === 503)) {
         setErrorDePago(causa);
-        setPagoEnRevision(causa.status === 503);
+        setPagoEnRevision(causa.status === 503 && !causa.carritoIntacto);
       } else {
         setErrorDeCompra(causa);
       }

@@ -239,7 +239,7 @@ export function EditarEventoPage() {
         descripcion: descripcion.trim(),
         lugar: lugar.trim(),
         fechaHora: new Date(fecha + 'T' + hora).toISOString(),
-      });
+      }, evento?.revision);
       setEvento(v);
       setMensaje('Datos del evento guardados.');
     } catch (causa) {

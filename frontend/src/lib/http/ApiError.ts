@@ -7,6 +7,11 @@ export interface ProblemDetail {
   detail: string;
   instance: string;
   errores?: Record<string, string>;
+  /**
+   * PAS-52: el 503 del fallback de la pasarela lo trae en true. No hubo compra y el carrito
+   * sigue igual, así que se puede reintentar.
+   */
+  carritoIntacto?: boolean;
 }
 
 export const MENSAJE_SIN_CONEXION =
@@ -18,6 +23,7 @@ export class ApiError extends Error {
   readonly detail: string;
   readonly instance: string;
   readonly errores?: Record<string, string>;
+  readonly carritoIntacto: boolean;
   /**
    * El backend no respondió: la red falló o un proxy contestó 502/503/504 sin ProblemDetail.
    * Distinto de un error de negocio, que siempre trae su ProblemDetail.
@@ -32,6 +38,7 @@ export class ApiError extends Error {
     this.detail = problema.detail;
     this.instance = problema.instance;
     this.errores = problema.errores;
+    this.carritoIntacto = problema.carritoIntacto === true;
     this.sinConexion = sinConexion;
   }
 }
