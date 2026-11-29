@@ -14,7 +14,7 @@ COPY package.json package-lock.json ./
 # --ignore-scripts: ninguna dependencia ejecuta scripts de instalacion durante el build
 # (SonarCloud docker:S6505). Vite, Rolldown y oxlint traen sus binarios como paquetes
 # opcionales, sin postinstall.
-RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --ignore-scripts
+RUN npm ci --no-audit --no-fund --ignore-scripts
 
 COPY . .
 # Vacio = la API se llama en el mismo origen (/api), ver src/lib/http/httpClient.ts.
@@ -31,7 +31,10 @@ FROM nginxinc/nginx-unprivileged:1.29-alpine
 USER root
 RUN apk upgrade --no-cache
 USER 101
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    NGINX_ENVSUBST_FILTER="^(NGINX_LOCAL_RESOLVERS|PASSLY_BACKEND_HOST)$" \
+    PASSLY_BACKEND_HOST=backend
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 COPY security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 EXPOSE 8080
