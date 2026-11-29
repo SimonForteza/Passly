@@ -9,21 +9,23 @@ import com.passly.pagos.ReversionNoDisponibleException;
 import com.passly.pagos.dto.ResultadoDeCobroDTO;
 import com.passly.pagos.dto.ResultadoDeReversionDTO;
 import com.passly.pagos.dto.SolicitudDeCobroDTO;
+import com.passly.pagos.internal.ProveedorDePago;
 import com.passly.pagos.internal.ResilienciaDePasarela;
-import com.passly.pagos.internal.RespuestaExternaDeCobro;
-import com.passly.pagos.internal.RespuestaExternaDeReversion;
-import com.passly.pagos.internal.SolicitudExternaDeCobro;
-import com.passly.pagos.internal.SolicitudExternaDeReversion;
 import com.passly.pagos.internal.datos.Pago;
 import com.passly.pagos.internal.datos.PagoRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 
 /**
- * Implementacion de {@link PagoService}: el Adapter propiamente dicho.
+ * Implementacion de {@link PagoService}: resiliencia y persistencia del cobro, sobre el Port
+ * {@link ProveedorDePago}.
  *
  * <p><b>Package-private a proposito.</b> Spring la instancia igual por reflexion; los demas
  * componentes solo pueden inyectar {@link PagoService} (CLAUDE.md 4.3, regla 1).
+ *
+ * <p><b>No conoce al proveedor (PAS-62).</b> Le habla al Port {@link ProveedorDePago}: hoy el mock
+ * HTTP o Mercado Pago, segun {@code passly.pagos.proveedor}. Lo que hace aca vale para los dos: la
+ * resiliencia de {@link ResilienciaDePasarela}, persistir el intento y traducir el rechazo a
+ * {@link PagoRechazadoException}.
  *
  * <p><b>Deliberadamente sin {@code @Transactional}.</b> El unico trabajo con la base es un
  * {@code save()} despues de que la llamada HTTP ya termino, y {@code SimpleJpaRepository.save()}
@@ -35,16 +37,14 @@ import org.springframework.web.client.RestClient;
 @Service
 class PagoServiceImpl implements PagoService {
 
-    private static final String APROBADO_EXTERNO = "APPROVED";
-
-    private final RestClient pasarelaDePago;
+    private final ProveedorDePago proveedor;
     private final PagoRepository pagoRepository;
     private final PagoMapper mapper;
     private final ResilienciaDePasarela resiliencia;
 
-    PagoServiceImpl(RestClient pasarelaDePago, PagoRepository pagoRepository, PagoMapper mapper,
+    PagoServiceImpl(ProveedorDePago proveedor, PagoRepository pagoRepository, PagoMapper mapper,
                     ResilienciaDePasarela resiliencia) {
-        this.pasarelaDePago = pasarelaDePago;
+        this.proveedor = proveedor;
         this.pagoRepository = pagoRepository;
         this.mapper = mapper;
         this.resiliencia = resiliencia;
@@ -52,11 +52,11 @@ class PagoServiceImpl implements PagoService {
 
     @Override
     public ResultadoDeCobroDTO cobrar(SolicitudDeCobroDTO solicitud) {
-        RespuestaExternaDeCobro respuesta = llamarPasarela(aContratoExterno(solicitud));
-
-        EstadoDePago estado = APROBADO_EXTERNO.equals(respuesta.status())
-                ? EstadoDePago.APROBADO
-                : EstadoDePago.RECHAZADO;
+        // La caida la resuelve ResilienciaDePasarela (PAS-52): timeout de 5 s, reintento acotado,
+        // circuit breaker y, como fallback, PasarelaDePagoNoDisponibleException. El rechazo de
+        // negocio llega como un cobro no aprobado, sin excepcion, y no cuenta como falla.
+        ProveedorDePago.Cobro cobro = resiliencia.cobrar(solicitud.referencia(), () -> proveedor.cobrar(solicitud));
+        EstadoDePago estado = cobro.aprobado() ? EstadoDePago.APROBADO : EstadoDePago.RECHAZADO;
 
         // Se persiste el intento haya sido aprobado o rechazado: permite conciliar despues contra
         // el resumen de la pasarela, y deja evidencia de que hubo una llamada real, no una
@@ -66,13 +66,13 @@ class PagoServiceImpl implements PagoService {
                 solicitud.monto(),
                 solicitud.moneda(),
                 solicitud.referencia(),
-                respuesta.transactionId(),
+                cobro.idTransaccion(),
                 estado,
-                respuesta.processedAt()
+                cobro.fecha()
         ));
 
         if (estado == EstadoDePago.RECHAZADO) {
-            throw new PagoRechazadoException(solicitud.referencia(), respuesta.transactionId());
+            throw new PagoRechazadoException(solicitud.referencia(), cobro.idTransaccion());
         }
 
         return mapper.aDTO(pago);
@@ -93,52 +93,10 @@ class PagoServiceImpl implements PagoService {
             throw new ReversionNoDisponibleException(idPago, pago.getEstado());
         }
 
-        RespuestaExternaDeReversion respuesta = llamarReversionEnPasarela(pago);
-        pago.marcarComoRevertido(respuesta.reversalId(), respuesta.processedAt());
+        ProveedorDePago.Reversion reversion = resiliencia.revertir(pago.getReferencia(),
+                () -> proveedor.revertir(pago.getIdTransaccionExterna(), pago.getReferencia()));
+        pago.marcarComoRevertido(reversion.idReversion(), reversion.fecha());
 
         return mapper.aDTOReversion(pagoRepository.save(pago));
-    }
-
-    /**
-     * Mismo criterio que {@link #llamarPasarela}: distingue el rechazo de negocio (no aplica
-     * aca, una reversion no se "rechaza") de la caida tecnica del proveedor.
-     */
-    private RespuestaExternaDeReversion llamarReversionEnPasarela(Pago pago) {
-        return resiliencia.revertir(pago.getReferencia(), () -> pasarelaDePago.post()
-                .uri("/mock/pasarela-pago/cobros/{id}/reversion", pago.getIdTransaccionExterna())
-                .body(new SolicitudExternaDeReversion(pago.getReferencia()))
-                .retrieve()
-                .body(RespuestaExternaDeReversion.class));
-    }
-
-    /**
-     * Llama a la pasarela externa y distingue el rechazo de negocio (que llega como una respuesta
-     * 200 valida con {@code status = "DECLINED"}, y se resuelve en {@link #cobrar}) de la caida
-     * tecnica del proveedor (5xx, timeout, conexion rechazada, circuito abierto). La caida la
-     * resuelve {@link ResilienciaDePasarela} (PAS-52): timeout de 5 s, reintento acotado, circuit
-     * breaker y, como fallback, {@link PasarelaDePagoNoDisponibleException}.
-     */
-    private RespuestaExternaDeCobro llamarPasarela(SolicitudExternaDeCobro solicitudExterna) {
-        return resiliencia.cobrar(solicitudExterna.merchantReference(), () -> pasarelaDePago.post()
-                .uri("/mock/pasarela-pago/cobros")
-                .body(solicitudExterna)
-                .retrieve()
-                .body(RespuestaExternaDeCobro.class));
-    }
-
-    /**
-     * Traduce nuestro contrato al de la pasarela externa. Es la esencia del Adapter: el resto del
-     * sistema conoce {@link SolicitudDeCobroDTO}, nunca el vocabulario propio del proveedor.
-     */
-    private SolicitudExternaDeCobro aContratoExterno(SolicitudDeCobroDTO solicitud) {
-        return new SolicitudExternaDeCobro(
-                solicitud.monto(),
-                solicitud.moneda(),
-                solicitud.tarjeta().numero(),
-                solicitud.tarjeta().titular(),
-                solicitud.tarjeta().vencimiento(),
-                solicitud.tarjeta().codigoSeguridad(),
-                solicitud.referencia()
-        );
     }
 }

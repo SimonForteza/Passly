@@ -38,12 +38,26 @@ Una interfaz definida por quien la necesita (el Port), en su propio vocabulario,
 ### Pago (implementado)
 
 ```
-VentaServiceImpl -> PasarelaDePago (Port) -> PasarelaDePagoReal (Adapter) -> PagoService -> RestClient -> pasarela REST
+VentaServiceImpl -> PasarelaDePago (Port) -> PasarelaDePagoReal (Adapter) -> PagoService
+    -> PagoServiceImpl (resiliencia + persistencia) -> ProveedorDePago (Port)
+        -> ProveedorMock (Adapter, default)        -> mock REST del mismo proceso
+        -> ProveedorMercadoPago (Adapter, PAS-62)  -> API de Mercado Pago (sandbox)
 ```
 
 - `ventas.internal.negocio.PasarelaDePago` es el Port: `cobrar(importe, referencia, tarjeta)` y `revertir(idComprobante)`, con tipos propios de Ventas (`ventas.dto.DatosDeTarjetaDTO`, `ComprobanteDeCobroDTO`, `ventas.PagoRechazadoException`).
 - `ventas.internal.negocio.PasarelaDePagoReal` es el Adapter: traduce el `DatosDeTarjetaDTO` de Ventas al de Pagos y la `pagos.PagoRechazadoException` a la de Ventas. Es la unica clase de Ventas que importa `com.passly.pagos`.
-- `pagos.internal.negocio.PagoServiceImpl` es a su vez el adapter de Passly hacia el proveedor: habla HTTP real con `RestClient` y traduce los 5xx, timeouts y conexiones rechazadas a `PasarelaDePagoNoDisponibleException` (503). La URL sale de `passly.pagos.pasarela.base-url`. Hoy apunta al mock `pagos.internal.pasarelamock.MockPasarelaDePagoController`, que corre en el mismo proceso.
+- `pagos.internal.negocio.PagoServiceImpl` le aplica la resiliencia de PAS-52 a cada llamada (timeout de 5 s, reintento acotado, circuit breaker y el fallback `PasarelaDePagoNoDisponibleException`, 503), persiste el intento y traduce el rechazo a `PagoRechazadoException` (402). No sabe con qué proveedor habla: usa el Port `pagos.internal.ProveedorDePago`.
+- `pagos.internal.proveedores.ProveedorMock` es el adapter por defecto: le habla por HTTP real al mock `pagos.internal.pasarelamock.MockPasarelaDePagoController`, que corre en el mismo proceso. La URL sale de `passly.pagos.pasarela.base-url`.
+
+### Segundo proveedor de pago: Mercado Pago (PAS-62)
+
+`pagos.internal.proveedores.ProveedorMercadoPago` es otro adapter del mismo Port, contra la API de Mercado Pago en sandbox. Busca el medio de pago por el BIN, tokeniza la tarjeta y crea el pago con `binary_mode` (aprobado o rechazado en el acto). La reversión es una devolución total. La clave de idempotencia es la Idempotency-Key de la compra, así que un reintento no cobra dos veces.
+
+- **Se elige por propiedad:** `PASSLY_PAGOS_PROVEEDOR=mercadopago`. Sin ella, el proveedor es el mock, así que la demo y el CI no dependen de red ni de credenciales. Hay un solo bean `ProveedorDePago` activo (`@ConditionalOnProperty`), y esto responde el criterio de revisión de abajo.
+- **Mismo contrato de errores que el mock:** un `rejected` o un 400 por datos de tarjeta es un rechazo (402) y no cuenta como falla para el circuit breaker. Un 5xx, un 401, un timeout o la falta de red salen como excepción y la resiliencia los convierte en 503.
+- **Credenciales** (`PASSLY_MERCADOPAGO_ACCESS_TOKEN` y `PASSLY_MERCADOPAGO_PUBLIC_KEY`): solo en `.env` o en el panel del deploy. Sin ellas, el backend no arranca con este proveedor. El access token viaja en el header `Authorization` y nunca se loguea.
+- **No se tocó** `ConfirmacionDeCompra`, `VentaServiceImpl`, `PasarelaDePagoReal` ni nada de Ventas: el cambio de proveedor quedó entero dentro de `pagos`.
+- **Límite conocido:** en producción la tarjeta se tokenizaría en el navegador (Card Form de MercadoPago.js) y el número no pasaría por el backend. Acá se tokeniza en el servidor porque el contrato de compra ya recibe la tarjeta; para el sandbox alcanza y el front no cambia.
 
 La prueba de que el Port sirve: hasta PAS-29 Ventas cobraba con `PasarelaDePagoSimulada`. Se reemplazo por `PasarelaDePagoReal` y se borro la simulada **sin tocar `ConfirmacionDeCompra` ni `VentaServiceImpl`**. El Port tambien lo usa `CompraInvitadoService`.
 
@@ -59,7 +73,7 @@ La prueba de que el Port sirve: hasta PAS-29 Ventas cobraba con `PasarelaDePagoS
 - Cambiar de pasarela es cambiar una propiedad o escribir otro adapter.
 - El contrato publico de Ventas no filtra tipos de Pagos.
 - REST y SOAP quedan detras de la misma idea, cada uno en su componente.
-- El adapter se prueba aislado (`PasarelaDePagoRealTest`).
+- El adapter se prueba aislado (`PasarelaDePagoRealTest`, y `ProveedorMercadoPagoTest` contra un servidor HTTP simulado con los pedidos y respuestas de la API de Mercado Pago).
 
 ## Consecuencias negativas
 
@@ -73,8 +87,10 @@ La prueba de que el Port sirve: hasta PAS-29 Ventas cobraba con `PasarelaDePagoS
 - `backend/src/main/java/com/passly/pagos/internal/negocio/PagoServiceImpl.java` y `pagos/internal/pasarelamock/MockPasarelaDePagoController.java`.
 - `backend/src/main/java/com/passly/facturacion/internal/negocio/ClienteAfip.java` y `ClienteAfipPendiente.java`.
 - `backend/src/test/java/com/passly/ventas/internal/negocio/PasarelaDePagoRealTest.java`.
+- `backend/src/main/java/com/passly/pagos/internal/ProveedorDePago.java`, `pagos/internal/proveedores/ProveedorMock.java` y `ProveedorMercadoPago.java` (PAS-62).
+- `backend/src/test/java/com/passly/pagos/internal/proveedores/ProveedorMercadoPagoTest.java` y `SeleccionDeProveedorTest.java`. La demo contra el sandbox está en `docs/mercado-pago.md`.
 - `docs/http/09-pagos.http`: 402 con tarjeta rechazada y 503 con pasarela caida.
 
 ## Criterio de revision
 
-Revisar cuando se agregue el adapter SOAP de AFIP o un segundo proveedor de pago. Si aparecen dos adapters activos a la vez para el mismo Port, decidir como se elige el bean (perfil, propiedad o Strategy).
+Revisar cuando se agregue el adapter SOAP de AFIP. El segundo proveedor de pago (PAS-62) ya resolvió cómo se elige el bean: por propiedad, con uno solo activo. Si algún día hicieran falta dos proveedores a la vez (por ejemplo, elegir según el medio de pago), pasar a un Strategy que reciba todos los `ProveedorDePago`.
