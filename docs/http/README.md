@@ -1,5 +1,8 @@
 # Peticiones HTTP de prueba
 
+> La versión automatizada, con asserts y corrida en el CI, es la colección de Postman de
+> [`tests/api/`](../../tests/api/README.md) (PAS-63). Estos `.http` quedan para la demo en vivo.
+
 Para la extension **REST Client** de VS Code (`humao.rest-client`). Cada archivo es
 independiente: se abre, aparece un link `Send Request` arriba de cada `###`, y se clickea.
 

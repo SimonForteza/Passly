@@ -49,6 +49,7 @@ la puerta. Además, que las reglas que no se pueden romper se cumplen:
 | **Contrato** | Contratos HTTP con externos: pasarela de pago, gateway de IA (timeouts, 429, 5xx) | Servidores HTTP reales en el test (mock de la pasarela, `HttpServer` del JDK) | CI |
 | **Mutación** | Que los tests detecten cambios en el código y no solo lo recorran | PIT 1.22 | CI, job `mutation` |
 | **Gateway de IA** | Prompt, rate limit, timeouts, logs sin contenido | `node --test` | CI, job `ia-gateway` |
+| **API** | Los 51 endpoints REST, cada uno con un caso de éxito y uno de error (401, 403, 404, 409, 412…), con asserts sobre el status y el cuerpo, y todo error en ProblemDetail | Postman + Newman (`tests/api/`, [tabla por endpoint](../pruebas-de-api.md)) | CI, job `api`, contra el Compose |
 | **E2E** | Recorridos completos en la web y la app móvil: compra, QR, validación | Manual con guion (`docs/entrega-2/guion-demo.md`) y colecciones `.http` | Local (`docker compose up`) y entorno desplegado |
 | **No funcional: rendimiento** | p95 < 500 ms en cartelera y compra | k6 🟡 | Entorno desplegado |
 | **No funcional: seguridad** | Secretos, dependencias e imágenes vulnerables, análisis estático y dinámico, OWASP API Top 10 | gitleaks, Trivy, `npm audit`, SonarCloud, OWASP ZAP, `PruebasDeSeguridadTest` | CI, SonarCloud y `infra/zap/escanear.sh` (ver parte 6) |
@@ -567,6 +568,7 @@ Fuente: `docs/defectos.md`. Severidad: crítica (plata, datos o seguridad), alta
 | DEF-007 | PAS-55 | Baja | P2 | Test de logs inestable | **Esperado:** pasa siempre. **Obtenido:** fallaba si `987` aparecía en una hora o un id | CI del PR #55 | Cerrado | La aserción buscaba una subcadena de 3 dígitos en toda la salida |
 | DEF-008 | PAS-55 | Baja | P2 | Test de facturación inestable | **Esperado:** factura en menos de 10 s. **Obtenido:** no aparecía | CI del PR #55 | Cerrado | Circuit breaker de AFIP compartido entre tests y abierto por las fallas provocadas en los anteriores |
 | DEF-009 | PAS-56 | Baja | P2 | El diálogo de cancelación decía que no se avisa a los compradores | **Esperado:** informar el correo de aviso. **Obtenido:** "ni avisa a los compradores" | Capturas de PAS-56 | Cerrado | El texto no se actualizó cuando PAS-54 agregó el aviso |
+| DEF-010 | PAS-63 | Baja | P2 | `GET /api/productoras/mias` sin sesión daba 500 | **Esperado:** 401. **Obtenido:** 500 | Colección de API (Newman) | Cerrado | Un comodín de la regla pública también capturaba `/mias` |
 
 **Pasos para reproducir y evidencia** de cada uno: `docs/defectos.md` y el issue de Linear.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
@@ -637,6 +639,7 @@ el front puede estar en otro origen).
 |---|---|---|---|
 | Jar del backend (171 dependencias) | Trivy, todas las severidades | **0 CVE** | — |
 | `frontend` | `npm audit` + Trivy | Había **1 alta**: `vite` 8.3.0 (6 advisories del servidor de desarrollo) | **Corregida:** `vite` 8.3.8. Ahora 0 |
+| `tests/api` (Newman, solo pruebas) | `npm audit` | 1 crítica y 12 altas al instalar Newman 6.2.3 | **Corregidas** con `overrides` (handlebars, lodash, node-forge, underscore, flatted, qs, jose). **Aceptada** `@faker-js/faker` 5.5.3 (alta): la versión corregida rompe Newman, y la herramienta solo corre en el CI contra una colección del repo; no va en ninguna imagen |
 | `app-validador` | `npm audit` + Trivy | 3 moderadas (`expo`, `@expo/fingerprint`, `minimatch`) | **Aceptadas:** son herramientas de build de Expo, no van en el APK, y el único fix que ofrece npm es bajar a Expo 52 (versión mayor). Se revisa al actualizar Expo |
 | `ia-gateway` | — | No tiene dependencias | — |
 | Imagen base del backend (`eclipse-temurin:21-jre`) | Trivy | 0 altas o críticas | — |
@@ -742,7 +745,7 @@ lección para el plan es que cada integración necesita al menos un test que la 
 | CI (corrida de referencia) | https://github.com/SimonForteza/Passly/actions/runs/46182358711 |
 | Linear (tablero, QA: Simón Forteza) | https://linear.app/passly |
 | SonarCloud | https://sonarcloud.io/project/overview?id=SimonForteza_Passly |
-| Colecciones de requests | `docs/http/` (REST Client, 15 archivos) |
+| Colecciones de requests | `tests/api/` (Postman + Newman, en CI) y `docs/http/` (REST Client, para la demo) |
 | Reportes (cobertura, PIT, surefire, gitleaks) | Artefactos de la corrida del CI de arriba |
 | Registro de defectos | `docs/defectos.md` |
 | Funcionalidad de IA | `docs/ia.md` |

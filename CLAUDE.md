@@ -910,6 +910,7 @@ passly/
 │       │                    TarjetaEvento — la tarjeta compartida con la página de productora (PAS-26)
 │       └── productoras/   ← ProductorasPage, BackofficePage (padrón) y
 │                            PaginaProductoraPage — página PÚBLICA /productoras/:id (PAS-26)
+├── tests/api/            ← colección de Postman + Newman (PAS-63), corre en el job `api` del CI
 └── app-validador/         ← app móvil del validador, Expo SDK 58 (16/11). App.tsx + src/api.ts;
                              android/ se genera con `expo prebuild` y no se versiona (ver su README)
 ```
@@ -1477,6 +1478,16 @@ pintar y es un archivo aparte porque la CSP es `script-src 'self'`; `localStorag
 elección. **Regla:** fuera de los tres bloques de tema no se escriben colores sueltos.
 `e2e/temas.spec.ts` mide el contraste WCAG (≥ 4,5:1) de cada tema. Las capturas encontraron **DEF-009**
 (corregido): el diálogo de cancelación seguía diciendo que no se avisaba a los compradores.
+
+**Pruebas de API (PAS-63, 29/11).** `tests/api/passly.postman_collection.json` recorre los 51
+endpoints, cada uno con un caso de éxito y uno de error, y verifica que todo error sea un
+ProblemDetail. El job `api` del CI la corre con Newman contra el Compose (con `tests/api/compose.api.yml`:
+gateway de IA con proveedor simulado) y publica el reporte. `verificar-cobertura.mjs` compara la
+colección con los controllers: **un endpoint nuevo sin sus dos casos rompe el CI**, y la tabla
+`docs/pruebas-de-api.md` se regenera desde ahí. La colección encontró **DEF-010** (corregido):
+`GET /api/productoras/mias` sin sesión daba 500, porque la regla pública `/api/productoras/*` también
+la capturaba. *Para el oral:* en `ConfiguracionDeSeguridad` el orden de las reglas importa: gana la
+primera que coincide.
 
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 
