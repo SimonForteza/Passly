@@ -200,18 +200,31 @@ depender de entrar a la web.
 - Llega con el tópico `ticket.emitido` y el servicio de notificaciones (Obligatoria 2, ver
   [integraciones.md](integraciones.md) §3.1 E6).
 
-### HU-14 · Cancelar un evento — 🟡 parcial (PAS-35)
+### HU-14 · Cancelar un evento y avisar a los compradores — ✅ (PAS-35, PAS-54)
 
 **Como** organizador **quiero** cancelar un evento publicado **para** avisar a los compradores y
 dejar de venderlo.
 
-- ✅ Desde la gestión del evento, "Cancelar evento" pide confirmación y lo pasa a `CANCELADO`
-  (`POST /api/eventos/{id}/cancelacion`). Se puede cancelar un borrador o un evento publicado.
-- ✅ Un evento cancelado sale de la cartelera, no admite ediciones ni ventas (ni siquiera de lo
+- **Dado** un evento publicado con ventas, **cuando** lo cancelo, **entonces** pasa a
+  `CANCELADO` y se encola **un mail por comprador** (con cuenta o invitado) que nombra el evento,
+  su fecha, su lugar y las órdenes de ese comprador.
+- **Dado** un comprador con dos órdenes del evento, **cuando** lo cancelo, **entonces** recibe
+  **un solo** mail con las dos órdenes.
+- **Dado** un evento sin ventas, **cuando** lo cancelo, **entonces** queda `CANCELADO` y no se
+  encola ningún mail.
+- **Dado** un evento ya cancelado, **cuando** intento cancelarlo de nuevo o publicarlo,
+  **entonces** recibo **409** y no se encola ningún mail nuevo.
+- **Dado** que el servidor de correo no responde, **cuando** cancelo, **entonces** la
+  cancelación se confirma igual y los mails quedan en la cola de `notificaciones`, que los
+  reintenta con espera creciente.
+- [x] Un evento cancelado sale de la cartelera, no admite ediciones ni ventas (ni siquiera de lo
   que ya estaba en un carrito), y su enlace muestra "Este evento fue cancelado".
-- ✅ Cancelarlo de nuevo, o intentar publicarlo, responde **409**.
-- ⏳ **Falta:** reintegro de las entradas vendidas y aviso a los compradores. Queda registrado
-  como pendiente.
+- **Fuera de alcance: los reintegros.** Passly no devuelve el dinero; el mail le indica al
+  comprador que se comunique con la productora.
+
+Cómo se ve: cancelar el evento desde su gestión y abrir Mailpit (`http://localhost:8025`).
+Eventos publica `EventoCancelado` y Ventas lo escucha (`ventas.internal.negocio.AvisoDeCancelacion`):
+así Eventos no depende de Ventas. Test: `AvisoDeCancelacionIntegrationTest`.
 
 ## 4. Reglas de negocio transversales
 

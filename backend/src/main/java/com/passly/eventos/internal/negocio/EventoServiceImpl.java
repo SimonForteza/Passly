@@ -1,6 +1,7 @@
 package com.passly.eventos.internal.negocio;
 
 import com.passly.eventos.EstadoEvento;
+import com.passly.eventos.EventoCancelado;
 import com.passly.eventos.EventoNoEncontradoException;
 import com.passly.eventos.EventoService;
 import com.passly.eventos.PortadaNoEncontradaException;
@@ -24,6 +25,7 @@ import com.passly.eventos.internal.datos.TipoEntrada;
 import com.passly.eventos.internal.datos.TipoEntradaRepository;
 import com.passly.productoras.ProductoraService;
 import com.passly.productoras.dto.ProductoraDTO;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,19 +57,22 @@ class EventoServiceImpl implements EventoService {
     private final PortadaRepository portadaRepository;
     private final ProductoraService productoraService;
     private final EventoMapper mapper;
+    private final ApplicationEventPublisher publicador;
 
     EventoServiceImpl(
             EventoRepository eventoRepository,
             TipoEntradaRepository tipoEntradaRepository,
             PortadaRepository portadaRepository,
             ProductoraService productoraService,
-            EventoMapper mapper
+            EventoMapper mapper,
+            ApplicationEventPublisher publicador
     ) {
         this.eventoRepository = eventoRepository;
         this.tipoEntradaRepository = tipoEntradaRepository;
         this.portadaRepository = portadaRepository;
         this.productoraService = productoraService;
         this.mapper = mapper;
+        this.publicador = publicador;
     }
 
     @Override
@@ -137,6 +142,11 @@ class EventoServiceImpl implements EventoService {
 
         // Igual que publicar: el servicio autoriza, el estado actual del evento decide.
         evento.cancelar();
+        // HU-14 (PAS-54): Ventas lo escucha y encola el aviso a los compradores. El listener es
+        // sincronico, asi que corre en esta misma transaccion: o se cancela y quedan encolados
+        // los correos, o no pasa ninguna de las dos cosas.
+        publicador.publishEvent(new EventoCancelado(
+                evento.getId(), evento.getNombre(), evento.getFechaHora(), evento.getLugar()));
         return conOrganizador(evento);
     }
 
