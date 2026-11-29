@@ -153,6 +153,17 @@ passly:
     mock:
       demora-lenta: 8s
       siempre-lenta: ${PASSLY_PASARELA_MOCK_SIEMPRE_LENTA:false}
+    # PAS-62: proveedor de pago (pagos.internal.ProveedorDePago). "mock" (default) es el mock HTTP
+    # de este mismo proceso; "mercadopago" es el sandbox de Mercado Pago y necesita las dos
+    # credenciales de abajo, solo en .env o en el panel del deploy (nunca en el repo).
+    proveedor: ${PASSLY_PAGOS_PROVEEDOR:mock}
+    mercadopago:
+      base-url: ${PASSLY_MERCADOPAGO_URL:https://api.mercadopago.com}
+      access-token: ${PASSLY_MERCADOPAGO_ACCESS_TOKEN:}
+      public-key: ${PASSLY_MERCADOPAGO_PUBLIC_KEY:}
+      # Pagador y documento del titular de prueba que pide el sandbox.
+      email-del-pagador: ${PASSLY_MERCADOPAGO_EMAIL_PAGADOR:comprador@testuser.com}
+      documento-del-titular: ${PASSLY_MERCADOPAGO_DOCUMENTO:12345678}
     pasarela:
       # URL de la pasarela de pago externa. Hoy apunta al mock que corre en este mismo proceso
       # (com.passly.pagos.internal.pasarelamock) para no pelear con un proveedor real ni con

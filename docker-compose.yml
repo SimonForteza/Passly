@@ -131,6 +131,10 @@ services:
       PASSLY_CORREO_REMITENTE: ${PASSLY_CORREO_REMITENTE:-entradas@passly.test}
       PASSLY_WEB_ORIGEN: http://localhost:3000
       PASSLY_IA_GATEWAY_URL: http://ia-gateway:8090
+      # PAS-62: "mock" por defecto; "mercadopago" cobra contra el sandbox (credenciales en .env).
+      PASSLY_PAGOS_PROVEEDOR: ${PASSLY_PAGOS_PROVEEDOR:-mock}
+      PASSLY_MERCADOPAGO_ACCESS_TOKEN: ${PASSLY_MERCADOPAGO_ACCESS_TOKEN:-}
+      PASSLY_MERCADOPAGO_PUBLIC_KEY: ${PASSLY_MERCADOPAGO_PUBLIC_KEY:-}
     volumes:
       - afip-trust:/run/afip-trust:ro
     ports:
