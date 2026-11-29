@@ -4,6 +4,8 @@ name: CI
 #   - backend:     suite completa contra Postgres real + cobertura JaCoCo con umbral (80/70)
 #   - mutation:    PIT sobre el dominio y la capa de negocio, con umbral de 60 %
 #   - frontend:    lint + build de la app web
+#   - api:         coleccion de Postman (todos los endpoints, exito y error) con Newman contra el
+#                  Compose (PAS-63)
 #   - seguridad:   secretos en todo el historial (gitleaks) y dependencias vulnerables (Trivy,
 #                  npm audit). Las imagenes Docker y el ZAP baseline corren en el job e2e, que
 #                  ya las construye y deja el Compose levantado (PAS-61).
@@ -201,6 +203,63 @@ jobs:
           name: gitleaks
           path: gitleaks.sarif
           if-no-files-found: ignore
+
+  api:
+    name: Pruebas de API (Postman + Newman)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/api/package-lock.json
+
+      # Falla si un endpoint de los controllers no tiene caso de exito y de error en la coleccion,
+      # o si la tabla docs/pruebas-de-api.md no coincide.
+      - name: Cada endpoint con un caso de exito y uno de error
+        working-directory: tests/api
+        run: node verificar-cobertura.mjs
+
+      - name: Instalar Newman
+        working-directory: tests/api
+        run: npm ci --ignore-scripts
+
+      - name: Generar secretos efímeros de demo
+        run: |
+          for key in PASSLY_DB_PASSWORD PASSLY_BROKER_PASSWORD PASSLY_JWT_SECRET PASSLY_QR_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo ::add-mask::$value
+            echo "$key=$value" >> "$GITHUB_ENV"
+          done
+          echo "PASSLY_PERFIL=demo" >> "$GITHUB_ENV"
+
+      # compose.api.yml: el gateway de IA con un proveedor simulado y el correo cada 1 s.
+      - name: Levantar el sistema
+        run: docker compose -f docker-compose.yml -f tests/api/compose.api.yml up --build --detach --wait
+
+      - name: Newman
+        working-directory: tests/api
+        run: npm test
+
+      - name: Logs del backend si falla
+        if: failure()
+        run: docker compose logs --tail 300 backend ia-gateway
+
+      - name: Publicar reporte de Newman
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-newman
+          path: tests/api/reportes/
+          if-no-files-found: warn
+
+      - name: Detener Compose
+        if: always()
+        run: docker compose down --volumes --remove-orphans
 
   e2e:
     name: E2E (Compose demo + Playwright)

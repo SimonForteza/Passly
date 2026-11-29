@@ -1,0 +1,11 @@
+# Ajustes del compose SOLO para correr las pruebas de API (PAS-63). Uso, desde la raíz:
+#   docker compose -f docker-compose.yml -f tests/api/compose.api.yml up --build --wait
+services:
+  backend:
+    environment:
+      # Los tokens de invitación y de orden invitada se leen del correo: que salga enseguida.
+      PASSLY_CORREO_INTERVALO_MS: "1000"
+  ia-gateway:
+    volumes:
+      - ./tests/api:/pruebas:ro
+    command: ["node", "/pruebas/ia-con-proveedor-simulado.mjs"]
