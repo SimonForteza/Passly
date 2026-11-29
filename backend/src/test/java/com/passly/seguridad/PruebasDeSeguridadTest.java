@@ -38,6 +38,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -519,7 +520,22 @@ class PruebasDeSeguridadTest {
                 .doesNotContain(jwt.substring(jwt.lastIndexOf('.') + 1))
                 .doesNotContain(tokenInvitado)
                 .doesNotContain(TARJETA)
-                .doesNotContain("987");
+                .doesNotContainPattern(CODIGO_DE_SEGURIDAD_EN_UN_LOG);
+    }
+
+    /**
+     * DEF-007: el codigo de seguridad se busca junto al nombre de su campo (JSON, toString de un
+     * record o clave=valor). Buscar solo sus tres digitos fallaba cuando aparecian por azar en
+     * una hora o en un id.
+     */
+    private static final Pattern CODIGO_DE_SEGURIDAD_EN_UN_LOG =
+            Pattern.compile("(?i)(codigoSeguridad|security_?code|cvv)\\W{0,5}987");
+
+    @Test
+    void elPatronDelCodigoDeSeguridadDetectaUnaFiltracionYNoUnaHora() {
+        assertThat(List.of("{\"codigoSeguridad\": \"987\"}", "DatosDeTarjetaDTO[codigoSeguridad=987]", "security_code: 987"))
+                .allMatch(linea -> CODIGO_DE_SEGURIDAD_EN_UN_LOG.matcher(linea).find());
+        assertThat(CODIGO_DE_SEGURIDAD_EN_UN_LOG.matcher("2026-11-29T21:02:51.987Z orden 987").find()).isFalse();
     }
 
     // ------------------------------------------------------------- fixtures

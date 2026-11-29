@@ -7,7 +7,11 @@ import org.apache.activemq.artemis.core.server.ActiveMQServer;
 import org.apache.activemq.artemis.core.server.ActiveMQServers;
 import org.apache.activemq.artemis.core.settings.impl.AddressSettings;
 import com.sun.net.httpserver.HttpServer;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.springframework.test.util.AopTestUtils;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -110,6 +114,19 @@ class MensajeriaIntegrationTest {
     @Autowired com.passly.usuarios.UsuarioService usuarios;
     @Autowired com.passly.productoras.ProductoraService productoras;
     @Autowired com.passly.eventos.EventoService eventos;
+    @Autowired com.passly.facturacion.internal.negocio.ClienteAfip clienteAfip;
+
+    /**
+     * DEF-008: el circuit breaker de AFIP es uno solo para todo el contexto. Las fallas que
+     * provocan a proposito los tests de esta clase, sumadas a las llamadas por mensajes que otras
+     * clases dejaron pendientes en el outbox, podian abrirlo y dejar sin factura al test
+     * siguiente. Cada test arranca con el circuito cerrado y sin historial.
+     */
+    @BeforeEach
+    void cerrarElCircuitoDeAfip() {
+        Object cliente = AopTestUtils.getUltimateTargetObject(clienteAfip);
+        ((CircuitBreaker) ReflectionTestUtils.getField(cliente, "circuito")).reset();
+    }
 
     @Test
     void compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor() throws Exception {

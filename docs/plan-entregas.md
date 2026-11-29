@@ -82,7 +82,7 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 | **QA designado** en el tablero | ❌ | Simón Forteza propuesto en PAS-39. Falta confirmación y designación en el tablero oficial. |
 | **Pipeline de CI** con reporte de cobertura parcial | ✅ `ci.yml`: suite completa contra Postgres + JaCoCo como artefacto + lint/build del front (PAS-38) | Falta fijar el umbral que rompe el build |
 | Plan de pruebas (1.ª versión) | ❌ | |
-| Matriz de trazabilidad (1.ª versión) | 🟡 | [Historias → issues](trazabilidad.md). Completar casos de prueba y resultados. |
+| Matriz de trazabilidad (1.ª versión) | ✅ 16 historias en Gherkin con MoSCoW, 95 criterios y casos (74 % negativos o de borde) y matriz completa (PAS-55) | [funcional.md](funcional.md), [testing.md](entrega-final/testing.md) partes 2 y 3; [historias → issues](trazabilidad.md) |
 | Registro de defectos (1.ª versión) | ✅ [`docs/defectos.md`](defectos.md) con DEF-001 (PAS-37) | Seguir registrando cada defecto apenas se detecta |
 | Manual de usuario (1.ª versión) | ✅ `docs/manual-de-usuario.md` | Actualizar con JWT, cancelación e IA |
 | **Ensayo de G1 a G9** | ❌ | Mostrar cómo se va a cumplir cada una y qué falta |

@@ -42,6 +42,9 @@ Para completar el MoSCoW del BRD: **Could** — recordatorio por mail 24 h antes
 
 ## 5. Funcional — 3 historias de usuario con criterios Gherkin
 
+> Las 16 historias con todos sus criterios están en [funcional.md](funcional.md). Esta sección es el
+> recorte de la Clase 12; la matriz completa está en [entrega-final/testing.md](entrega-final/testing.md).
+
 ### HU-08 · Publicar y editar un evento — traza a **BR-01** · patrón **State** (ADR-006)
 
 **Como** organizador de una productora **quiero** publicar un evento en borrador y, una vez
@@ -122,10 +125,10 @@ automáticamente **para** cumplir con AFIP sin que una caída de AFIP me haga pe
 ```gherkin
 Característica: Facturación asíncrona de órdenes pagadas
 
-  Escenario: HU-15.C1 Una orden pagada genera una factura pendiente
+  Escenario: HU-15.C1 Una orden pagada genera una factura autorizada
     Dado que un comprador confirmó una compra
     Cuando el mensaje "orden.pagada" llega a Facturación
-    Entonces existe una factura en estado "PENDIENTE_AFIP" para esa orden
+    Entonces existe una factura en estado "AUTORIZADA" con CAE para esa orden
 
   Escenario: HU-15.C2 Un mensaje duplicado no duplica la factura
     Dado que ya existe una factura para la orden 42
@@ -188,8 +191,8 @@ la documentación técnica alimenta la de usuario.
 | BR-01 | HU-08 | HU-08.C4 publicado amplía cupo | State | `Publicado.ampliarCupo` | `EdicionDeEventoTest.ampliarCupoEnUnEventoPublicadoConVentasPreviasSumaAlTotalYAlDisponible` |
 | BR-02 | HU-03 | HU-03.C1 pago aprobado | Adapter + Pure Fabrication + Facade | `PasarelaDePagoReal` → `PagoService`; `ConfirmacionDeCompra`; `VentaService` | `ConfirmarCompraTest.confirmarCompraEmiteUnTicketPorCadaUnidad` |
 | BR-02 | HU-03 | HU-03.C2 pago rechazado → 402 | Adapter | `PasarelaDePagoReal` (traduce `PagoRechazadoException`) | `ConfirmarCompraTest.confirmarCompraConTarjetaRechazadaDevuelve402` |
-| BR-02 | HU-03 | HU-03.C3 revertir tras falla | Pure Fabrication + Adapter | `ConfirmacionDeCompra` (rollback) · `PasarelaDePago.revertir` | `ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden` ⚠️ puede dar rojo en una base local creada antes de `REVERTIDO`: `ddl-auto: update` no actualiza el `CHECK` de `pagos.pago.estado` (deuda Flyway, CLAUDE.md §10) |
-| BR-03 | HU-15 | HU-15.C1 factura pendiente | Observer + Point-to-Point Channel | `PublicadorDeOrdenPagada` → cola `orden.pagada` → `OrdenPagadaListener` | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` |
+| BR-02 | HU-03 | HU-03.C3 revertir tras falla | Pure Fabrication + Adapter | `ConfirmacionDeCompra` (rollback) · `PasarelaDePago.revertir` | `ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden` |
+| BR-03 | HU-15 | HU-15.C1 factura autorizada | Observer + Point-to-Point Channel | `PublicadorDeOrdenPagada` → cola `orden.pagada` → `OrdenPagadaListener` | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` |
 | BR-03 | HU-15 | HU-15.C2 sin duplicados | Idempotent Receiver | `FacturacionServiceImpl` (`INSERT … ON CONFLICT`) | `MensajeriaIntegrationTest.mensajeDuplicadoGeneraUnaSolaFactura` |
 | BR-03 | HU-15 | HU-15.C3 consumidor caído | Point-to-Point Channel (cola durable) | Artemis `orden.pagada`, DLQ | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor`, `mensajeInvalidoReintentaYTerminaEnDlq` |
-| BR-03 | HU-15 | HU-15.C4 rollback no anuncia | Observer (`AFTER_COMMIT`) | `PublicadorDeOrdenPagada` | ⚠️ sin test automatizado: lo garantiza `@TransactionalEventListener(AFTER_COMMIT)`; `PublicadorDeOrdenPagadaTest` solo cubre la caída del broker. Tarea pendiente. |
+| BR-03 | HU-15 | HU-15.C4 rollback no anuncia | Outbox transaccional | `mensajeria` · `Outbox` | `MensajeriaOutboxIntegrationTest.rollbackDescartaLosDosEventosYLosTickets` |
