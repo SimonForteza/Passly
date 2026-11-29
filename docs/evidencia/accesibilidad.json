@@ -1,0 +1,69 @@
+{
+  "fecha": "2026-11-29T23:42:16.312Z",
+  "web": "http://localhost:4173",
+  "resultados": [
+    {
+      "id": "cartelera",
+      "nombre": "Cartelera",
+      "ruta": "/",
+      "usuario": "sin sesión",
+      "puntaje": 100,
+      "auditoriasFallidas": [],
+      "axe": []
+    },
+    {
+      "id": "detalle",
+      "nombre": "Detalle de evento",
+      "ruta": "/eventos/1",
+      "usuario": "sin sesión",
+      "puntaje": 100,
+      "auditoriasFallidas": [],
+      "axe": []
+    },
+    {
+      "id": "login",
+      "nombre": "Ingresar",
+      "ruta": "/login",
+      "usuario": "sin sesión",
+      "puntaje": 100,
+      "auditoriasFallidas": [],
+      "axe": []
+    },
+    {
+      "id": "carrito",
+      "nombre": "Carrito y pago",
+      "ruta": "/carrito",
+      "usuario": "comprador@passly.test",
+      "puntaje": 100,
+      "auditoriasFallidas": [],
+      "axe": []
+    },
+    {
+      "id": "mis-entradas",
+      "nombre": "Mis entradas",
+      "ruta": "/mis-ordenes",
+      "usuario": "comprador@passly.test",
+      "puntaje": 100,
+      "auditoriasFallidas": [],
+      "axe": []
+    },
+    {
+      "id": "gestion-evento",
+      "nombre": "Gestión del evento",
+      "ruta": "/productoras/1/eventos/1",
+      "usuario": "organizador@passly.test",
+      "puntaje": 100,
+      "auditoriasFallidas": [],
+      "axe": []
+    },
+    {
+      "id": "validar",
+      "nombre": "Validar entradas",
+      "ruta": "/validar",
+      "usuario": "validador@passly.test",
+      "puntaje": 100,
+      "auditoriasFallidas": [],
+      "axe": []
+    }
+  ]
+}

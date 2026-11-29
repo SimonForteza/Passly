@@ -910,6 +910,7 @@ passly/
 │       │                    TarjetaEvento — la tarjeta compartida con la página de productora (PAS-26)
 │       └── productoras/   ← ProductorasPage, BackofficePage (padrón) y
 │                            PaginaProductoraPage — página PÚBLICA /productoras/:id (PAS-26)
+├── tests/carga/, tests/mediciones/ ← k6 y Lighthouse/axe (PAS-64); resultados en docs/evidencia/
 ├── tests/api/            ← colección de Postman + Newman (PAS-63), corre en el job `api` del CI
 └── app-validador/         ← app móvil del validador, Expo SDK 58 (16/11). App.tsx + src/api.ts;
                              android/ se genera con `expo prebuild` y no se versiona (ver su README)
@@ -1488,6 +1489,13 @@ colección con los controllers: **un endpoint nuevo sin sus dos casos rompe el C
 `GET /api/productoras/mias` sin sesión daba 500, porque la regla pública `/api/productoras/*` también
 la capturaba. *Para el oral:* en `ConfiguracionDeSeguridad` el orden de las reglas importa: gana la
 primera que coincide.
+
+**Mediciones (PAS-64, 29/11).** `tests/carga/passly.js` (k6, 50 usuarios, 5 min sobre cartelera,
+detalle y validación) dio **p95 14 ms y 0 % de errores**, en local: contra Railway la red sola suma
+~1,5 s por request. `tests/mediciones/medir.mjs` corre Lighthouse y axe en 7 pantallas y saca las
+capturas a 360, 768 y 1280 px: **Lighthouse 100 en todas** y axe sin violaciones tras corregir
+**DEF-011** (nombre accesible del selector de productora). Todo en `docs/evidencia/`. La app móvil
+quedó sin probar.
 
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 
