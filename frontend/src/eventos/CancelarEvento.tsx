@@ -71,8 +71,9 @@ export function CancelarEvento({
             más entradas. Quien abra su enlace verá que fue cancelado.
           </p>
           <p className="aviso-informativo">
-            Esta acción no se puede deshacer. Por ahora Passly no reintegra las
-            entradas ya vendidas ni avisa a los compradores.
+            Esta acción no se puede deshacer. Si hay compradores, cada uno recibe
+            un correo con el aviso. Passly no gestiona reintegros: los tiene que
+            resolver la productora.
           </p>
           {error ? <EstadoError error={error} /> : null}
           <div className="acciones">

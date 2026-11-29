@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth/AuthContext';
 import { MenuDeCuenta } from './MenuDeCuenta';
+import { SelectorDeTema } from './SelectorDeTema';
 import { useSalir } from './useSalir';
 import { useOrganizaciones } from '../productoras/OrganizacionContext';
 import { useCantidadCarrito } from '../ventas/carritoEstado';
@@ -46,6 +47,7 @@ export function Header() {
       </nav>
       {/* Fuera del nav: en el celular el avatar se ve sin abrir el menú hamburguesa. */}
       <div className="cabecera-acciones">
+        <SelectorDeTema />
         {usuario ? (
           <MenuDeCuenta usuario={usuario} saliendo={saliendo} onSalir={salir} />
         ) : (

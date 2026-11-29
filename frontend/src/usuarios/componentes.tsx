@@ -28,7 +28,7 @@ export const estilos: Record<string, CSSProperties> = {
     fontSize: '1rem',
   },
   errorCampo: {
-    color: 'var(--color-acento)',
+    color: 'var(--color-acento-legible)',
     fontSize: '0.8rem',
   },
   boton: {
@@ -58,7 +58,7 @@ export const estilos: Record<string, CSSProperties> = {
     background: 'var(--color-surface)',
     border: '1px solid var(--color-border)',
     borderRadius: 'var(--radio-card)',
-    boxShadow: '0 24px 48px -16px rgba(0, 0, 0, 0.55)',
+    boxShadow: '0 24px 48px -16px var(--sombra-menu)',
   },
 };
 

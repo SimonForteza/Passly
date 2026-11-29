@@ -131,3 +131,18 @@ test('quien se registra desde el encabezado vuelve al mismo evento', async ({ pa
   await expect(page).toHaveURL(urlDelEvento);
   await expect(page.getByRole('button', { name: 'Continuar al pago' })).toBeVisible();
 });
+
+// DEF-009: el diálogo tiene que decir lo que pasa al cancelar (HU-14). No cancela el evento.
+test('el diálogo de cancelación avisa que se manda un correo y que no hay reintegros', async ({ page }) => {
+  await login(page, 'organizador@passly.test');
+  await page.goto('/productoras');
+  await page.getByRole('link', { name: 'Abrir panel' }).first().click();
+  await page.getByRole('link', { name: 'Eventos', exact: true }).click();
+  await page.getByRole('link', { name: eventName, exact: true }).click();
+  await page.getByRole('button', { name: 'Cancelar evento' }).click();
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toContainText('cada uno recibe un correo con el aviso');
+  await expect(dialogo).toContainText('Passly no gestiona reintegros');
+  await dialogo.getByRole('button', { name: 'Volver' }).click();
+  await expect(dialogo).toBeHidden();
+});
