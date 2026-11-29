@@ -114,6 +114,8 @@ Escala de 1 (bajo) a 3 (alto). **Exposición = P × I.** Ordenada de mayor a men
 Historia → criterio → caso → test → resultado → evidencia → defecto. El texto de cada criterio está en
 [funcional.md](../funcional.md); las historias contra sus issues, en [trazabilidad.md](../trazabilidad.md).
 
+**CI #46309668067, intento 2 (commit `3e7efcd`, 29/11):** https://github.com/SimonForteza/Passly/actions/runs/46309668067
+
 Un **PASÓ** solo figura con evidencia. Lo que no se ejecutó dice **No ejecutado**. En la columna defecto, `—`
 significa que no hay ningún defecto registrado para ese criterio ([defectos.md](../defectos.md)).
 
@@ -121,176 +123,176 @@ significa que no hay ningún defecto registrado para ese criterio ([defectos.md]
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Cartelera pública sin borradores | CP-01-01 | `CarteleraTest.laCarteleraAnonimaMuestraLosPublicadosYNoLosBorradores`<br>`EventoServiceImplTest.laCarteleraResuelveElOrganizadorDeCadaEvento` | Pendiente de corrida | — | — |
-| C2 · Filtrar por productora | CP-01-02 | `CarteleraTest.elFiltroPorProductoraDevuelveSoloSusPublicados` | Pendiente de corrida | — | — |
-| C3 · Productora sin eventos publicados | CP-01-03 | `CarteleraTest.filtrarPorUnaProductoraSinEventosDevuelveListaVacia` | Pendiente de corrida | — | — |
+| C1 · Cartelera pública sin borradores | CP-01-01 | `CarteleraTest.laCarteleraAnonimaMuestraLosPublicadosYNoLosBorradores`<br>`EventoServiceImplTest.laCarteleraResuelveElOrganizadorDeCadaEvento` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Filtrar por productora | CP-01-02 | `CarteleraTest.elFiltroPorProductoraDevuelveSoloSusPublicados` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Productora sin eventos publicados | CP-01-03 | `CarteleraTest.filtrarPorUnaProductoraSinEventosDevuelveListaVacia` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 | C4 · Buscar sin distinguir mayúsculas ni tildes | CP-01-04 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): `JÁZZ` mostró el evento; `zzzz` mostró 0 tarjetas y el mensaje | — |
 
 ### HU-02 · Llegar por el link de un evento
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Link de un evento publicado | CP-02-01 | `DetalleDeEventoTest.unAnonimoVeUnEventoPublicado`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | Pendiente de corrida | — | — |
-| C2 · Borrador ajeno o id inexistente | CP-02-02 | `DetalleDeEventoTest.unAnonimoNoVeUnBorrador`<br>`DetalleDeEventoTest.unAnonimoConTokenAnonimoTampocoVeUnBorrador`<br>`DetalleDeEventoTest.unOrganizadorDeOtraProductoraNoVeElBorrador`<br>`EventoServiceImplTest.consultarUnEventoInexistenteLanza404` | Pendiente de corrida | — | — |
-| C3 · Vista previa del propio borrador | CP-02-03 | `DetalleDeEventoTest.elOrganizadorDeLaProductoraVeSuBorrador` | Pendiente de corrida | — | — |
+| C1 · Link de un evento publicado | CP-02-01 | `DetalleDeEventoTest.unAnonimoVeUnEventoPublicado`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Borrador ajeno o id inexistente | CP-02-02 | `DetalleDeEventoTest.unAnonimoNoVeUnBorrador`<br>`DetalleDeEventoTest.unAnonimoConTokenAnonimoTampocoVeUnBorrador`<br>`DetalleDeEventoTest.unOrganizadorDeOtraProductoraNoVeElBorrador`<br>`EventoServiceImplTest.consultarUnEventoInexistenteLanza404` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Vista previa del propio borrador | CP-02-03 | `DetalleDeEventoTest.elOrganizadorDeLaProductoraVeSuBorrador` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 | C4 · Link de un evento cancelado | CP-02-04 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): API 200 `CANCELADO`; la pantalla mostró el aviso y ningún botón de compra | — |
 
 ### HU-03 · Comprar con tarjeta y recibir los QR
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Pago aprobado | CP-03-01 | `ConfirmarCompraTest.confirmarCompraEmiteUnTicketPorCadaUnidad`<br>`VentaServiceImplTest.cobroAprobadoConfirmaLaOrdenYVaciaElCarrito`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | Pendiente de corrida | — | — |
-| C2 · Pago rechazado | CP-03-02 | `ConfirmarCompraTest.confirmarCompraConTarjetaRechazadaDevuelve402`<br>`VentaServiceImplTest.pagoRechazadoNoConfirmaNiVaciaElCarrito` | Pendiente de corrida | — | — |
-| C3 · Falla después de cobrar | CP-03-03 | `ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden`<br>`VentaServiceImplTest.siLaConfirmacionFallaDespuesDeCobrarSeRevierteElCobroYSeRelanzaLaFalla` | Pendiente de corrida | — | — |
-| C4 · Pasarela caída o lenta | CP-03-04 | `ConfirmarCompraTest.confirmarCompraConPasarelaCaidaDevuelve503`<br>`ConfirmarCompraTest.pasarelaLentaCortaPorTimeoutConFallbackYCarritoIntacto`<br>`ResilienciaDePasarelaTest.unaPasarelaLentaSeCortaEnElTimeoutYNoSeReintenta` | Pendiente de corrida | — | — |
-| C5 · Carrito vencido | CP-03-05 | `CarritoDeCompraTest.confirmarUnCarritoVencidoLanzaCarritoVencidoException` | Pendiente de corrida; manual: PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): a los 5 minutos se mostró el aviso y el botón; el pago directo respondió 422 (sesión ya cerrada por el contenedor) y la base quedó con tantos pagos como órdenes | — |
-| C6 · Reintento con la misma Idempotency-Key | CP-03-06 | `ConfirmarCompraTest.laMismaIdempotencyKeyDosVecesCreaUnaSolaOrdenYDevuelveLaMismaRespuesta`<br>`ConfirmarCompraTest.laMismaIdempotencyKeyConOtraTarjetaDa409` | Pendiente de corrida | — | — |
-| C7 · Pedido sin Idempotency-Key válida | CP-03-07 | `ConfirmarCompraTest.confirmarSinIdempotencyKeyDa400` | Pendiente de corrida | — | — |
-| C8 · Entrada que no está a la venta | CP-03-08 | `ConfirmarCompraTest.agregarUnaEntradaDeUnBorradorDa409YNoTocaElCarrito`<br>`ConfirmarCompraTest.agregarUnaEntradaDeUnEventoCanceladoDa409`<br>`ConfirmarCompraTest.siElEventoSeCancelaConElCarritoAbiertoNoSeCobraNiSeConfirma` | Pendiente de corrida | — | DEF-001 |
-| C9 · No se guardan datos de tarjeta | CP-03-09 | `VentaServiceImplTest.laHuellaDependeDeLaTarjetaYNoGuardaElNumero`<br>`PruebasDeSeguridadTest.losLogsNoTienenContraseniasTokensNiTarjetas` | Pendiente de corrida | — | — |
+| C1 · Pago aprobado | CP-03-01 | `ConfirmarCompraTest.confirmarCompraEmiteUnTicketPorCadaUnidad`<br>`VentaServiceImplTest.cobroAprobadoConfirmaLaOrdenYVaciaElCarrito`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Pago rechazado | CP-03-02 | `ConfirmarCompraTest.confirmarCompraConTarjetaRechazadaDevuelve402`<br>`VentaServiceImplTest.pagoRechazadoNoConfirmaNiVaciaElCarrito` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Falla después de cobrar | CP-03-03 | `ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden`<br>`VentaServiceImplTest.siLaConfirmacionFallaDespuesDeCobrarSeRevierteElCobroYSeRelanzaLaFalla` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · Pasarela caída o lenta | CP-03-04 | `ConfirmarCompraTest.confirmarCompraConPasarelaCaidaDevuelve503`<br>`ConfirmarCompraTest.pasarelaLentaCortaPorTimeoutConFallbackYCarritoIntacto`<br>`ResilienciaDePasarelaTest.unaPasarelaLentaSeCortaEnElTimeoutYNoSeReintenta` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C5 · Carrito vencido | CP-03-05 | `CarritoDeCompraTest.confirmarUnCarritoVencidoLanzaCarritoVencidoException` | PASÓ; manual: PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): a los 5 minutos se mostró el aviso y el botón; el pago directo respondió 422 (sesión ya cerrada por el contenedor) y la base quedó con tantos pagos como órdenes | — |
+| C6 · Reintento con la misma Idempotency-Key | CP-03-06 | `ConfirmarCompraTest.laMismaIdempotencyKeyDosVecesCreaUnaSolaOrdenYDevuelveLaMismaRespuesta`<br>`ConfirmarCompraTest.laMismaIdempotencyKeyConOtraTarjetaDa409` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C7 · Pedido sin Idempotency-Key válida | CP-03-07 | `ConfirmarCompraTest.confirmarSinIdempotencyKeyDa400` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C8 · Entrada que no está a la venta | CP-03-08 | `ConfirmarCompraTest.agregarUnaEntradaDeUnBorradorDa409YNoTocaElCarrito`<br>`ConfirmarCompraTest.agregarUnaEntradaDeUnEventoCanceladoDa409`<br>`ConfirmarCompraTest.siElEventoSeCancelaConElCarritoAbiertoNoSeCobraNiSeConfirma` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | DEF-001 |
+| C9 · No se guardan datos de tarjeta | CP-03-09 | `VentaServiceImplTest.laHuellaDependeDeLaTarjetaYNoGuardaElNumero`<br>`PruebasDeSeguridadTest.losLogsNoTienenContraseniasTokensNiTarjetas` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 
 ### HU-04 · Comprar como invitado y recuperar la orden
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Compra sin cuenta | CP-04-01 | `AltasInvitadosIntegrationTest.compraSinCuentaEmiteQrYReintentoNoDuplica`<br>`AltasInvitadosIntegrationTest.recuperacionRotaAccesoYLimitaSolicitudes`<br>Playwright `flows.spec.ts`: invitado compra y recupera su orden con el enlace privado | Pendiente de corrida | — | — |
-| C2 · Recuperar el enlace | CP-04-02 | `AltasInvitadosIntegrationTest.recuperacionRotaAccesoYLimitaSolicitudes` | Pendiente de corrida | — | — |
-| C3 · Tarjeta rechazada o cupo agotado | CP-04-03 | `AltasInvitadosIntegrationTest.faltaDeCupoYPagoRechazadoNoEmitenOrden` | Pendiente de corrida | — | — |
-| C4 · Resultado de pago desconocido | CP-04-04 | `AltasInvitadosIntegrationTest.compraInvitadaConPasarelaCaidaBloqueaUnSegundoCobroConLaMismaClave`<br>`AltasInvitadosIntegrationTest.reversionFallidaDevuelve503YElIntentoNoVuelveACobrar` | Pendiente de corrida | — | — |
-| C5 · Enlace vencido o adulterado | CP-04-05 | `AltasInvitadosIntegrationTest.enlaceVencidoOAdulteradoDa404` | Pendiente de corrida | — | — |
-| C6 · Correo caído | CP-04-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | Pendiente de corrida | — | — |
-| C7 · Pedido desde otro origen | CP-04-07 | `AltasInvitadosIntegrationTest.protegeCarritoContraOrigenAjeno` | Pendiente de corrida | — | — |
+| C1 · Compra sin cuenta | CP-04-01 | `AltasInvitadosIntegrationTest.compraSinCuentaEmiteQrYReintentoNoDuplica`<br>`AltasInvitadosIntegrationTest.recuperacionRotaAccesoYLimitaSolicitudes`<br>Playwright `flows.spec.ts`: invitado compra y recupera su orden con el enlace privado | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Recuperar el enlace | CP-04-02 | `AltasInvitadosIntegrationTest.recuperacionRotaAccesoYLimitaSolicitudes` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Tarjeta rechazada o cupo agotado | CP-04-03 | `AltasInvitadosIntegrationTest.faltaDeCupoYPagoRechazadoNoEmitenOrden` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · Resultado de pago desconocido | CP-04-04 | `AltasInvitadosIntegrationTest.compraInvitadaConPasarelaCaidaBloqueaUnSegundoCobroConLaMismaClave`<br>`AltasInvitadosIntegrationTest.reversionFallidaDevuelve503YElIntentoNoVuelveACobrar` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C5 · Enlace vencido o adulterado | CP-04-05 | `AltasInvitadosIntegrationTest.enlaceVencidoOAdulteradoDa404` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C6 · Correo caído | CP-04-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C7 · Pedido desde otro origen | CP-04-07 | `AltasInvitadosIntegrationTest.protegeCarritoContraOrigenAjeno` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 
 ### HU-05 · Registrarse o ingresar sin perder lo que estaba haciendo
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
 | C1 · Registro que vuelve al evento | CP-05-01 | No tiene (caso manual) | FALLÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): tras el alta quedó en `/` y no en `/eventos/{id}` | DEF-006 |
-| C2 · La selección de invitado se conserva | CP-05-02 | `AltasInvitadosIntegrationTest.transferenciaExigeSesionYConservaSeleccion` | Pendiente de corrida; manual: PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): Desde el carrito de invitado, tras el alta quedó en `/carrito` con la misma entrada | — |
-| C3 · Email ya registrado | CP-05-03 | `UsuarioServiceImplTest.registrarUnEmailYaUsadoLanzaConflictoYNoGuarda` | Pendiente de corrida | — | DEF-003 |
-| C4 · El registro público no da permisos | CP-05-04 | `PruebasDeSeguridadTest.elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos` | Pendiente de corrida | — | — |
-| C5 · Credenciales incorrectas | CP-05-05 | `AutenticacionJwtTest.unaClaveIncorrectaYUnEmailInexistenteDanElMismo401`<br>Playwright `flows.spec.ts`: credenciales incorrectas muestran error y no crean sesión | Pendiente de corrida | — | — |
+| C2 · La selección de invitado se conserva | CP-05-02 | `AltasInvitadosIntegrationTest.transferenciaExigeSesionYConservaSeleccion` | PASÓ; manual: PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): Desde el carrito de invitado, tras el alta quedó en `/carrito` con la misma entrada | — |
+| C3 · Email ya registrado | CP-05-03 | `UsuarioServiceImplTest.registrarUnEmailYaUsadoLanzaConflictoYNoGuarda` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | DEF-003 |
+| C4 · El registro público no da permisos | CP-05-04 | `PruebasDeSeguridadTest.elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C5 · Credenciales incorrectas | CP-05-05 | `AutenticacionJwtTest.unaClaveIncorrectaYUnEmailInexistenteDanElMismo401`<br>Playwright `flows.spec.ts`: credenciales incorrectas muestran error y no crean sesión | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 | C6 · Contraseña demasiado corta | CP-05-06 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): API 400 con error en `password` | — |
 
 ### HU-06 · Ver mis entradas y descargar los QR
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Entradas de una orden | CP-06-01 | `TicketServiceImplTest.listarLosTicketsDeUnaOrdenLosDevuelveConSuImagenQr`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | Pendiente de corrida | — | — |
+| C1 · Entradas de una orden | CP-06-01 | `TicketServiceImplTest.listarLosTicketsDeUnaOrdenLosDevuelveConSuImagenQr`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 | C2 · Próximas y pasadas | CP-06-02 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): La orden futura apareció en Próximas y no en Pasadas; descarga en CP-06-05 | — |
-| C3 · Orden de otra persona | CP-06-03 | `ConfirmarCompraTest.unCompradorNoVeLaOrdenDeOtro`<br>`PruebasDeSeguridadTest.unCompradorNoVeLaOrdenNiLosTicketsNiElHistorialDeOtro` | Pendiente de corrida | — | — |
-| C4 · Sin sesión | CP-06-04 | `AltasInvitadosIntegrationTest.compraSinCuentaEmiteQrYReintentoNoDuplica` | Pendiente de corrida | — | — |
+| C3 · Orden de otra persona | CP-06-03 | `ConfirmarCompraTest.unCompradorNoVeLaOrdenDeOtro`<br>`PruebasDeSeguridadTest.unCompradorNoVeLaOrdenNiLosTicketsNiElHistorialDeOtro` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · Sin sesión | CP-06-04 | `AltasInvitadosIntegrationTest.compraSinCuentaEmiteQrYReintentoNoDuplica` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 | C5 · Descargar el QR | CP-06-05 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): Descargó un archivo PNG | — |
 
 ### HU-07 · Crear mi productora
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Alta de productora | CP-07-01 | `AltasInvitadosIntegrationTest.altaAutonomaOtorgaCapacidadYDueno`<br>`ProductoraServiceImplTest.crearUnaProductoraHabilitaAlCreadorYLoHaceDuenio` | Pendiente de corrida | — | — |
-| C2 · Nombre repetido | CP-07-02 | `AltasInvitadosIntegrationTest.altaInvalidaODuplicadaNoPromueveUsuario`<br>`ProductoraServiceImplTest.elNombreComercialEsUnico` | Pendiente de corrida | — | — |
-| C3 · Nombre vacío | CP-07-03 | `AltasInvitadosIntegrationTest.altaInvalidaODuplicadaNoPromueveUsuario` | Pendiente de corrida | — | — |
+| C1 · Alta de productora | CP-07-01 | `AltasInvitadosIntegrationTest.altaAutonomaOtorgaCapacidadYDueno`<br>`ProductoraServiceImplTest.crearUnaProductoraHabilitaAlCreadorYLoHaceDuenio` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Nombre repetido | CP-07-02 | `AltasInvitadosIntegrationTest.altaInvalidaODuplicadaNoPromueveUsuario`<br>`ProductoraServiceImplTest.elNombreComercialEsUnico` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Nombre vacío | CP-07-03 | `AltasInvitadosIntegrationTest.altaInvalidaODuplicadaNoPromueveUsuario` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 | C4 · Logo con un esquema peligroso | CP-07-04 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): API 400 | — |
 
 ### HU-08 · Crear, editar y publicar un evento
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Publicar un borrador con cupo | CP-08-01 | `MatrizDeEstadosDeEventoTest.publicarUnBorradorLoLlevaAPublicado`<br>Playwright `flows.spec.ts`: organizador crea y publica un evento que aparece en cartelera | Pendiente de corrida | — | — |
-| C2 · Republicar | CP-08-02 | `MatrizDeEstadosDeEventoTest.cadaEstadoDecideQueOperacionesAdmite`<br>`CancelacionDeEventoTest.publicarUnEventoCanceladoDa409` | Pendiente de corrida | — | — |
-| C3 · Publicado no cambia datos | CP-08-03 | `EdicionDeEventoTest.editarDatosDeUnEventoPublicadoLanzaEdicionInvalida`<br>`EdicionDeEventoTest.editarTipoDeEntradaDeUnEventoPublicadoLanzaEdicionInvalida` | Pendiente de corrida | — | DEF-004 |
-| C4 · Publicado amplía la oferta | CP-08-04 | `EdicionDeEventoTest.ampliarCupoEnUnEventoPublicadoConVentasPreviasSumaAlTotalYAlDisponible`<br>`EdicionDeEventoTest.agregarTipoDeEntradaAUnEventoPublicadoLoSuma` | Pendiente de corrida | — | — |
-| C5 · Alta y edición de un borrador | CP-08-05 | `EventoServiceImplTest.crearEventoLoGuardaEnBorradorConSusTiposYElOrganizador`<br>`EdicionDeEventoTest.editarDatosEnBorradorLosCambia`<br>`EfectosDeLasOperacionesDeEventoTest.editarDatosEnBorradorReemplazaNombreDescripcionFechaYLugar` | Pendiente de corrida | — | DEF-004 |
-| C6 · Evento de otra productora | CP-08-06 | `PruebasDeSeguridadTest.unaProductoraNoVeNiTocaLoDeOtra`<br>`EdicionDeEventoTest.editarEventoDeOtroOrganizadorSinMembresiaLanzaProductoraNoGestionable` | Pendiente de corrida | — | — |
-| C7 · Publicar sin cupo o con fecha pasada | CP-08-07 | `MatrizDeEstadosDeEventoTest.publicarUnBorradorConFechaPasadaLanzaTransicionInvalida`<br>`MatrizDeEstadosDeEventoTest.publicarUnBorradorSinCupoLanzaTransicionInvalida` | Pendiente de corrida | — | — |
-| C8 · Edición concurrente | CP-08-08 | `ConcurrenciaOptimistaDeEventoTest.unPutConUnEtagViejoDa412YNoPisaElCambioAjeno` | Pendiente de corrida | — | — |
-| C9 · Portada que no es una imagen | CP-08-09 | `PortadaDeEventoTest.unArchivoQueNoEsImagenDa400ConProblemDetailAunqueDigaSerJpeg`<br>`ValidadorDePortadaTest.rechazaVacioYMasDeDosMegas` | Pendiente de corrida | — | — |
+| C1 · Publicar un borrador con cupo | CP-08-01 | `MatrizDeEstadosDeEventoTest.publicarUnBorradorLoLlevaAPublicado`<br>Playwright `flows.spec.ts`: organizador crea y publica un evento que aparece en cartelera | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Republicar | CP-08-02 | `MatrizDeEstadosDeEventoTest.cadaEstadoDecideQueOperacionesAdmite`<br>`CancelacionDeEventoTest.publicarUnEventoCanceladoDa409` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Publicado no cambia datos | CP-08-03 | `EdicionDeEventoTest.editarDatosDeUnEventoPublicadoLanzaEdicionInvalida`<br>`EdicionDeEventoTest.editarTipoDeEntradaDeUnEventoPublicadoLanzaEdicionInvalida` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | DEF-004 |
+| C4 · Publicado amplía la oferta | CP-08-04 | `EdicionDeEventoTest.ampliarCupoEnUnEventoPublicadoConVentasPreviasSumaAlTotalYAlDisponible`<br>`EdicionDeEventoTest.agregarTipoDeEntradaAUnEventoPublicadoLoSuma` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C5 · Alta y edición de un borrador | CP-08-05 | `EventoServiceImplTest.crearEventoLoGuardaEnBorradorConSusTiposYElOrganizador`<br>`EdicionDeEventoTest.editarDatosEnBorradorLosCambia`<br>`EfectosDeLasOperacionesDeEventoTest.editarDatosEnBorradorReemplazaNombreDescripcionFechaYLugar` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | DEF-004 |
+| C6 · Evento de otra productora | CP-08-06 | `PruebasDeSeguridadTest.unaProductoraNoVeNiTocaLoDeOtra`<br>`EdicionDeEventoTest.editarEventoDeOtroOrganizadorSinMembresiaLanzaProductoraNoGestionable` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C7 · Publicar sin cupo o con fecha pasada | CP-08-07 | `MatrizDeEstadosDeEventoTest.publicarUnBorradorConFechaPasadaLanzaTransicionInvalida`<br>`MatrizDeEstadosDeEventoTest.publicarUnBorradorSinCupoLanzaTransicionInvalida` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C8 · Edición concurrente | CP-08-08 | `ConcurrenciaOptimistaDeEventoTest.unPutConUnEtagViejoDa412YNoPisaElCambioAjeno` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C9 · Portada que no es una imagen | CP-08-09 | `PortadaDeEventoTest.unArchivoQueNoEsImagenDa400ConProblemDetailAunqueDigaSerJpeg`<br>`ValidadorDePortadaTest.rechazaVacioYMasDeDosMegas` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 
 ### HU-09 · Compartir el link de mi evento
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
 | C1 · Copiar el enlace | CP-09-01 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): El portapapeles tenía `{origen}/eventos/{id}` y se mostró el aviso | — |
-| C2 · El enlace copiado abre el evento | CP-09-02 | `DetalleDeEventoTest.unAnonimoVeUnEventoPublicado` | Pendiente de corrida | — | — |
-| C3 · Borrador sin enlace público | CP-09-03 | `DetalleDeEventoTest.unAnonimoNoVeUnBorrador` | Pendiente de corrida; manual: PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): Sin botón en el borrador; `GET` anónimo dio 404 | — |
+| C2 · El enlace copiado abre el evento | CP-09-02 | `DetalleDeEventoTest.unAnonimoVeUnEventoPublicado` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Borrador sin enlace público | CP-09-03 | `DetalleDeEventoTest.unAnonimoNoVeUnBorrador` | PASÓ; manual: PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): Sin botón en el borrador; `GET` anónimo dio 404 | — |
 
 ### HU-10 · Sumar staff y validadores a mi productora
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Invitar y aceptar | CP-10-01 | `InvitacionServiceTest.crearEncolaElCorreoConUnEnlaceQueVenceEnSieteDias`<br>`AltasInvitadosIntegrationTest.invitacionAceptaCuentaNuevaYRepeticionEsInocua` | Pendiente de corrida | — | — |
-| C2 · Reenviar o revocar | CP-10-02 | `AltasInvitadosIntegrationTest.noDuplicaPendientesYReenvioInvalidaTokenAnterior`<br>`AltasInvitadosIntegrationTest.rechazaEmailIncorrectoVencimientoYRevocacion` | Pendiente de corrida | — | — |
-| C3 · Otra cuenta o enlace vencido | CP-10-03 | `InvitacionServiceTest.conOtroEmailResponde403AunqueTengaElEnlace`<br>`InvitacionServiceTest.unaInvitacionVencidaResponde410YNoIncorpora`<br>`AltasInvitadosIntegrationTest.rechazaEmailIncorrectoVencimientoYRevocacion` | Pendiente de corrida | — | — |
-| C4 · Quién puede invitar y qué | CP-10-04 | `AltasInvitadosIntegrationTest.soloDuenoGestionaInvitacionesYSinCopropietarios`<br>`AltasInvitadosIntegrationTest.noDuplicaPendientesYReenvioInvalidaTokenAnterior` | Pendiente de corrida | — | — |
-| C5 · Aceptación simultánea | CP-10-05 | `AltasInvitadosIntegrationTest.aceptacionConcurrenteAgregaUnaSolaMembresia` | Pendiente de corrida | — | — |
-| C6 · Correo caído | CP-10-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | Pendiente de corrida | — | — |
+| C1 · Invitar y aceptar | CP-10-01 | `InvitacionServiceTest.crearEncolaElCorreoConUnEnlaceQueVenceEnSieteDias`<br>`AltasInvitadosIntegrationTest.invitacionAceptaCuentaNuevaYRepeticionEsInocua` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Reenviar o revocar | CP-10-02 | `AltasInvitadosIntegrationTest.noDuplicaPendientesYReenvioInvalidaTokenAnterior`<br>`AltasInvitadosIntegrationTest.rechazaEmailIncorrectoVencimientoYRevocacion` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Otra cuenta o enlace vencido | CP-10-03 | `InvitacionServiceTest.conOtroEmailResponde403AunqueTengaElEnlace`<br>`InvitacionServiceTest.unaInvitacionVencidaResponde410YNoIncorpora`<br>`AltasInvitadosIntegrationTest.rechazaEmailIncorrectoVencimientoYRevocacion` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · Quién puede invitar y qué | CP-10-04 | `AltasInvitadosIntegrationTest.soloDuenoGestionaInvitacionesYSinCopropietarios`<br>`AltasInvitadosIntegrationTest.noDuplicaPendientesYReenvioInvalidaTokenAnterior` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C5 · Aceptación simultánea | CP-10-05 | `AltasInvitadosIntegrationTest.aceptacionConcurrenteAgregaUnaSolaMembresia` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C6 · Correo caído | CP-10-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 
 ### HU-11 · Validar entradas en la puerta
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · QR válido | CP-11-01 | `AccesosIntegrationTest.validoYSegundoUsoConservanPrimerMomentoYAuditanAmbosIntentos`<br>Playwright `flows.spec.ts`: validador acepta el QR y rechaza como usado el segundo escaneo | Pendiente de corrida | — | — |
-| C2 · QR ya usado | CP-11-02 | `AccesosIntegrationTest.validoYSegundoUsoConservanPrimerMomentoYAuditanAmbosIntentos`<br>Playwright `flows.spec.ts`: validador acepta el QR y rechaza como usado el segundo escaneo | Pendiente de corrida | — | — |
-| C3 · QR de otro evento | CP-11-03 | `AccesosIntegrationTest.otroEventoNoConsumeNiExponeDatosDelTicket` | Pendiente de corrida | — | — |
-| C4 · QR adulterado o inventado | CP-11-04 | `AccesosIntegrationTest.adulteradoODesconocidoEsInvalidoSinConsumir`<br>`TicketServiceImplTest.unQrConLaFirmaAdulteradaEsInvalidoYNiSiquieraSeBusca` | Pendiente de corrida | — | — |
-| C5 · Dos validadores a la vez | CP-11-05 | `AccesosIntegrationTest.dosValidadoresConcurrentesSoloPermitenUnIngreso` | Pendiente de corrida | — | — |
-| C6 · Quién puede validar | CP-11-06 | `AccesosIntegrationTest.rolYProductoraSeVerificanAntesDeConsumir`<br>`AccesoServiceImplTest.quienNoEsMiembroDeLaProductoraNoValidaNiDejaRastro` | Pendiente de corrida | — | — |
-| C7 · Evento no publicado | CP-11-07 | `AccesoServiceImplTest.unEventoNoPublicadoNoAdmiteIngresos` | Pendiente de corrida | — | — |
+| C1 · QR válido | CP-11-01 | `AccesosIntegrationTest.validoYSegundoUsoConservanPrimerMomentoYAuditanAmbosIntentos`<br>Playwright `flows.spec.ts`: validador acepta el QR y rechaza como usado el segundo escaneo | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · QR ya usado | CP-11-02 | `AccesosIntegrationTest.validoYSegundoUsoConservanPrimerMomentoYAuditanAmbosIntentos`<br>Playwright `flows.spec.ts`: validador acepta el QR y rechaza como usado el segundo escaneo | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · QR de otro evento | CP-11-03 | `AccesosIntegrationTest.otroEventoNoConsumeNiExponeDatosDelTicket` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · QR adulterado o inventado | CP-11-04 | `AccesosIntegrationTest.adulteradoODesconocidoEsInvalidoSinConsumir`<br>`TicketServiceImplTest.unQrConLaFirmaAdulteradaEsInvalidoYNiSiquieraSeBusca` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C5 · Dos validadores a la vez | CP-11-05 | `AccesosIntegrationTest.dosValidadoresConcurrentesSoloPermitenUnIngreso` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C6 · Quién puede validar | CP-11-06 | `AccesosIntegrationTest.rolYProductoraSeVerificanAntesDeConsumir`<br>`AccesoServiceImplTest.quienNoEsMiembroDeLaProductoraNoValidaNiDejaRastro` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C7 · Evento no publicado | CP-11-07 | `AccesoServiceImplTest.unEventoNoPublicadoNoAdmiteIngresos` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 | C8 · Escaneo con la cámara | CP-11-08 | No tiene (caso manual) | No ejecutado | Requiere un dispositivo con cámara | — |
 
 ### HU-12 · Dar de alta cuentas con permisos especiales
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Alta por un admin | CP-12-01 | `AltaDeUsuariosPorAdminTest.unAdminDaDeAltaUnValidadorYLoVeEnElListado` | Pendiente de corrida | — | — |
-| C2 · Email repetido | CP-12-02 | `AltaDeUsuariosPorAdminTest.darDeAltaUnEmailYaUsadoDa409` | Pendiente de corrida | — | — |
-| C3 · Sin permisos de admin | CP-12-03 | `PruebasDeSeguridadTest.unCompradorNoLlegaAOperacionesDeOrganizadorNiDeAdmin`<br>`PruebasDeSeguridadTest.elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos` | Pendiente de corrida | — | — |
-| C4 · Perfil de otra cuenta | CP-12-04 | `PruebasDeSeguridadTest.unUsuarioNoLeeElPerfilDeOtro` | Pendiente de corrida | — | — |
+| C1 · Alta por un admin | CP-12-01 | `AltaDeUsuariosPorAdminTest.unAdminDaDeAltaUnValidadorYLoVeEnElListado` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Email repetido | CP-12-02 | `AltaDeUsuariosPorAdminTest.darDeAltaUnEmailYaUsadoDa409` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Sin permisos de admin | CP-12-03 | `PruebasDeSeguridadTest.unCompradorNoLlegaAOperacionesDeOrganizadorNiDeAdmin`<br>`PruebasDeSeguridadTest.elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · Perfil de otra cuenta | CP-12-04 | `PruebasDeSeguridadTest.unUsuarioNoLeeElPerfilDeOtro` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 
 ### HU-13 · Recibir mis entradas por mail con una cuenta
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Mail con los QR | CP-13-01 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | Pendiente de corrida | — | — |
-| C2 · Broker y correo caídos | CP-13-02 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | Pendiente de corrida | — | — |
-| C3 · Mensaje repetido | CP-13-03 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | Pendiente de corrida | — | — |
-| C4 · Falla al procesar | CP-13-04 | `MensajeriaOutboxIntegrationTest.errorDelSuscriptorVaADlqYSePuedeRedirigirTrasLaRecuperacion` | Pendiente de corrida | — | — |
+| C1 · Mail con los QR | CP-13-01 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Broker y correo caídos | CP-13-02 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Mensaje repetido | CP-13-03 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · Falla al procesar | CP-13-04 | `MensajeriaOutboxIntegrationTest.errorDelSuscriptorVaADlqYSePuedeRedirigirTrasLaRecuperacion` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 | C5 · La compra como invitado no duplica el mail | CP-13-05 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): Mailpit: 1 solo mail a esa dirección, con el enlace privado y 0 adjuntos | — |
 
 ### HU-14 · Cancelar un evento y avisar a los compradores
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Cancelar con ventas | CP-14-01 | `AvisoDeCancelacionIntegrationTest.cancelarAvisaUnaVezACadaCompradorDelEventoYANadieMas` | Pendiente de corrida | — | — |
-| C2 · Cancelar sin ventas | CP-14-02 | `AvisoDeCancelacionIntegrationTest.unEventoSinVentasSeCancelaSinEncolarNada` | Pendiente de corrida | — | — |
-| C3 · Cancelar dos veces | CP-14-03 | `CancelacionDeEventoTest.cancelarDosVecesDa200YDespues409ConProblemDetail`<br>`AvisoDeCancelacionIntegrationTest.siLaCancelacionFallaNoSeAvisaANadie` | Pendiente de corrida | — | — |
-| C4 · Cancelar un evento ajeno | CP-14-04 | `CancelacionDeEventoTest.unOrganizadorDeOtraProductoraNoPuedeCancelar` | Pendiente de corrida | — | — |
-| C5 · No se vende ni se lista | CP-14-05 | `CancelacionDeEventoTest.unEventoCanceladoDejaDeTenerDisponibilidadYSaleDeLaCartelera`<br>`ConfirmarCompraTest.siElEventoSeCancelaConElCarritoAbiertoNoSeCobraNiSeConfirma` | Pendiente de corrida | — | DEF-001 |
-| C6 · Correo caído | CP-14-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | Pendiente de corrida | — | — |
+| C1 · Cancelar con ventas | CP-14-01 | `AvisoDeCancelacionIntegrationTest.cancelarAvisaUnaVezACadaCompradorDelEventoYANadieMas` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Cancelar sin ventas | CP-14-02 | `AvisoDeCancelacionIntegrationTest.unEventoSinVentasSeCancelaSinEncolarNada` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Cancelar dos veces | CP-14-03 | `CancelacionDeEventoTest.cancelarDosVecesDa200YDespues409ConProblemDetail`<br>`AvisoDeCancelacionIntegrationTest.siLaCancelacionFallaNoSeAvisaANadie` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · Cancelar un evento ajeno | CP-14-04 | `CancelacionDeEventoTest.unOrganizadorDeOtraProductoraNoPuedeCancelar` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C5 · No se vende ni se lista | CP-14-05 | `CancelacionDeEventoTest.unEventoCanceladoDejaDeTenerDisponibilidadYSaleDeLaCartelera`<br>`ConfirmarCompraTest.siElEventoSeCancelaConElCarritoAbiertoNoSeCobraNiSeConfirma` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | DEF-001 |
+| C6 · Correo caído | CP-14-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 
 ### HU-15 · Facturar cada orden pagada sin frenar la venta
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Factura autorizada | CP-15-01 | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` | Pendiente de corrida | — | — |
-| C2 · Mensaje duplicado | CP-15-02 | `MensajeriaIntegrationTest.mensajeDuplicadoGeneraUnaSolaFactura` | Pendiente de corrida | — | — |
-| C3 · Facturación detenida | CP-15-03 | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` | Pendiente de corrida | — | — |
-| C4 · Compra revertida | CP-15-04 | `MensajeriaOutboxIntegrationTest.rollbackDescartaLosDosEventosYLosTickets`<br>`ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden` | Pendiente de corrida | — | — |
-| C5 · Rechazo fiscal | CP-15-05 | `MensajeriaIntegrationTest.rechazoFiscalPersisteUnMensajeLimpioSinReintentar` | Pendiente de corrida | — | — |
-| C6 · AFIP con falla técnica | CP-15-06 | `MensajeriaIntegrationTest.faultTecnicoRevierteLaFacturaYTerminaEnDlq` | Pendiente de corrida | — | — |
-| C7 · Respuesta con DTD (XXE) | CP-15-07 | `MensajeriaIntegrationTest.respuestaConDtdSeRechazaAntesDeAutorizar` | Pendiente de corrida | — | — |
+| C1 · Factura autorizada | CP-15-01 | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C2 · Mensaje duplicado | CP-15-02 | `MensajeriaIntegrationTest.mensajeDuplicadoGeneraUnaSolaFactura` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C3 · Facturación detenida | CP-15-03 | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · Compra revertida | CP-15-04 | `MensajeriaOutboxIntegrationTest.rollbackDescartaLosDosEventosYLosTickets`<br>`ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C5 · Rechazo fiscal | CP-15-05 | `MensajeriaIntegrationTest.rechazoFiscalPersisteUnMensajeLimpioSinReintentar` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C6 · AFIP con falla técnica | CP-15-06 | `MensajeriaIntegrationTest.faultTecnicoRevierteLaFacturaYTerminaEnDlq` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C7 · Respuesta con DTD (XXE) | CP-15-07 | `MensajeriaIntegrationTest.respuestaConDtdSeRechazaAntesDeAutorizar` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 
 ### HU-16 · Sugerir la descripción de un evento con IA
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Sugerencia que no se guarda sola | CP-16-01 | `AsistenteServiceImplTest.devuelveLaDescripcionDelModeloYaValidada`<br>`gateway.test.mjs`: devuelve la descripcion y le pasa al proveedor el prompt de sistema y los datos aparte | Pendiente de corrida; manual: PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): con un gateway simulado, sin modelo real: la propuesta apareció aparte y el campo cambió solo al elegir "Usar esta descripción" | — |
-| C2 · Asistente no disponible | CP-16-02 | `AsistenteIntegrationTest.conElGatewayCaidoRespondeRapidoUn503AmableEnProblemDetail`<br>`gateway.test.mjs`: responde 503 sin_proveedor | Pendiente de corrida; manual: PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): con un gateway simulado en 503: mensaje visible y el borrador se guardó | — |
-| C3 · Quién puede usarlo | CP-16-03 | `AsistenteIntegrationTest.sinSesionResponde401`<br>`AsistenteIntegrationTest.unCompradorNoPuedeUsarElAsistente` | Pendiente de corrida | — | — |
-| C4 · Sin nombre de evento | CP-16-04 | `AsistenteIntegrationTest.sinNombreResponde400ConElCampo` | Pendiente de corrida | — | — |
-| C5 · Límite de uso | CP-16-05 | `gateway.test.mjs`: el pedido 11 del mismo usuario en un minuto da 429; otro usuario sigue pudiendo<br>`GatewayDeIaTest.elLimiteDelGatewaySeTraduceA429` | Pendiente de corrida | — | — |
-| C6 · Respuesta insegura del modelo | CP-16-06 | `ValidadorDeDescripcionTest.unaRespuestaConUrlOEmailSeRechaza`<br>`ValidadorDeDescripcionTest.unaRespuestaQueRepiteElPromptDeSistemaSeRechaza`<br>`ValidadorDeDescripcionTest.elLargoMaximoExactoPasaYUnCaracterMasNo`<br>`ValidadorDeDescripcionTest.unaRespuestaVaciaSeRechaza` | Pendiente de corrida | — | — |
-| C7 · Prompt injection en los datos | CP-16-07 | `gateway.test.mjs`: un intento de cerrar el bloque de datos queda neutralizado adentro | Pendiente de corrida | — | — |
-| C8 · Proveedor lento | CP-16-08 | `gateway.test.mjs`: un proveedor lento se corta antes de los 5 s con 504, aunque ignore la signal<br>`GatewayDeIaTest.unGatewayLentoCortaALosCincoSegundosSinColgarElHilo` | Pendiente de corrida | — | — |
+| C1 · Sugerencia que no se guarda sola | CP-16-01 | `AsistenteServiceImplTest.devuelveLaDescripcionDelModeloYaValidada`<br>`gateway.test.mjs`: devuelve la descripcion y le pasa al proveedor el prompt de sistema y los datos aparte | PASÓ; manual: PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): con un gateway simulado, sin modelo real: la propuesta apareció aparte y el campo cambió solo al elegir "Usar esta descripción" | — |
+| C2 · Asistente no disponible | CP-16-02 | `AsistenteIntegrationTest.conElGatewayCaidoRespondeRapidoUn503AmableEnProblemDetail`<br>`gateway.test.mjs`: responde 503 sin_proveedor | PASÓ; manual: PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): con un gateway simulado en 503: mensaje visible y el borrador se guardó | — |
+| C3 · Quién puede usarlo | CP-16-03 | `AsistenteIntegrationTest.sinSesionResponde401`<br>`AsistenteIntegrationTest.unCompradorNoPuedeUsarElAsistente` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C4 · Sin nombre de evento | CP-16-04 | `AsistenteIntegrationTest.sinNombreResponde400ConElCampo` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C5 · Límite de uso | CP-16-05 | `gateway.test.mjs`: el pedido 11 del mismo usuario en un minuto da 429; otro usuario sigue pudiendo<br>`GatewayDeIaTest.elLimiteDelGatewaySeTraduceA429` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C6 · Respuesta insegura del modelo | CP-16-06 | `ValidadorDeDescripcionTest.unaRespuestaConUrlOEmailSeRechaza`<br>`ValidadorDeDescripcionTest.unaRespuestaQueRepiteElPromptDeSistemaSeRechaza`<br>`ValidadorDeDescripcionTest.elLargoMaximoExactoPasaYUnCaracterMasNo`<br>`ValidadorDeDescripcionTest.unaRespuestaVaciaSeRechaza` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C7 · Prompt injection en los datos | CP-16-07 | `gateway.test.mjs`: un intento de cerrar el bloque de datos queda neutralizado adentro | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
+| C8 · Proveedor lento | CP-16-08 | `gateway.test.mjs`: un proveedor lento se corta antes de los 5 s con 504, aunque ignore la signal<br>`GatewayDeIaTest.unGatewayLentoCortaALosCincoSegundosSinColgarElHilo` | PASÓ | CI #46309668067, intento 2 (commit `3e7efcd`, 29/11) | — |
 
 **Defectos que no salen de un criterio funcional:** DEF-002 (test de QR inestable, calidad de tests) y DEF-005
 (dependencias con CVE, seguridad). Se detectan en el CI y están en la parte 5.
@@ -505,7 +507,8 @@ sobre `b734c9f` (28/11/2026). Los 5 jobs terminaron en verde.
 | **Total automatizado** | **292** | **292** | **0** | **0** |
 | E2E manual (guion de demo, G1 en un clon limpio) | 1 recorrido completo | ✅ | — | — |
 
-**Tests inestables:** 0. DEF-002 se corrigió y se verificó con 2000 lecturas sin fallas y 5 corridas del CI en verde.
+**Tests inestables:** DEF-002 se corrigió y se verificó con 2000 lecturas sin fallas y 5 corridas del CI en verde. El
+29/11 aparecieron otros dos, todavía abiertos (DEF-007 y DEF-008).
 
 ### 4.2 Cobertura y mutación
 
@@ -561,11 +564,13 @@ Fuente: `docs/defectos.md`. Severidad: crítica (plata, datos o seguridad), alta
 | DEF-004 | [PAS-49](https://linear.app/passly/issue/PAS-49) | Media | P2 | Los tests del patrón State no verificaban el efecto de cada operación | **Esperado:** romper `editarDatos` pone la suite en rojo. **Obtenido:** seguía en verde | PIT (9 mutantes vivos) | Cerrado | Los tests afirmaban "se permite", no "hace lo que dice" |
 | DEF-005 | [PAS-49](https://linear.app/passly/issue/PAS-49) | Crítica | P1 | Tomcat 11.0.24 (4 CVE críticas) y Jackson 3.1.5 (5 altas) | **Esperado:** 0 CVE altas o críticas. **Obtenido:** 9 | Trivy sobre el jar | Cerrado | Versión de parche de Spring Boot desactualizada. Se pasó a 4.1.3 |
 | DEF-006 | PAS-55 | Baja | P3 | Desde "Ingresar" en el encabezado, el alta no vuelve al evento | **Esperado:** quedar en el evento. **Obtenido:** la cartelera. **Workaround:** abrir de nuevo el link | Caso CP-05-01 | Abierto | El enlace del encabezado no pasa la pantalla de origen |
+| DEF-007 | PAS-55 | Baja | P2 | Test de logs inestable | **Esperado:** pasa siempre. **Obtenido:** falla si `987` aparece en una hora o un id | CI del PR #55 | Abierto | La aserción busca una subcadena de 3 dígitos en toda la salida |
+| DEF-008 | PAS-55 | Baja | P2 | Test de facturación inestable | **Esperado:** factura en menos de 10 s. **Obtenido:** no apareció en ese plazo | CI del PR #55 | Abierto | Sin confirmar |
 
 **Pasos para reproducir y evidencia** de cada uno: `docs/defectos.md` y el issue de Linear.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
 
-**Abiertos: 1** (DEF-006, severidad baja). Críticos o altos abiertos: 0.
+**Abiertos: 3** (DEF-006, DEF-007 y DEF-008, severidad baja). Críticos o altos abiertos: 0.
 
 ---
 

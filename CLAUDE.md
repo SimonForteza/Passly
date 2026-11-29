@@ -1464,7 +1464,8 @@ Dado/Cuando/Entonces, con MoSCoW y criterios con id (`HU-XX.Cn`). La matriz crit
 resultado → evidencia → defecto y la especificación de casos (`CP-XX-NN`, 74 % negativos o de borde)
 están en `docs/entrega-final/testing.md`, partes 2 y 3. **Regla:** un criterio nuevo lleva su caso en
 los dos archivos, y un PASÓ solo se anota con evidencia. Ejecutar los casos de pantalla encontró
-**DEF-006** (abierto): desde "Ingresar" en el encabezado, el alta no vuelve al evento.
+**DEF-006** (abierto): desde "Ingresar" en el encabezado, el alta no vuelve al evento. El CI mostró además
+dos tests inestables, **DEF-007** y **DEF-008** (abiertos).
 
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 
