@@ -1352,7 +1352,7 @@ faltaba: **cancelar** (`POST /api/eventos/{id}/cancelacion`, mismo estilo y mism
 - 409: cancelar un cancelado y publicar un cancelado.
 
 En la web, la gestión del evento tiene un botón "Cancelar evento" con diálogo de confirmación.
-Reintegros y aviso a los compradores quedan **fuera de alcance** (HU-14 🟡).
+Los reintegros quedan **fuera de alcance**; el aviso a los compradores se agregó en PAS-54.
 
 *Para el oral, "enum en la base, comportamiento en clases":*
 - La columna `eventos.evento.estado` sigue siendo `@Enumerated(STRING)`: el esquema no cambió y
@@ -1475,7 +1475,8 @@ panel de gestión. Todo es CSS: los tokens de `theme.css` se redefinen bajo `:ro
 que ninguna pantalla sabe qué tema está activo. `public/tema.js` aplica el tema guardado antes de
 pintar y es un archivo aparte porque la CSP es `script-src 'self'`; `localStorage` solo recuerda la
 elección. **Regla:** fuera de los tres bloques de tema no se escriben colores sueltos.
-`e2e/temas.spec.ts` mide el contraste WCAG (≥ 4,5:1) de cada tema.
+`e2e/temas.spec.ts` mide el contraste WCAG (≥ 4,5:1) de cada tema. Las capturas encontraron **DEF-009**
+(corregido): el diálogo de cancelación seguía diciendo que no se avisaba a los compradores.
 
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 

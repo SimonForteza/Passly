@@ -262,7 +262,7 @@ significa que no hay ningún defecto registrado para ese criterio ([defectos.md]
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Cancelar con ventas | CP-14-01 | `AvisoDeCancelacionIntegrationTest.cancelarAvisaUnaVezACadaCompradorDelEventoYANadieMas` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Cancelar con ventas | CP-14-01 | `AvisoDeCancelacionIntegrationTest.cancelarAvisaUnaVezACadaCompradorDelEventoYANadieMas` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | DEF-009 |
 | C2 · Cancelar sin ventas | CP-14-02 | `AvisoDeCancelacionIntegrationTest.unEventoSinVentasSeCancelaSinEncolarNada` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
 | C3 · Cancelar dos veces | CP-14-03 | `CancelacionDeEventoTest.cancelarDosVecesDa200YDespues409ConProblemDetail`<br>`AvisoDeCancelacionIntegrationTest.siLaCancelacionFallaNoSeAvisaANadie` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
 | C4 · Cancelar un evento ajeno | CP-14-04 | `CancelacionDeEventoTest.unOrganizadorDeOtraProductoraNoPuedeCancelar` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
@@ -566,6 +566,7 @@ Fuente: `docs/defectos.md`. Severidad: crítica (plata, datos o seguridad), alta
 | DEF-006 | PAS-55 | Baja | P3 | Desde "Ingresar" en el encabezado, el alta no volvía al evento | **Esperado:** quedar en el evento. **Obtenido:** la cartelera | Caso CP-05-01 | Cerrado | El enlace del encabezado no pasaba la pantalla de origen |
 | DEF-007 | PAS-55 | Baja | P2 | Test de logs inestable | **Esperado:** pasa siempre. **Obtenido:** fallaba si `987` aparecía en una hora o un id | CI del PR #55 | Cerrado | La aserción buscaba una subcadena de 3 dígitos en toda la salida |
 | DEF-008 | PAS-55 | Baja | P2 | Test de facturación inestable | **Esperado:** factura en menos de 10 s. **Obtenido:** no aparecía | CI del PR #55 | Cerrado | Circuit breaker de AFIP compartido entre tests y abierto por las fallas provocadas en los anteriores |
+| DEF-009 | PAS-56 | Baja | P2 | El diálogo de cancelación decía que no se avisa a los compradores | **Esperado:** informar el correo de aviso. **Obtenido:** "ni avisa a los compradores" | Capturas de PAS-56 | Cerrado | El texto no se actualizó cuando PAS-54 agregó el aviso |
 
 **Pasos para reproducir y evidencia** de cada uno: `docs/defectos.md` y el issue de Linear.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
