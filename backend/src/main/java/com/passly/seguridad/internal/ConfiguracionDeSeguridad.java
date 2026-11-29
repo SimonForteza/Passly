@@ -18,6 +18,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -98,6 +99,19 @@ class ConfiguracionDeSeguridad {
                 // request se autentica de nuevo con su token. No impide que la app pida sesion
                 // por otro motivo (ver Javadoc de la clase).
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // PAS-53: headers de seguridad. Spring ya manda X-Content-Type-Options: nosniff,
+                // X-Frame-Options y Cache-Control: no-store. La API solo devuelve JSON e
+                // imagenes, asi que la CSP no habilita nada: si una respuesta se abriera como
+                // pagina, no podria correr scripts ni cargarse dentro de un frame. HSTS solo sale
+                // por HTTPS (en produccion, el proxy lo informa con X-Forwarded-Proto).
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"))
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
+                        .frameOptions(frame -> frame.deny())
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(31_536_000)))
                 .authorizeHttpRequests(auth -> auth
                         // PAS-52: el forward a /error de un request ya autorizado (404, 405, JSON
                         // mal formado) no se vuelve a autorizar; si no, saldria 401 en vez del error real.
@@ -175,6 +189,12 @@ class ConfiguracionDeSeguridad {
     CorsConfigurationSource fuenteDeConfiguracionCors(
             @Value("${passly.web.origen}") String origenWeb
     ) {
+        // PAS-53: con credenciales, un comodin dejaria a cualquier sitio leer las respuestas con
+        // la cookie del carrito. Mejor no arrancar que arrancar abierto por un error de config.
+        if (origenWeb.isBlank() || origenWeb.contains("*")) {
+            throw new IllegalStateException(
+                    "passly.web.origen tiene que ser un origen concreto, sin comodines: " + origenWeb);
+        }
         CorsConfiguration configuracion = new CorsConfiguration();
         configuracion.setAllowedOrigins(List.of(origenWeb));
         configuracion.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
