@@ -95,6 +95,10 @@ server:
         # son gratis y cierran la superficie obvia (lectura por JS, envio cross-site).
         http-only: true
         same-site: lax
+        # PAS-53: Secure tambien fuera de produccion. Los navegadores la aceptan en
+        # http://localhost (el demo de Compose y Vite), asi que no rompe nada. Para probar con un
+        # cliente que no la reenvie por HTTP (no un navegador), PASSLY_COOKIE_SEGURA=false.
+        secure: ${PASSLY_COOKIE_SEGURA:true}
 
 passly:
   mensajeria:
@@ -120,6 +124,11 @@ passly:
     # demo local; en un ambiente real se reemplaza por una variable segura y estable.
     secreto-qr: ${PASSLY_QR_SECRET:passly-dev-secret-cambiar-en-produccion-2026}
   seguridad:
+    login:
+      # PAS-53: intentos FALLIDOS antes del 429 (LimitadorDeLogin).
+      intentos-por-cuenta: ${PASSLY_LOGIN_INTENTOS_POR_CUENTA:5}
+      intentos-por-ip: ${PASSLY_LOGIN_INTENTOS_POR_IP:30}
+      ventana: ${PASSLY_LOGIN_VENTANA:15m}
     jwt:
       # Clave HMAC (HS256) con la que se firman y verifican los JWT de POST /api/auth/login
       # (PAS-33). Minimo 32 bytes: si es mas corta, el backend no arranca. Mismo criterio que el

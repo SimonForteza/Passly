@@ -1,0 +1,82 @@
+@baseUrl = http://localhost:8080
+@comprador = comprador@passly.test
+@organizador = organizador@passly.test
+@clave = passly1234
+
+# PAS-53: lo que la catedra prueba en vivo del eje D. Detalle: docs/seguridad-eje-d.md.
+# Los casos de JWT invalido estan en 07-seguridad.http.
+
+### 1. Rate limiting: correr este request 6 veces.
+# Las 5 primeras dan 401; la sexta, 429 con Retry-After (y desde ahi ni la clave correcta entra
+# durante 15 minutos, desde esta IP y para esta cuenta).
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{organizador}}", "password": "no-es-la-clave" }
+
+### 2. Headers de seguridad de la API (CSP, nosniff, X-Frame-Options, Referrer-Policy, no-store)
+GET {{baseUrl}}/api/eventos
+
+### Login de comprador
+# @name loginComprador
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{comprador}}", "password": "{{clave}}" }
+
+### 3. BOLA: el perfil de otro usuario (en el perfil demo, el 2 es el admin y el 1 es este comprador) -> 403
+# Con GET /api/usuarios/1 (el propio) da 200.
+GET {{baseUrl}}/api/usuarios/2
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+### 4. BOLA: la orden de otro comprador -> 404 (probar con ids de ordenes ajenas)
+GET {{baseUrl}}/api/ventas/ordenes/1
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+### 5. BOLA + BFLA: revertir un pago ajeno -> 403 (antes de PAS-53 lo revertia)
+POST {{baseUrl}}/api/pagos/1/reversion
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+### 6. BFLA: un comprador publicando un evento -> 403
+POST {{baseUrl}}/api/eventos/1/publicacion
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+### 7. BFLA: un comprador listando usuarios (solo ADMIN) -> 403
+GET {{baseUrl}}/api/usuarios
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+### 8. Mass assignment: alta publica pidiendo ser ADMIN -> 401, la cuenta no se crea
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{ "email": "colado-{{$guid}}@test.passly", "nombre": "Colado", "password": "{{clave}}", "rol": "ADMIN" }
+
+### 9. Mass assignment: COMPRADOR con id y passwordHash de mas -> 201, se ignoran
+POST {{baseUrl}}/api/usuarios
+Content-Type: application/json
+
+{ "email": "masivo-{{$guid}}@test.passly", "nombre": "Masivo", "password": "{{clave}}", "rol": "COMPRADOR",
+  "id": 1, "passwordHash": "$2a$10$hackeado", "activo": false }
+
+### 10. Mass assignment: el precio lo pone el servidor, no el cliente
+POST {{baseUrl}}/api/ventas/carrito/items
+Content-Type: application/json
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+{ "idTipoEntrada": 1, "cantidad": 1, "precioUnitario": 1, "total": 1 }
+
+### 11. SQLi en el login -> 401 (nunca 200 ni 500)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "' OR '1'='1", "password": "' OR '1'='1" }
+
+### 12. SQLi en un parametro -> 400
+GET {{baseUrl}}/api/eventos?productora=1 OR 1=1
+
+### 13. XSS: un logo con javascript: -> 400
+POST {{baseUrl}}/api/productoras
+Content-Type: application/json
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+{ "nombreComercial": "XSS {{$guid}}", "logoUrl": "javascript:alert(1)" }

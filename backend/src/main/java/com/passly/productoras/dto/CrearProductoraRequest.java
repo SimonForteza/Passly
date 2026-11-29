@@ -30,6 +30,9 @@ public record CrearProductoraRequest(
         String descripcion,
 
         @Size(max = 500, message = "la url del logo no puede superar los 500 caracteres")
+        // PAS-53 (XSS): solo http(s). Un "javascript:" o "data:" no tiene por que guardarse aunque
+        // hoy el front lo pinte en un <img>, donde no corre.
+        @Pattern(regexp = "^https?://[^\\s\"'<>]+$", message = "el logo tiene que ser una url http o https")
         String logoUrl
 ) {
 }

@@ -49,6 +49,9 @@ export function LoginPage() {
       // erronea). Cualquier otra cosa es un error inesperado del backend o de red.
       if (e instanceof ApiError && e.status === 401) {
         setError('Email o contraseña inválidos.');
+      } else if (e instanceof ApiError && e.status === 429) {
+        // PAS-53: demasiados intentos fallidos; el detalle dice cuanto esperar.
+        setError(e.detail ?? 'Demasiados intentos. Esperá unos minutos y volvé a intentar.');
       } else if (esSinConexion(e)) {
         setError(mensajeDeError(e));
       } else {
