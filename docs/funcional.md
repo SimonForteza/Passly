@@ -40,7 +40,7 @@ Fuente editable: [`diagramas/casos-de-uso.mmd`](diagramas/casos-de-uso.mmd).
 | HU-02 · Llegar por el link de un evento | **Must** | Es el recorrido principal de difusión de una productora. | ✅ | 4 |
 | HU-03 · Comprar con tarjeta y recibir los QR | **Must** | Es la fuente de ingresos (BR-02). | ✅ | 9 |
 | HU-04 · Comprar como invitado y recuperar la orden | **Should** | Reduce la fricción de compra; el recorrido con cuenta ya cubre el cobro. | ✅ | 7 |
-| HU-05 · Registrarse o ingresar sin perder lo que estaba haciendo | **Must** | Sin cuenta ni retorno, quien llega por link abandona la compra. | 🟡 | 6 |
+| HU-05 · Registrarse o ingresar sin perder lo que estaba haciendo | **Must** | Sin cuenta ni retorno, quien llega por link abandona la compra. | ✅ | 6 |
 | HU-06 · Ver mis entradas y descargar los QR | **Must** | Sin el QR el comprador no puede ingresar. | ✅ | 5 |
 | HU-07 · Crear mi productora | **Must** | Sin productora no se publica ningún evento. | ✅ | 4 |
 | HU-08 · Crear, editar y publicar un evento | **Must** | Protege las condiciones de venta (BR-01). | ✅ | 9 |
@@ -113,7 +113,7 @@ Cada criterio tiene un id (`HU-XX.Cn`). Su caso de prueba, el test que lo ejecut
 - **HU-04.C6 · Correo caído** (negativo). **Dado** el servidor SMTP no responde, **cuando** se envía el mail de la orden, **entonces** el correo queda en estado `REINTENTO` con un próximo intento futuro y se envía cuando el servidor vuelve.
 - **HU-04.C7 · Pedido desde otro origen** (negativo). **Dado** una página de otro sitio, **cuando** intenta operar el carrito de invitado, **entonces** la respuesta es 403.
 
-### HU-05 · Registrarse o ingresar sin perder lo que estaba haciendo — 🟡 (PAS-5, PAS-15, PAS-25, PAS-33, PAS-34)
+### HU-05 · Registrarse o ingresar sin perder lo que estaba haciendo — ✅ (PAS-5, PAS-15, PAS-25, PAS-33, PAS-34)
 
 **MoSCoW: Must.** **Como** comprador que llegó por un link **quiero** crear una cuenta o ingresar en medio de la compra **para** seguir donde estaba.
 
