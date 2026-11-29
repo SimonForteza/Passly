@@ -68,6 +68,13 @@ spring:
 
 server:
   port: 8080
+  # PAS-52 (barrido de Problem Details): /error responde en ProblemDetail y sin traza (ver
+  # seguridad.internal.ErroresComoProblemDetail). No se usa spring.mvc.problemdetails.enabled: su
+  # handler tiene @Order(0) y les gana a los advices de cada modulo (se perderia el mapa "errores").
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-exception: false
   tomcat:
     # Sin esto, Tomcat corta la conexion ante un upload mayor a 2 MB y el navegador ve un error
     # de red en vez del 413 con su mensaje (PAS-47).
@@ -102,6 +109,12 @@ passly:
     afip-url: ${PASSLY_AFIP_URL:https://127.0.0.1:8088/afip}
     afip-certificado: ${PASSLY_AFIP_CERTIFICADO:}
     afip-cuit: ${PASSLY_AFIP_CUIT:20999999981}
+    # PAS-52: timeout y circuit breaker hacia AFIP (facturacion.internal.soap.ClienteAfipSoap).
+    # El reintento acotado lo hace la cola orden.pagada: 3 entregas y despues DLQ.
+    resiliencia:
+      timeout: ${PASSLY_AFIP_TIMEOUT:5s}
+      circuito:
+        abierto-durante: 30s
   tickets:
     # Secreto usado para firmar el contenido de los QR. El valor por defecto solo facilita la
     # demo local; en un ambiente real se reemplaza por una variable segura y estable.
@@ -116,6 +129,21 @@ passly:
       # Vida del token. Al vencer, el cliente vuelve a iniciar sesion (no hay refresh token).
       duracion: ${PASSLY_JWT_DURACION:2h}
   pagos:
+    # PAS-52: resiliencia de la pasarela (pagos.internal.ResilienciaDePasarela).
+    resiliencia:
+      timeout: ${PASSLY_PASARELA_TIMEOUT:5s}
+      intentos: 2
+      espera-entre-intentos: 300ms
+      circuito:
+        ventana: 20
+        minimo-de-llamadas: 10
+        umbral-de-fallas: 50
+        abierto-durante: 20s
+    # Mock de la pasarela: la tarjeta 4000000000000051 tarda demora-lenta (modo lento para la
+    # demo). Con siempre-lenta, tardan todas.
+    mock:
+      demora-lenta: 8s
+      siempre-lenta: ${PASSLY_PASARELA_MOCK_SIEMPRE_LENTA:false}
     pasarela:
       # URL de la pasarela de pago externa. Hoy apunta al mock que corre en este mismo proceso
       # (com.passly.pagos.internal.pasarelamock) para no pelear con un proveedor real ni con

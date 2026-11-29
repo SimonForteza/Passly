@@ -83,10 +83,17 @@ class ConfirmacionDeCompra {
         return orden;
     }
 
+    /**
+     * Compra con cuenta. El intento de la Idempotency-Key (PAS-52) queda CONFIRMADO con el id de la
+     * orden en esta misma transaccion: o se registran los dos, o ninguno.
+     */
     @Transactional
-    Orden confirmar(Long idComprador,List<ItemDeCarritoDTO> items,BigDecimal total,
+    Orden confirmar(Long idComprador,String claveIdempotencia,List<ItemDeCarritoDTO> items,BigDecimal total,
             String comprobanteCobro,OffsetDateTime cobradaEn) {
-        return confirmarInterno(idComprador,null,null,null,null,items,total,comprobanteCobro,cobradaEn);
+        Orden orden=confirmarInterno(idComprador,null,null,null,null,items,total,comprobanteCobro,cobradaEn);
+        var intento=intentos.findById(claveIdempotencia).orElseThrow();
+        intento.ordenId=orden.getId(); intento.estado="CONFIRMADO";
+        return orden;
     }
 
     @Transactional

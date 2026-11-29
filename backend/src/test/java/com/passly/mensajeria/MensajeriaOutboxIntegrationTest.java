@@ -264,6 +264,7 @@ class MensajeriaOutboxIntegrationTest {
                 .content("{\"idTipoEntrada\":" + evento.tiposEntrada().getFirst().id() + ",\"cantidad\":2}"))
                 .andExpect(status().isOk());
         String respuesta = mvc.perform(post("/api/ventas/ordenes").with(actor).session(sesion).contentType("application/json")
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                 .content("""
                         {"tarjeta":{"numero":"4242424242424242","titular":"Comprador","vencimiento":"12/30","codigoSeguridad":"123"}}
                         """))

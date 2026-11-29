@@ -45,6 +45,7 @@ import static org.mockito.Mockito.when;
 class VentaServiceImplTest {
 
     private static final Long COMPRADOR = 7L;
+    private static final String CLAVE = "8f14e45f-ceea-467e-a8b8-31f6b2a9c0d1";
     private static final DatosDeTarjetaDTO TARJETA =
             new DatosDeTarjetaDTO("4242424242424242", "Carla", "12/30", "123");
 
@@ -54,15 +55,18 @@ class VentaServiceImplTest {
     private final ConfirmacionDeCompra confirmacion = mock(ConfirmacionDeCompra.class);
     private final OrdenRepository ordenes = mock(OrdenRepository.class);
     private final VentaMapper mapper = mock(VentaMapper.class);
+    private final IntentosCompra intentos = mock(IntentosCompra.class);
     private final CarritoDeCompra carrito = new CarritoDeCompra();
     private final VentaServiceImpl servicio =
-            new VentaServiceImpl(carrito, eventos, usuarios, pasarela, confirmacion, ordenes, mapper);
+            new VentaServiceImpl(carrito, eventos, usuarios, pasarela, confirmacion, ordenes, mapper, intentos);
 
     private final ComprobanteDeCobroDTO comprobante =
             new ComprobanteDeCobroDTO("cobro-41", new BigDecimal("3000.00"), OffsetDateTime.now());
 
     @BeforeEach
     void carritoConDosEntradas() {
+        // Clave nueva: sin orden previa. (Sin el stub, Mockito devuelve 0L y no null.)
+        when(intentos.iniciar(anyString(), anyString(), anyString())).thenReturn(null);
         carrito.agregarItem(COMPRADOR, 11L, 3L, "General", new BigDecimal("1500.00"), 2);
         // PAS-37: antes de cobrar se pregunta si cada linea sigue a la venta.
         when(eventos.consultarDisponibilidad(11L)).thenReturn(disponibilidad(true));
@@ -74,9 +78,9 @@ class VentaServiceImplTest {
     void cobroAprobadoConfirmaLaOrdenYVaciaElCarrito() {
         Orden orden = mock(Orden.class);
         when(pasarela.cobrar(any(), anyString(), eq(TARJETA))).thenReturn(comprobante);
-        when(confirmacion.confirmar(eq(COMPRADOR), any(), any(), eq("cobro-41"), any())).thenReturn(orden);
+        when(confirmacion.confirmar(eq(COMPRADOR), eq(CLAVE), any(), any(), eq("cobro-41"), any())).thenReturn(orden);
 
-        servicio.confirmarCompra(COMPRADOR, TARJETA);
+        servicio.confirmarCompra(COMPRADOR, TARJETA, CLAVE);
 
         verify(pasarela).cobrar(eq(new BigDecimal("3000.00")), anyString(), eq(TARJETA));
         verify(mapper).aDTO(eq(orden), any());
@@ -88,10 +92,11 @@ class VentaServiceImplTest {
     void pagoRechazadoNoConfirmaNiVaciaElCarrito() {
         when(pasarela.cobrar(any(), anyString(), any())).thenThrow(new PagoRechazadoException("fondos insuficientes"));
 
-        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA))
+        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA, CLAVE))
                 .isInstanceOf(PagoRechazadoException.class);
 
         verifyNoInteractions(confirmacion);
+        verify(intentos).fallar(CLAVE);
         assertThat(carrito.verComo(COMPRADOR).items()).hasSize(1);
     }
 
@@ -100,7 +105,7 @@ class VentaServiceImplTest {
         var caida = new PasarelaDePagoNoDisponibleException("ref", new IllegalStateException("timeout"));
         when(pasarela.cobrar(any(), anyString(), any())).thenThrow(caida);
 
-        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA)).isSameAs(caida);
+        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA, CLAVE)).isSameAs(caida);
 
         verifyNoInteractions(confirmacion);
         verify(pasarela, never()).revertir(anyString());
@@ -110,11 +115,12 @@ class VentaServiceImplTest {
     void siLaConfirmacionFallaDespuesDeCobrarSeRevierteElCobroYSeRelanzaLaFalla() {
         var falla = new IllegalStateException("cupo insuficiente");
         when(pasarela.cobrar(any(), anyString(), any())).thenReturn(comprobante);
-        when(confirmacion.confirmar(any(), any(), any(), any(), any())).thenThrow(falla);
+        when(confirmacion.confirmar(any(), any(), any(), any(), any(), any())).thenThrow(falla);
 
-        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA)).isSameAs(falla);
+        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA, CLAVE)).isSameAs(falla);
 
         verify(pasarela).revertir("cobro-41");
+        verify(intentos).fallar(CLAVE);
         assertThat(carrito.verComo(COMPRADOR).items())
                 .as("el carrito sobrevive para reintentar")
                 .hasSize(1);
@@ -125,10 +131,10 @@ class VentaServiceImplTest {
         var falla = new IllegalStateException("cupo insuficiente");
         var fallaReversion = new IllegalStateException("pasarela sin respuesta");
         when(pasarela.cobrar(any(), anyString(), any())).thenReturn(comprobante);
-        when(confirmacion.confirmar(any(), any(), any(), any(), any())).thenThrow(falla);
+        when(confirmacion.confirmar(any(), any(), any(), any(), any(), any())).thenThrow(falla);
         doThrow(fallaReversion).when(pasarela).revertir("cobro-41");
 
-        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA))
+        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA, CLAVE))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> {
                     assertThat(e.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
                     assertThat(e.getCause()).isSameAs(falla);
@@ -141,7 +147,7 @@ class VentaServiceImplTest {
     void unaEntradaQueYaNoEstaALaVentaNoLlegaACobrar() {
         when(eventos.consultarDisponibilidad(11L)).thenReturn(disponibilidad(false));
 
-        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA))
+        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA, CLAVE))
                 .isInstanceOf(EntradaNoDisponibleException.class);
 
         verifyNoInteractions(pasarela, confirmacion);
@@ -162,12 +168,49 @@ class VentaServiceImplTest {
     @Test
     void carritoVacioNoLlegaACobrar() {
         var vacio = new CarritoDeCompra();
-        var otro = new VentaServiceImpl(vacio, eventos, usuarios, pasarela, confirmacion, ordenes, mapper);
+        var otro = new VentaServiceImpl(vacio, eventos, usuarios, pasarela, confirmacion, ordenes, mapper, intentos);
 
-        assertThatThrownBy(() -> otro.confirmarCompra(COMPRADOR, TARJETA))
+        assertThatThrownBy(() -> otro.confirmarCompra(COMPRADOR, TARJETA, CLAVE))
                 .isInstanceOf(CarritoVacioException.class);
 
         verifyNoInteractions(pasarela, confirmacion);
+    }
+
+    /** PAS-52: la misma Idempotency-Key con una orden ya confirmada devuelve esa orden sin cobrar. */
+    @Test
+    void laMismaClaveDevuelveLaOrdenPreviaSinCobrarDeNuevo() {
+        Orden previa = mock(Orden.class);
+        when(intentos.iniciar(eq(CLAVE), anyString(), anyString())).thenReturn(41L);
+        when(ordenes.findWithItemsByIdAndCompradorId(41L, COMPRADOR)).thenReturn(java.util.Optional.of(previa));
+
+        servicio.confirmarCompra(COMPRADOR, TARJETA, CLAVE);
+
+        verify(mapper).aDTO(eq(previa), any());
+        verifyNoInteractions(pasarela, confirmacion);
+        assertThat(carrito.verComo(COMPRADOR).items()).hasSize(1);
+    }
+
+    /** PAS-52: la clave es un UUID; cualquier otra cosa es un 400 antes de tocar nada. */
+    @Test
+    void unaClaveQueNoEsUuidDa400() {
+        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA, "repetir-esto"))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        verifyNoInteractions(intentos, pasarela, confirmacion);
+    }
+
+    /** PAS-52: la huella cambia con la tarjeta, asi la misma clave con otra tarjeta da 409. */
+    @Test
+    void laHuellaDependeDeLaTarjetaYNoGuardaElNumero() {
+        var captor = org.mockito.ArgumentCaptor.forClass(String.class);
+        when(pasarela.cobrar(any(), anyString(), any())).thenThrow(new PagoRechazadoException("x"));
+        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR, TARJETA, CLAVE));
+        assertThatThrownBy(() -> servicio.confirmarCompra(COMPRADOR,
+                new DatosDeTarjetaDTO("5555555555554444", "Carla", "12/30", "123"), CLAVE));
+
+        verify(intentos, org.mockito.Mockito.times(2)).iniciar(eq(CLAVE), anyString(), captor.capture());
+        assertThat(captor.getAllValues().get(0)).isNotEqualTo(captor.getAllValues().get(1)).doesNotContain("4242");
     }
 
     private static DisponibilidadDTO disponibilidad(boolean aLaVenta) {

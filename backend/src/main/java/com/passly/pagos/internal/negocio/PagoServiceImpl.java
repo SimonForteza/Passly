@@ -9,6 +9,7 @@ import com.passly.pagos.ReversionNoDisponibleException;
 import com.passly.pagos.dto.ResultadoDeCobroDTO;
 import com.passly.pagos.dto.ResultadoDeReversionDTO;
 import com.passly.pagos.dto.SolicitudDeCobroDTO;
+import com.passly.pagos.internal.ResilienciaDePasarela;
 import com.passly.pagos.internal.RespuestaExternaDeCobro;
 import com.passly.pagos.internal.RespuestaExternaDeReversion;
 import com.passly.pagos.internal.SolicitudExternaDeCobro;
@@ -16,8 +17,6 @@ import com.passly.pagos.internal.SolicitudExternaDeReversion;
 import com.passly.pagos.internal.datos.Pago;
 import com.passly.pagos.internal.datos.PagoRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.HttpServerErrorException;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
 /**
@@ -41,11 +40,14 @@ class PagoServiceImpl implements PagoService {
     private final RestClient pasarelaDePago;
     private final PagoRepository pagoRepository;
     private final PagoMapper mapper;
+    private final ResilienciaDePasarela resiliencia;
 
-    PagoServiceImpl(RestClient pasarelaDePago, PagoRepository pagoRepository, PagoMapper mapper) {
+    PagoServiceImpl(RestClient pasarelaDePago, PagoRepository pagoRepository, PagoMapper mapper,
+                    ResilienciaDePasarela resiliencia) {
         this.pasarelaDePago = pasarelaDePago;
         this.pagoRepository = pagoRepository;
         this.mapper = mapper;
+        this.resiliencia = resiliencia;
     }
 
     @Override
@@ -102,34 +104,26 @@ class PagoServiceImpl implements PagoService {
      * aca, una reversion no se "rechaza") de la caida tecnica del proveedor.
      */
     private RespuestaExternaDeReversion llamarReversionEnPasarela(Pago pago) {
-        try {
-            return pasarelaDePago.post()
-                    .uri("/mock/pasarela-pago/cobros/{id}/reversion", pago.getIdTransaccionExterna())
-                    .body(new SolicitudExternaDeReversion(pago.getReferencia()))
-                    .retrieve()
-                    .body(RespuestaExternaDeReversion.class);
-        } catch (HttpServerErrorException | ResourceAccessException fallaDeLaPasarela) {
-            throw new PasarelaDePagoNoDisponibleException(pago.getReferencia(), fallaDeLaPasarela);
-        }
+        return resiliencia.revertir(pago.getReferencia(), () -> pasarelaDePago.post()
+                .uri("/mock/pasarela-pago/cobros/{id}/reversion", pago.getIdTransaccionExterna())
+                .body(new SolicitudExternaDeReversion(pago.getReferencia()))
+                .retrieve()
+                .body(RespuestaExternaDeReversion.class));
     }
 
     /**
      * Llama a la pasarela externa y distingue el rechazo de negocio (que llega como una respuesta
      * 200 valida con {@code status = "DECLINED"}, y se resuelve en {@link #cobrar}) de la caida
-     * tecnica del proveedor (5xx, timeout, conexion rechazada), que se traduce aca mismo a
-     * {@link PasarelaDePagoNoDisponibleException}.
+     * tecnica del proveedor (5xx, timeout, conexion rechazada, circuito abierto). La caida la
+     * resuelve {@link ResilienciaDePasarela} (PAS-52): timeout de 5 s, reintento acotado, circuit
+     * breaker y, como fallback, {@link PasarelaDePagoNoDisponibleException}.
      */
     private RespuestaExternaDeCobro llamarPasarela(SolicitudExternaDeCobro solicitudExterna) {
-        try {
-            return pasarelaDePago.post()
-                    .uri("/mock/pasarela-pago/cobros")
-                    .body(solicitudExterna)
-                    .retrieve()
-                    .body(RespuestaExternaDeCobro.class);
-        } catch (HttpServerErrorException | ResourceAccessException fallaDeLaPasarela) {
-            throw new PasarelaDePagoNoDisponibleException(
-                    solicitudExterna.merchantReference(), fallaDeLaPasarela);
-        }
+        return resiliencia.cobrar(solicitudExterna.merchantReference(), () -> pasarelaDePago.post()
+                .uri("/mock/pasarela-pago/cobros")
+                .body(solicitudExterna)
+                .retrieve()
+                .body(RespuestaExternaDeCobro.class));
     }
 
     /**

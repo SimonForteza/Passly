@@ -3,6 +3,7 @@ package com.passly.eventos.internal.web;
 import com.passly.eventos.ArchivoDePortadaInvalidoException;
 import com.passly.eventos.EdicionDeEventoInvalidaException;
 import com.passly.eventos.PortadaNoEncontradaException;
+import com.passly.eventos.PrecondicionFallidaException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import com.passly.eventos.EventoNoEncontradoException;
@@ -94,17 +95,22 @@ class ManejadorDeErrores {
     }
 
     /**
-     * Falta el header con la identidad del actor: <b>401</b>, no 400.
+     * Falta un header obligatorio (por ejemplo {@code Idempotency-Key}): <b>400</b>.
      *
-     * <p>Lo que falta es la identidad, no un campo del formulario. Que el status ya sea el
-     * definitivo significa que cuando PAS-6 reemplace el header por Spring Security, el contrato
-     * HTTP no cambia para los clientes.
+     * <p>Hasta PAS-52 respondia 401 porque el unico header obligatorio era el de la identidad del
+     * actor, que despues reemplazo Spring Security. Como este advice es global, el 401 terminaba
+     * apareciendo en cualquier header faltante.
      */
     @ExceptionHandler(MissingRequestHeaderException.class)
-    ProblemDetail faltaIdentidad(MissingRequestHeaderException ex) {
+    ProblemDetail faltaHeader(MissingRequestHeaderException ex) {
         return ProblemDetail.forStatusAndDetail(
-                HttpStatus.UNAUTHORIZED,
-                "Falta la identidad de quien opera en el header " + ex.getHeaderName());
+                HttpStatus.BAD_REQUEST, "Falta el header " + ex.getHeaderName());
+    }
+
+    /** El If-Match no coincide con la revision actual del evento: 412 (PAS-52). */
+    @ExceptionHandler(PrecondicionFallidaException.class)
+    ProblemDetail precondicionFallida(PrecondicionFallidaException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PRECONDITION_FAILED, ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

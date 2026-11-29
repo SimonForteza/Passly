@@ -81,7 +81,8 @@ class ConfiguracionDeSeguridad {
             HttpSecurity http,
             CorsConfigurationSource fuenteDeConfiguracionCors,
             AuthenticationEntryPoint puntoDeEntradaNoAutenticado,
-            ConvertidorDeJwtAAutenticacion convertidorDeJwt
+            ConvertidorDeJwtAAutenticacion convertidorDeJwt,
+            ObjectMapper mapperDeErrores
     ) throws Exception {
         http
                 // Ver Javadoc de la clase: sin esto el navegador bloquea las llamadas de la app
@@ -98,6 +99,9 @@ class ConfiguracionDeSeguridad {
                 // por otro motivo (ver Javadoc de la clase).
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // PAS-52: el forward a /error de un request ya autorizado (404, 405, JSON
+                        // mal formado) no se vuelve a autorizar; si no, saldria 401 en vez del error real.
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         // Cartelera publica: cualquiera ve los eventos publicados y un evento por id.
                         .requestMatchers(HttpMethod.GET, "/api/invitaciones").permitAll()
                         .requestMatchers("/api/ventas/invitados/transferencia").authenticated()
@@ -130,9 +134,22 @@ class ConfiguracionDeSeguridad {
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeJwt))
                         .authenticationEntryPoint(puntoDeEntradaNoAutenticado))
                 // Sin token en una ruta protegida: el mismo 401 que un token invalido.
-                .exceptionHandling(errores -> errores.authenticationEntryPoint(puntoDeEntradaNoAutenticado));
+                .exceptionHandling(errores -> errores
+                        .authenticationEntryPoint(puntoDeEntradaNoAutenticado)
+                        // PAS-52: el 403 de un @PreAuthorize tambien sale en ProblemDetail.
+                        .accessDeniedHandler((request, response, denegado) -> escribirProblema(mapperDeErrores, response,
+                                ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+                                        "Tu cuenta no tiene permiso para esta operación."))));
 
         return http.build();
+    }
+
+    private static void escribirProblema(ObjectMapper mapperDeErrores, HttpServletResponse response,
+                                         ProblemDetail problema) throws java.io.IOException {
+        response.setStatus(problema.getStatus());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        mapperDeErrores.writeValue(response.getWriter(), problema);
     }
 
     /** Ver Javadoc de la clase: 401 en {@code ProblemDetail}, con el desafio {@code Bearer}. */
@@ -161,7 +178,10 @@ class ConfiguracionDeSeguridad {
         CorsConfiguration configuracion = new CorsConfiguration();
         configuracion.setAllowedOrigins(List.of(origenWeb));
         configuracion.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuracion.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Invitacion-Token", "X-Orden-Token", "Idempotency-Key"));
+        configuracion.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Invitacion-Token", "X-Orden-Token",
+                "Idempotency-Key", "If-Match", "If-None-Match"));
+        // PAS-52: que un front en otro origen pueda leer el ETag y el Retry-After del fallback.
+        configuracion.setExposedHeaders(List.of("ETag", "Retry-After", "Location"));
         // El carrito depende de la cookie de sesion ademas del header Authorization (ver Javadoc).
         configuracion.setAllowCredentials(true);
 

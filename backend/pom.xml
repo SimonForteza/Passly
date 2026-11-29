@@ -18,6 +18,9 @@
 		<java.version>21</java.version>
 		<!-- Spring Modulith 2.x es la linea alineada con Spring Boot 4.x (1.4.x lo esta con Boot 3.5.x). -->
 		<spring-modulith.version>2.1.3</spring-modulith.version>
+		<!-- PAS-52: solo los modulos core de Resilience4j, sin su starter de Boot 3. Se arman a
+			 mano en pagos y facturacion (ver ResilienciaDePasarela y ResilienciaAfip). -->
+		<resilience4j.version>2.3.0</resilience4j.version>
 	</properties>
 
 	<dependencies>
@@ -45,6 +48,23 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-artemis</artifactId>
+        </dependency>
+
+        <!-- PAS-52: timeout de 5 s, reintento acotado y circuit breaker hacia la pasarela y AFIP. -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+            <version>${resilience4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-timelimiter</artifactId>
+            <version>${resilience4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-retry</artifactId>
+            <version>${resilience4j.version}</version>
         </dependency>
 
         <dependency>

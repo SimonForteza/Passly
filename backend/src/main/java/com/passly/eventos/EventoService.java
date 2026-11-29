@@ -178,6 +178,17 @@ public interface EventoService {
     EventoDTO editarEvento(Long idEvento, EditarEventoRequest solicitud, Long idUsuarioActuante);
 
     /**
+     * Igual que {@link #editarEvento(Long, EditarEventoRequest, Long)}, con precondicion (PAS-52):
+     * solo edita si la revision actual del evento ({@code EventoDTO.revision}, el ETag) es una de
+     * las aceptadas. Es el {@code If-Match} de HTTP.
+     *
+     * @param revisionesAceptadas las revisiones del {@code If-Match}; {@code null} = sin precondicion
+     * @throws PrecondicionFallidaException si la revision actual no es ninguna de las aceptadas
+     */
+    EventoDTO editarEvento(Long idEvento, EditarEventoRequest solicitud, Long idUsuarioActuante,
+                           List<String> revisionesAceptadas);
+
+    /**
      * Agrega un tipo de entrada nuevo a un evento existente, con todo su cupo libre.
      *
      * <p>A diferencia de {@link #editarEvento}, esto se admite tanto en {@code BORRADOR} como en

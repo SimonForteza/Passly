@@ -9,6 +9,8 @@ import com.passly.eventos.dto.EditarEventoRequest;
 import com.passly.eventos.dto.EditarTipoEntradaRequest;
 import com.passly.eventos.dto.EventoDTO;
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -64,11 +67,19 @@ class EventoController {
      * Detalle de un evento: es el destino del link compartible (PAS-25), asi que sigue siendo
      * {@code permitAll}. Lo que cambia segun quien pregunte es si un BORRADOR se ve o da 404.
      */
+    /*
+     * PAS-52: la respuesta lleva ETag con la revision del evento. Con If-None-Match igual, Spring
+     * responde 304 sin cuerpo; no-cache obliga al navegador a revalidar siempre (el cupo cambia).
+     */
     @GetMapping("/api/eventos/{id}")
-    EventoDTO consultarEvento(@PathVariable("id") Long id, Authentication authentication) {
-        return esAnonimo(authentication)
+    ResponseEntity<EventoDTO> consultarEvento(@PathVariable("id") Long id, Authentication authentication) {
+        EventoDTO evento = esAnonimo(authentication)
                 ? eventoService.consultarEventoPublico(id)
                 : eventoService.consultarEvento(id, idDelActuante(authentication));
+        return ResponseEntity.ok()
+                .eTag(evento.revision())
+                .cacheControl(CacheControl.noCache())
+                .body(evento);
     }
 
     /**
@@ -140,12 +151,34 @@ class EventoController {
      */
     @PutMapping("/api/eventos/{id}")
     @PreAuthorize("hasAnyRole('ORGANIZADOR','ADMIN')")
-    EventoDTO editarEvento(
+    ResponseEntity<EventoDTO> editarEvento(
             @PathVariable("id") Long id,
             Authentication authentication,
+            @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) String ifMatch,
             @Valid @RequestBody EditarEventoRequest solicitud
     ) {
-        return eventoService.editarEvento(id, solicitud, idDelActuante(authentication));
+        // PAS-52: con If-Match, solo se edita si el ETag sigue vigente; si no, 412. Sin el header
+        // se edita igual (compatibilidad con clientes viejos); la app web siempre lo manda.
+        EventoDTO editado = eventoService.editarEvento(
+                id, solicitud, idDelActuante(authentication), revisionesDe(ifMatch));
+        return ResponseEntity.ok().eTag(editado.revision()).body(editado);
+    }
+
+    /**
+     * Las revisiones de un {@code If-Match}: {@code "a"}, {@code W/"a"} o una lista separada por
+     * comas. {@code *} acepta cualquiera, igual que no mandar el header.
+     */
+    static java.util.List<String> revisionesDe(String ifMatch) {
+        if (ifMatch == null || ifMatch.isBlank() || ifMatch.trim().equals("*")) {
+            return null;
+        }
+        return java.util.Arrays.stream(ifMatch.split(","))
+                .map(String::trim)
+                .map(etiqueta -> etiqueta.startsWith("W/") ? etiqueta.substring(2) : etiqueta)
+                .map(etiqueta -> etiqueta.length() >= 2 && etiqueta.startsWith("\"") && etiqueta.endsWith("\"")
+                        ? etiqueta.substring(1, etiqueta.length() - 1)
+                        : etiqueta)
+                .toList();
     }
 
     /**

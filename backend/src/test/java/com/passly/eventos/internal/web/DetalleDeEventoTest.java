@@ -108,7 +108,7 @@ class DetalleDeEventoTest {
                 .isInstanceOf(EventoNoEncontradoException.class);
 
         eventoService.publicarEvento(fixture.evento.id(), fixture.organizador.id());
-        assertThat(eventoController.consultarEvento(fixture.evento.id(), anonimo).id())
+        assertThat(eventoController.consultarEvento(fixture.evento.id(), anonimo).getBody().id())
                 .isEqualTo(fixture.evento.id());
     }
 

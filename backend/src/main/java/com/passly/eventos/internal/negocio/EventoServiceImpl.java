@@ -201,10 +201,27 @@ class EventoServiceImpl implements EventoService {
         }
     }
 
+    /*
+     * Implementado aca y no como default de la interfaz: un metodo default no pasa por el proxy
+     * de @Transactional y la edicion correria sin transaccion (LazyInitializationException).
+     */
     @Override
     public EventoDTO editarEvento(Long idEvento, EditarEventoRequest solicitud, Long idUsuarioActuante) {
+        return editarEvento(idEvento, solicitud, idUsuarioActuante, null);
+    }
+
+    @Override
+    public EventoDTO editarEvento(Long idEvento, EditarEventoRequest solicitud, Long idUsuarioActuante,
+                                  List<String> revisionesAceptadas) {
         Evento evento = buscarEvento(idEvento);
         exigirGestionSobre(evento, idUsuarioActuante);
+        // PAS-52: despues de la autorizacion, para no confirmarle la revision a quien no gestiona.
+        if (revisionesAceptadas != null) {
+            String actual = EventoMapper.revision(evento);
+            if (!revisionesAceptadas.contains(actual)) {
+                throw new com.passly.eventos.PrecondicionFallidaException(idEvento, actual);
+            }
+        }
 
         evento.editarDatos(solicitud.nombre(), solicitud.descripcion(), solicitud.fechaHora(), solicitud.lugar());
         return conOrganizador(evento);
@@ -329,6 +346,9 @@ class EventoServiceImpl implements EventoService {
 
     /** Resuelve el organizador de un solo evento: una consulta. */
     private EventoDTO conOrganizador(Evento evento) {
+        // PAS-52: el flush aplica el UPDATE y sube el @Version antes de mapear; si no, la
+        // revision (ETag) de la respuesta seria la de antes del cambio y el proximo If-Match daria 412.
+        eventoRepository.flush();
         ProductoraDTO productora = productoraService.consultarProductora(evento.getProductoraId());
         return mapper.aDTO(evento, new OrganizadorDeEventoDTO(
                 productora.id(), productora.nombreComercial()));

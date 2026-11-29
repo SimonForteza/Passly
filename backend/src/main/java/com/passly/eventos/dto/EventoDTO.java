@@ -31,6 +31,12 @@ public record EventoDTO(
          * la fecha de la ultima subida: al cambiarla cambia la URL y el navegador no muestra la
          * version vieja que tenia en cache.
          */
-        String portadaUrl
+        String portadaUrl,
+        /**
+         * Revision de esta representacion (PAS-52). Es el valor del {@code ETag} de
+         * {@code GET /api/eventos/{id}} y lo que se manda en {@code If-Match} al editar: si alguien
+         * cambio el evento o sus tipos de entrada en el medio, la edicion da 412.
+         */
+        String revision
 ) {
 }

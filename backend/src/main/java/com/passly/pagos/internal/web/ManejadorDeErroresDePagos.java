@@ -16,8 +16,12 @@ import java.util.Map;
 /**
  * Mapea las excepciones de dominio de Pagos a respuestas HTTP usando {@link ProblemDetail} (RFC
  * 9457), mismo criterio que {@code eventos.internal.web.ManejadorDeErrores}.
+ *
+ * <p><b>Acotado a los controllers de {@code pagos} (PAS-52).</b> Ventas tambien maneja
+ * {@link PasarelaDePagoNoDisponibleException}, con el fallback para el comprador. Con dos advices
+ * globales para la misma excepcion, cual gana depende del orden de registro de los beans.
  */
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = "com.passly.pagos")
 class ManejadorDeErroresDePagos {
 
     /**
