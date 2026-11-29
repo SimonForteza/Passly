@@ -240,10 +240,24 @@ class AltasInvitadosIntegrationTest {
             .with(request -> { request.setRemoteAddr(ipPrueba); return request; }).contentType(APPLICATION_JSON)
             .content(json.writeValueAsString(Map.of("orden",orden,"email",email)))).andExpect(status().isAccepted());
         assertThat(jdbc.queryForObject("select count(*) from notificaciones.correo where destinatario=?",Integer.class,email)).isEqualTo(4);
+        // Con datos que no coinciden la respuesta es la misma, para no revelar ordenes ajenas.
+        mvc.perform(post("/api/ventas/invitados/recuperacion")
+            .with(request -> { request.setRemoteAddr(ipPrueba); return request; }).contentType(APPLICATION_JSON)
+            .content(json.writeValueAsString(Map.of("orden",orden,"email","otro-"+email)))).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("select count(*) from notificaciones.correo where destinatario=?",Integer.class,"otro-"+email)).isZero();
         mvc.perform(get("/api/ventas/invitados/orden").header("X-Orden-Token",anterior)).andExpect(status().isNotFound());
         String texto=jdbc.queryForObject("select cuerpo from notificaciones.correo where destinatario=? order by id desc limit 1",String.class,email);
         String nuevo=texto.substring(texto.indexOf('#')+1,texto.indexOf(". El enlace"));
         mvc.perform(get("/api/ventas/invitados/orden").header("X-Orden-Token",nuevo)).andExpect(status().isOk());
+    }
+    @Test void enlaceVencidoOAdulteradoDa404() throws Exception {
+        var sesion=new MockHttpSession(); agregar(sesion,tipo(BigDecimal.ONE,2));
+        var compra=json.readTree(cuerpo(comprar(sesion,UUID.randomUUID().toString(),UUID.randomUUID()+"@test.com")));
+        long orden=compra.at("/detalle/orden/id").asLong(); String token=compra.get("token").asText();
+        mvc.perform(get("/api/ventas/invitados/orden").header("X-Orden-Token",token+"x")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/ventas/invitados/orden").header("X-Orden-Token",token)).andExpect(status().isOk());
+        jdbc.update("update ventas.orden set acceso_vence_en=current_timestamp-interval '1 day' where id=?",orden);
+        mvc.perform(get("/api/ventas/invitados/orden").header("X-Orden-Token",token)).andExpect(status().isNotFound());
     }
     @Test void transferenciaExigeSesionYConservaSeleccion() throws Exception {
         var sesion=new MockHttpSession(); agregar(sesion,tipo(BigDecimal.TEN,3)); var comprador=cuenta(Rol.COMPRADOR);
