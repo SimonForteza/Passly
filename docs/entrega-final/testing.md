@@ -9,7 +9,6 @@ ejecución, defectos, seguridad, IA y lecciones aprendidas.
 
 > **Partes pendientes**, marcadas con 🟡 en el texto:
 > - Partes 2 y 3: trazabilidad y casos (issue [17/22]).
-> - Parte 6: informe de seguridad (issue [14/22]).
 > - Parte 7: declaración de uso de IA (issue [20/22]).
 > - Parte 4: resultados de k6 y captura del Quality Gate.
 >
@@ -53,7 +52,7 @@ la puerta. Además, que las reglas que no se pueden romper se cumplen:
 | **Gateway de IA** | Prompt, rate limit, timeouts, logs sin contenido | `node --test` | CI, job `ia-gateway` |
 | **E2E** | Recorridos completos en la web y la app móvil: compra, QR, validación | Manual con guion (`docs/entrega-2/guion-demo.md`) y colecciones `.http` | Local (`docker compose up`) y entorno desplegado |
 | **No funcional: rendimiento** | p95 < 500 ms en cartelera y compra | k6 🟡 | Entorno desplegado |
-| **No funcional: seguridad** | Secretos, dependencias vulnerables, análisis estático | gitleaks, Trivy, SonarCloud | CI y SonarCloud |
+| **No funcional: seguridad** | Secretos, dependencias e imágenes vulnerables, análisis estático y dinámico, OWASP API Top 10 | gitleaks, Trivy, `npm audit`, SonarCloud, OWASP ZAP, `PruebasDeSeguridadTest` | CI, SonarCloud y `infra/zap/escanear.sh` (ver parte 6) |
 
 ### 1.4 Entornos y datos de prueba
 
@@ -218,14 +217,93 @@ DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
 
 ---
 
-## 6. Informe de seguridad 🟡
+## 6. Informe de seguridad
 
-> **A completar en el issue [14/22].** Incluir:
-> - **SAST:** SonarCloud, issues de seguridad y hotspots revisados.
-> - **SCA:** Trivy, 0 CVE altas o críticas en el jar, `frontend` y `app-validador`.
-> - **Secretos:** gitleaks sobre todo el historial (0 hallazgos; 4 falsos positivos justificados en `.gitleaksignore`).
-> - **OWASP API Top 10:** BOLA/IDOR (404 en órdenes y borradores ajenos), BFLA (`@PreAuthorize`), autenticación rota (casos JWT), consumo de recursos (413 de la portada, 429 del asistente).
-> - **Pruebas manuales:** las que quedan, con su resultado (`docs/http/07-seguridad.http`).
+Corte: 29/11/2026, rama `develop` + PAS-61. Detalle de cada control y guion en vivo:
+`docs/seguridad-eje-d.md` y `docs/http/17-seguridad-eje-d.http`. Un **CUMPLE** sin evidencia
+cuenta como NO VERIFICABLE, así que cada fila apunta a un test, un reporte o un comando.
+
+### 6.1 Matriz de criterios SEC
+
+| Id | Criterio | Resultado | Evidencia |
+|---|---|---|---|
+| SEC-01 | **BOLA / IDOR:** un recurso ajeno da 403 o 404, nunca el dato (órdenes, tickets, usuarios, productoras, eventos, invitaciones, accesos, pagos) | ✅ CUMPLE | `PruebasDeSeguridadTest`: `unCompradorNoVeLaOrdenNiLosTicketsNiElHistorialDeOtro`, `unUsuarioNoLeeElPerfilDeOtro`, `unaProductoraNoVeNiTocaLoDeOtra`, `unCompradorNoCobraNiRevierteElPagoDeOtro`. Se corrigieron 2 casos (ver 6.5) |
+| SEC-02 | **BFLA:** un comprador no llega a operaciones de organizador ni de admin | ✅ CUMPLE | `PruebasDeSeguridadTest.unCompradorNoLlegaAOperacionesDeOrganizadorNiDeAdmin` (9 operaciones → 403), `AutorizacionPorRolTest` |
+| SEC-03 | **JWT:** se rechazan el payload modificado, otra firma, `alg: none`, el vencido, otro emisor y una cuenta inexistente | ✅ CUMPLE | `AutenticacionJwtTest` (6 casos), `docs/http/07-seguridad.http` |
+| SEC-04 | **Mass assignment:** `rol`, `estado`, `precio`, `id` o `passwordHash` de más se ignoran o dan 400; nunca se persisten | ✅ CUMPLE | `PruebasDeSeguridadTest`: `elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos`, `crearUnEventoIgnoraElEstadoElIdYElCupoVendido`, `editarUnEventoNoCambiaSuEstadoNiSuProductora`, `elCarritoIgnoraElPrecioQueMandaElCliente` |
+| SEC-05 | **Inyección SQL** | ✅ CUMPLE | Solo JPA y `JdbcTemplate` con parámetros. `sqlInjectionEnElLoginNoEntra`, `sqlInjectionEnParametrosYCamposSeTrataComoDato`. ZAP activo autenticado: 0 alertas de SQLi |
+| SEC-06 | **XSS** | ✅ CUMPLE | La API devuelve JSON con `nosniff` y CSP; React escapa al pintar; no hay `dangerouslySetInnerHTML`. `xssSeGuardaComoTextoYSaleComoJsonSinInterpretar`. ZAP: 0 XSS reflejado ni persistente ejecutable (ver 6.2, alerta 40014) |
+| SEC-07 | **XXE** en la integración SOAP con AFIP | ✅ CUMPLE | `ClienteAfipSoap`: `setSupportDtd(false)` y SAAJ rechaza el DTD. `MensajeriaIntegrationTest.respuestaConDtdSeRechazaAntesDeAutorizar` |
+| SEC-08 | **Rate limiting:** muchos logins fallidos → 429 con `Retry-After` | ✅ CUMPLE | `PruebasDeSeguridadTest`: `cincoIntentosFallidosDan429ConRetryAfterYNiLaClaveCorrectaPasa`, `elBloqueoEsDeEsaCuentaYUnLoginCorrectoReiniciaElContador`, `unaIpQuePruebaMuchasCuentasTambienSeFrena`; `LimitadorDeLoginTest`. El asistente de IA tiene su propio 429 (gateway) |
+| SEC-09 | **Headers de seguridad** (CSP, HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`) en la API y en la web | ✅ CUMPLE | `PruebasDeSeguridadTest.laApiRespondeConLosHeadersDeSeguridad`. Web: `frontend/security-headers.conf`, verificado con curl y por ZAP (ver 6.2) |
+| SEC-10 | **CORS** sin comodín con credenciales | ✅ CUMPLE | Un solo origen; con `*` el backend no arranca. `PruebasDeSeguridadTest.corsNoAceptaOtrosOrigenes` (origen ajeno → 403, sin `Access-Control-Allow-Origin`) |
+| SEC-11 | **Cookie** `JSESSIONID` con `HttpOnly`, `Secure` y `SameSite` | ✅ CUMPLE | `PruebasDeSeguridadTest.laCookieDeSesionEsHttpOnlySecureYSameSite` (servidor real) |
+| SEC-12 | **Logs** sin contraseñas, tokens ni datos de tarjeta | ✅ CUMPLE | `PruebasDeSeguridadTest.losLogsNoTienenContraseniasTokensNiTarjetas` (captura la salida). Los tokens de invitación y de orden invitada viajan en el fragmento `#` de la URL: no llegan al servidor ni al access log |
+| SEC-13 | **TLS** en el entorno desplegado | ✅ CUMPLE | `curl -v https://web-production-1548baed.up.railway.app/`: **TLS 1.3** (`TLS_AES_256_GCM_SHA384`), certificado de Let's Encrypt válido hasta el 24/02/2027, HTTP → HTTPS con **301** y `Strict-Transport-Security: max-age=31536000` |
+| SEC-14 | **Contraseñas con bcrypt** | ✅ CUMPLE | `ConfiguracionDeCredenciales` (`BCryptPasswordEncoder`); solo se guarda el hash. El login compara contra un hash de relleno si la cuenta no existe, así que el tiempo de respuesta no revela qué emails están registrados |
+| SEC-15 | **ZAP:** 0 alertas High; cada Medium justificada | ✅ CUMPLE | `infra/zap/reportes/` (baseline y activo autenticado) y 6.2 |
+| SEC-16 | **SCA:** 0 CVE críticas o altas sin mitigación | ✅ CUMPLE | 6.3. Trivy y `npm audit` en CI |
+| SEC-17 | **Secretos:** ninguno en ningún commit | ✅ CUMPLE | gitleaks sobre los **149 commits** del historial: 0 hallazgos. 4 falsos positivos justificados en `.gitleaksignore`: 2 JWT inválidos a propósito de `07-seguridad.http` y 2 textos de relleno de versiones viejas de `.env.example`. Corre en cada push (job `seguridad`) |
+| SEC-18 | **Errores** sin traza ni detalles internos | ✅ CUMPLE | Problem Details en toda la API (PAS-52): `ProblemDetailsTest`, `ErroresNoManejadosTest`. ZAP 10023 y 90022: PASS |
+
+### 6.2 OWASP ZAP
+
+Cómo se corre: `infra/zap/escanear.sh` contra el sistema levantado como en el Compose (la web
+en el puerto 3000, con `/api` por el mismo nginx). Hace dos escaneos:
+
+- **Baseline** (pasivo, sin credenciales). También corre en el CI, en el job `e2e`.
+- **Activo autenticado** con el JWT de `organizador@passly.test` (`infra/zap/plan-autenticado.yaml`).
+  Como la SPA arma las URLs en JavaScript, el plan siembra los 20 endpoints principales, con sus
+  cuerpos, para que el escaneo activo los ataque.
+
+Reportes: `infra/zap/reportes/zap-baseline.html` y `zap-activo-autenticado.html`.
+
+**Resultado: 0 High.**
+
+| Riesgo | Alerta | Dónde | Decisión y justificación |
+|---|---|---|---|
+| **High** | — | — | **Ninguna** en los dos escaneos |
+| Medium | 10055 CSP: Wildcard Directive | la SPA | **Aceptada.** El único comodín es `img-src https:`: el logo de cada productora es una URL externa que carga el organizador. Una imagen no ejecuta código, y `script-src`, `connect-src`, `object-src` y `frame-ancestors` siguen cerrados. Alternativa futura: guardar el logo en Passly, como la portada |
+| Medium | 90003 Sub Resource Integrity Attribute Missing | la SPA | **Aceptada.** Es la hoja de Google Fonts: Google arma un CSS distinto según el navegador, así que un hash fijo la rompería. Solo es CSS (`script-src 'self'`) y su origen está fijado en la CSP. Alternativa futura: servir las fuentes desde Passly |
+| Medium | 10106 HTTP Only Site | solo el activo, en local | **No aplica en producción.** El escaneo corre contra el Compose local por HTTP. El entorno desplegado sirve solo HTTPS, redirige HTTP con 301 y manda HSTS (SEC-13) |
+| Low | 40014 Cross Site Scripting Weakness (Persistent in JSON Response) | `/api/productoras/1/eventos` | **Falso positivo.** ZAP guardó `<script>` en un nombre de evento y lo encontró en el JSON. Es el comportamiento esperado: la respuesta es `application/json` con `nosniff` y CSP `default-src 'none'`, y React lo pinta escapado (SEC-06) |
+| Info | 10027, 10049, 10104, 10109, 10111, 10112 | varias | Informativas: comentarios del bundle minificado, caché de la portada y los assets con hash, detección de login y de cookie de sesión. Ninguna requiere acción |
+
+Respecto de la primera corrida se corrigió **90004 Cross-Origin-Resource-Policy Header Missing**
+(Low): el nginx manda `same-origin` y la API también, salvo la portada (`cross-origin`, porque
+el front puede estar en otro origen).
+
+### 6.3 SCA (dependencias e imágenes)
+
+| Qué | Herramienta | Resultado | Mitigación |
+|---|---|---|---|
+| Jar del backend (171 dependencias) | Trivy, todas las severidades | **0 CVE** | — |
+| `frontend` | `npm audit` + Trivy | Había **1 alta**: `vite` 8.3.0 (6 advisories del servidor de desarrollo) | **Corregida:** `vite` 8.3.8. Ahora 0 |
+| `app-validador` | `npm audit` + Trivy | 3 moderadas (`expo`, `@expo/fingerprint`, `minimatch`) | **Aceptadas:** son herramientas de build de Expo, no van en el APK, y el único fix que ofrece npm es bajar a Expo 52 (versión mayor). Se revisa al actualizar Expo |
+| `ia-gateway` | — | No tiene dependencias | — |
+| Imagen base del backend (`eclipse-temurin:21-jre`) | Trivy | 0 altas o críticas | — |
+| Imagen base de la web (`nginx-unprivileged:1.29-alpine`) | Trivy | **1 crítica y 63 altas** en paquetes de Alpine (curl, openssl, libxml2, musl, zlib…), todas con versión corregida | **Corregidas:** el Dockerfile hace `apk upgrade` al construir. La imagen `passly-web` queda en **0** |
+| Imagen base del gateway (`node:22.21-alpine`) | Trivy | **5 críticas y 60 altas**, casi todas en el `npm` que trae la imagen (tar, glob, minimatch, pacote, sigstore) y el resto en Alpine | **Corregidas:** `node:22.23-alpine`, `apk upgrade` y se borran `npm`, `corepack` y `yarn`, que el gateway no usa. La imagen `passly-ia-gateway` queda en **0** |
+
+Desde PAS-61 el CI escanea también las **imágenes** que se construyen (job `e2e`), no solo los
+lockfiles y el jar. Falla con cualquier CVE alta o crítica que tenga fix.
+
+### 6.4 SAST
+
+SonarCloud analiza cada push y PR, y su Quality Gate es un check del PR. Las 2 vulnerabilidades
+`S5332` (URL `http://` de la red local en la app móvil) se revisaron y quedaron **Accepted** con
+justificación. Ver 4.5 para la captura del Quality Gate.
+
+### 6.5 Hallazgos corregidos
+
+| Hallazgo | Cómo se encontró | Corrección |
+|---|---|---|
+| `GET /api/usuarios/{id}` devolvía el email, el nombre y el rol de cualquier cuenta a cualquier usuario autenticado (BOLA) | Revisión de endpoints (PAS-53) | Solo el propio usuario o un ADMIN |
+| `POST /api/pagos/{id}/reversion` dejaba revertir el pago de otro, y `POST /api/pagos` cobrar sin comprar (BOLA + BFLA) | Revisión de endpoints (PAS-53) | Solo ADMIN |
+| `logoUrl` aceptaba `javascript:` | Revisión de campos de texto (PAS-53) | Solo `http(s)://` |
+| Sin rate limiting en el login | Requisito del eje D | 429 por IP + email y por IP (PAS-53) |
+| CVE altas y críticas en las imágenes base de la web y del gateway | Trivy sobre las imágenes (PAS-61) | `apk upgrade` y gateway sin `npm` |
+| `vite` 8.3.0 con una CVE alta | `npm audit` (PAS-61) | `vite` 8.3.8 |
 
 ---
 
