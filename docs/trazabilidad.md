@@ -17,7 +17,7 @@ Corte del 14/11/2026 sobre `main` (`e95a4ac`). La [Obligatoria 1](entrega-o1/inf
 | HU-11 · Validar el QR con uso único | [PAS-20](https://linear.app/passly/issue/PAS-20), [PAS-31](https://linear.app/passly/issue/PAS-31) | Implementada en la web. La app móvil nativa sigue planificada. | `docs/http/09-accesos.http` y `/validar` |
 | HU-12 · Dar de alta usuarios con roles especiales | [PAS-5](https://linear.app/passly/issue/PAS-5), [PAS-6](https://linear.app/passly/issue/PAS-6), [PAS-15](https://linear.app/passly/issue/PAS-15), [PAS-33](https://linear.app/passly/issue/PAS-33) | Implementada | `docs/http/07-seguridad.http` |
 | HU-13 · Recibir entradas por correo con cuenta | [PAS-41](https://linear.app/passly/issue/PAS-41) | Planificada. PAS-41 retoma la parte de PAS-22 que corresponde a esta historia. | `docs/integraciones.md` y aceptación de PAS-41 |
-| HU-14 · Cancelar un evento y avisar a los compradores | [PAS-35](https://linear.app/passly/issue/PAS-35), [PAS-37](https://linear.app/passly/issue/PAS-37) | Planificada al corte. PAS-35 cubre cancelación y PAS-37 protege la venta. Avisos y reintegros figuran como pendientes del plan. | Aceptación de PAS-35 y PAS-37 |
+| HU-14 · Cancelar un evento y avisar a los compradores | [PAS-35](https://linear.app/passly/issue/PAS-35), [PAS-37](https://linear.app/passly/issue/PAS-37), [PAS-54](https://linear.app/passly/issue/PAS-54) | Implementada. PAS-35 cubre la cancelación, PAS-37 protege la venta y PAS-54 encola el aviso por mail a cada comprador. Los reintegros quedan fuera de alcance. | `CancelacionDeEventoTest`, `AvisoDeCancelacionIntegrationTest`, `EventoServiceImplTest` |
 
 ## Tablero del 16/11
 

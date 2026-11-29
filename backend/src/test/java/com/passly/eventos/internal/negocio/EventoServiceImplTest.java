@@ -25,6 +25,8 @@ import com.passly.productoras.ProductoraService;
 import com.passly.productoras.dto.ProductoraDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
+import com.passly.eventos.EventoCancelado;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -68,8 +70,9 @@ class EventoServiceImplTest {
     private final TipoEntradaRepository tipos = mock(TipoEntradaRepository.class);
     private final PortadaRepository portadas = mock(PortadaRepository.class);
     private final ProductoraService productoras = mock(ProductoraService.class);
+    private final ApplicationEventPublisher publicador = mock(ApplicationEventPublisher.class);
     private final EventoServiceImpl servicio =
-            new EventoServiceImpl(eventos, tipos, portadas, productoras, new EventoMapper());
+            new EventoServiceImpl(eventos, tipos, portadas, productoras, new EventoMapper(), publicador);
 
     @BeforeEach
     void productorasConocidas() {
@@ -155,6 +158,31 @@ class EventoServiceImplTest {
 
         assertThat(servicio.publicarEvento(ID_EVENTO, DUENIO).estado()).isEqualTo(EstadoEvento.PUBLICADO);
         assertThat(servicio.cancelarEvento(ID_EVENTO, DUENIO).estado()).isEqualTo(EstadoEvento.CANCELADO);
+    }
+
+    @Test
+    void cancelarPublicaEventoCanceladoParaQueVentasAviseALosCompradores() {
+        Evento evento = evento();
+        evento.publicar();
+        when(eventos.findById(ID_EVENTO)).thenReturn(Optional.of(evento));
+
+        servicio.cancelarEvento(ID_EVENTO, DUENIO);
+
+        ArgumentCaptor<EventoCancelado> publicado = ArgumentCaptor.forClass(EventoCancelado.class);
+        verify(publicador).publishEvent(publicado.capture());
+        assertThat(publicado.getValue().nombre()).isEqualTo(evento.getNombre());
+        assertThat(publicado.getValue().fechaHora()).isEqualTo(evento.getFechaHora());
+        assertThat(publicado.getValue().lugar()).isEqualTo(evento.getLugar());
+    }
+
+    @Test
+    void unaCancelacionRechazadaNoAvisaANadie() {
+        Evento evento = evento();
+        when(eventos.findById(ID_EVENTO)).thenReturn(Optional.of(evento));
+
+        assertThatThrownBy(() -> servicio.cancelarEvento(ID_EVENTO, AJENO))
+                .isInstanceOf(ProductoraNoGestionableException.class);
+        verify(publicador, never()).publishEvent(any(Object.class));
     }
 
     @Test

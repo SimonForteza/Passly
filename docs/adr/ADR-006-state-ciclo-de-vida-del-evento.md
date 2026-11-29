@@ -70,7 +70,7 @@ En `eventos.internal.datos`:
 
 - Hay mas archivos para tres estados. Con tan pocos estados, un `switch` tambien se entenderia. El patron se justifica por la cantidad de operaciones (siete) y por el requisito de la consigna.
 - Los mutadores package-private de `Evento` no validan el estado. Cualquier clase de `internal.datos` podria llamarlos salteando las reglas. Lo mitiga que el paquete es chico y solo tiene entidades, repositorios y estados.
-- Reintegros y aviso a los compradores al cancelar quedan fuera de alcance (HU-14).
+- Los reintegros al cancelar quedan fuera de alcance (HU-14). El aviso a los compradores se agregó en PAS-54: `cancelarEvento` publica `EventoCancelado` y Ventas encola los correos, sin que Eventos dependa de Ventas.
 
 ## Evidencia en el repositorio
 

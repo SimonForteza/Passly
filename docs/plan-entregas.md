@@ -122,7 +122,7 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 ### Otros pendientes del producto (si están entre las historias comprometidas)
 
 - App móvil del validador (React Native). Hoy es la pantalla web `/validar`.
-- Reintegros y aviso a compradores al cancelar un evento (HU-14, después de PAS-35).
+- Reintegros al cancelar un evento (HU-14). El aviso a los compradores ya está (PAS-54).
 - Mail con entradas para compradores con cuenta (HU-13, llega con el tópico).
 
 ### Deuda técnica que conviene cerrar antes del 07/12
