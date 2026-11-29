@@ -320,4 +320,9 @@ En bases existentes crear `accesos` y `facturacion` antes de arrancar; no borrar
 
 ## Despliegue
 
+- [Web de demostración en Railway](https://web-production-1548baed.up.railway.app)
+- [API de demostración · cartelera](https://web-production-1548baed.up.railway.app/api/eventos)
+
+En el campo **Servidor** de la app validadora, usar el origen HTTPS de la web, sin agregar `/api`.
+
 Ver la [guía de despliegue](docs/despliegue.md) para Railway, Supabase, Vercel y el validador móvil.

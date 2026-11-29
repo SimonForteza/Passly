@@ -13,11 +13,11 @@ WORKDIR /app
 
 # Primero solo el pom: si no cambio, Docker reutiliza la capa con las dependencias bajadas.
 COPY pom.xml .
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
+RUN mvn -B -q dependency:go-offline
 
 COPY src ./src
 # Los tests corren en CI contra Postgres real; aca solo se empaqueta.
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q -DskipTests package \
+RUN mvn -B -q -DskipTests package \
     && cp target/backend-*.jar /app/passly.jar
 
 # ---- Etapa 2: ejecucion ----
