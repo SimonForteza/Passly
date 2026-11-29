@@ -83,6 +83,12 @@ class ProblemDetailsTest {
         esProblema(enviar("GET", "/api/ventas/carrito", null, null), 401);
     }
 
+    /** DEF-010: la regla publica de /api/productoras/{id} no puede abrir tambien /mias. */
+    @Test
+    void misProductorasSinTokenDa401() throws Exception {
+        esProblema(enviar("GET", "/api/productoras/mias", null, null), 401);
+    }
+
     private HttpResponse<String> enviar(String metodo, String ruta, String cuerpo, String bearer) throws Exception {
         var pedido = HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
                 .header("Accept", "application/json")

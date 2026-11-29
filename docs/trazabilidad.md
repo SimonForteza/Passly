@@ -1,6 +1,6 @@
 # Trazabilidad de historias de usuario
 
-Corte del 29/11/2026 sobre `develop`. **Esta tabla vincula cada historia con sus issues.** La matriz criterio → caso → test → resultado → evidencia → defecto está en [entrega-final/testing.md](entrega-final/testing.md), parte 2. La [Obligatoria 1](entrega-o1/informe-obligatoria-1.md) describe el recorrido de publicación, venta y validación. El [documento funcional](funcional.md) define las historias HU-01 a HU-16 y sus criterios. La matriz toma esos identificadores como referencia y HU-15 y HU-16 se agregaron después de ese inventario. Queda pendiente cotejar el alcance con el material de diseño remitido a la cátedra si existe una versión distinta.
+Corte del 29/11/2026 sobre `develop`. **Esta tabla vincula cada historia con sus issues.** Los casos por endpoint de la colección de API (PAS-63) están en [pruebas-de-api.md](pruebas-de-api.md). La matriz criterio → caso → test → resultado → evidencia → defecto está en [entrega-final/testing.md](entrega-final/testing.md), parte 2. La [Obligatoria 1](entrega-o1/informe-obligatoria-1.md) describe el recorrido de publicación, venta y validación. El [documento funcional](funcional.md) define las historias HU-01 a HU-16 y sus criterios. La matriz toma esos identificadores como referencia y HU-15 y HU-16 se agregaron después de ese inventario. Queda pendiente cotejar el alcance con el material de diseño remitido a la cátedra si existe una versión distinta.
 
 | Historia | Issues de alcance o implementación | Estado al corte | Evidencia para pruebas |
 |---|---|---|---|
