@@ -259,8 +259,10 @@ jobs:
       # el job falla si aparece un FAIL.
       - name: OWASP ZAP baseline
         run: |
-          mkdir -p zap && chmod 777 zap
-          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+          # Como root dentro del contenedor (efimero, solo en CI) para escribir el reporte en el
+          # workspace sin abrirle permisos de escritura a todos (Sonar githubactions:S2612).
+          mkdir -p zap
+          docker run --rm --user root --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t http://localhost:3000 -j -I -r zap-baseline.html -J zap-baseline.json
 
       - name: Publicar reporte de ZAP
