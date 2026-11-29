@@ -141,6 +141,9 @@ class ConfiguracionDeSeguridad {
                         // Portada (PAS-47): la cartelera la pide con un <img>, que no manda token.
                         // El borrador igual da 404 al publico: lo decide el servicio.
                         .requestMatchers(HttpMethod.GET, "/api/eventos/*/portada").permitAll()
+                        // DEF-010: "mis productoras" va antes, porque el comodin de abajo tambien la
+                        // captura y un anonimo llegaba al controller sin identidad (500).
+                        .requestMatchers(HttpMethod.GET, "/api/productoras/mias").authenticated()
                         // Cartelera de productoras: publico, es lo que elige el comprador.
                         .requestMatchers(HttpMethod.GET, "/api/productoras", "/api/productoras/*").permitAll()
                         // Alta publica: el POST es anonimo; que solo pueda crear COMPRADOR lo impone
