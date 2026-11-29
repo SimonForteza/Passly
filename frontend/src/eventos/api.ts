@@ -39,8 +39,18 @@ export function consultarDisponibilidad(idTipoEntrada: number): Promise<Disponib
   return httpClient.get<DisponibilidadDTO>(`/api/tipos-entrada/${idTipoEntrada}/disponibilidad`);
 }
 
-export function editarEvento(id: number, request: EditarEventoRequest): Promise<EventoDTO> {
-  return httpClient.put<EventoDTO>(`/api/eventos/${id}`, request);
+/**
+ * Con la revisión que se leyó (PAS-52): si otra persona cambió el evento en el medio, el backend
+ * responde 412 en vez de pisar su cambio.
+ */
+export function editarEvento(
+  id: number,
+  request: EditarEventoRequest,
+  revision?: string,
+): Promise<EventoDTO> {
+  return httpClient.put<EventoDTO>(`/api/eventos/${id}`, request, {
+    headers: revision ? { 'If-Match': `"${revision}"` } : undefined,
+  });
 }
 
 export function agregarTipoEntrada(

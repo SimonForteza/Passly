@@ -206,7 +206,8 @@ class EventoServiceImplTest {
         assertThat(dto.tiposEntrada()).extracting("nombre").containsExactly("Campo", "VIP");
         assertThat(dto.tiposEntrada()).extracting("cupoTotal").containsExactly(10, 3);
         // El flush hace que el tipo de entrada nuevo tenga id en la misma respuesta (bug de PAS-19).
-        verify(eventos).flush();
+        // Desde PAS-52 tambien hay uno antes de cada respuesta, para que el ETag salga actualizado.
+        verify(eventos, org.mockito.Mockito.atLeastOnce()).flush();
     }
 
     // --- Listados ------------------------------------------------------------------------------

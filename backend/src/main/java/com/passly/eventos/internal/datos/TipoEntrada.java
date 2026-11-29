@@ -141,6 +141,10 @@ public class TipoEntrada {
         this.cupoDisponible += cantidad;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
     public Long getId() {
         return id;
     }

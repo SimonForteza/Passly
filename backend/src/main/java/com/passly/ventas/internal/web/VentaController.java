@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -71,12 +72,19 @@ class VentaController {
         return carrito;
     }
 
+    /**
+     * Confirmar la compra. El header {@code Idempotency-Key} es obligatorio (PAS-52): si la red
+     * corta la respuesta y el navegador reintenta con la misma clave, se devuelve la misma orden
+     * con el mismo 201 en vez de cobrar dos veces.
+     */
     @PostMapping("/api/ventas/ordenes")
     ResponseEntity<OrdenDTO> confirmarCompra(
+            @RequestHeader("Idempotency-Key") String claveIdempotencia,
             @Valid @RequestBody ConfirmarCompraRequest solicitud,
             Authentication authentication
     ) {
-        OrdenDTO orden = ventaService.confirmarCompra(idDelActuante(authentication), solicitud.tarjeta());
+        OrdenDTO orden = ventaService.confirmarCompra(
+                idDelActuante(authentication), solicitud.tarjeta(), claveIdempotencia);
         return ResponseEntity.created(URI.create("/api/ventas/ordenes/" + orden.id())).body(orden);
     }
 

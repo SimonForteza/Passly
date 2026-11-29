@@ -45,6 +45,7 @@ Content-Type: application/json
 ### Comprar de verdad: crea orden y tickets
 # @name compra
 POST {{base}}/api/ventas/ordenes
+Idempotency-Key: {{$guid}}
 Authorization: Bearer {{loginComprador.response.body.$.token}}
 Content-Type: application/json
 

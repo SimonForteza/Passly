@@ -24,6 +24,8 @@ export interface EventoDTO {
   tiposEntrada: TipoEntradaDTO[];
   /** Ruta versionada de la portada (PAS-47), o null si el evento no tiene. */
   portadaUrl: string | null;
+  /** Revisión del evento (PAS-52): el ETag. Se manda en If-Match al editar; si quedó vieja, 412. */
+  revision: string;
 }
 
 export interface CrearTipoEntradaRequest {

@@ -93,6 +93,7 @@ Authorization: Bearer {{loginOmar.response.body.$.token}}
 
 ### 7. La compradora confirma -> 409, y la tarjeta NO se cobra (ver el log: no hay "cobro")
 POST {{baseUrl}}/api/ventas/ordenes
+Idempotency-Key: {{$guid}}
 Content-Type: application/json
 Authorization: Bearer {{loginComprador.response.body.$.token}}
 

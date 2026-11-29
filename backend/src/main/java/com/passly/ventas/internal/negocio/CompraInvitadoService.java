@@ -76,6 +76,11 @@ public class CompraInvitadoService {
             ComprobanteDeCobroDTO cobro;
             try { cobro=pasarela.cobrar(total,clave,tarjeta); }
             catch (com.passly.ventas.PagoRechazadoException e) { intentos.fallar(clave); throw e; }
+            catch (com.passly.pagos.PasarelaDePagoNoDisponibleException e) {
+                // PAS-52: para invitados el intento queda PROCESANDO, asi que no se ofrece reintentar.
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "No pudimos confirmar el resultado del pago. No vuelvas a intentarlo hasta que verifiquemos qué pasó.",e);
+            }
             // Otros errores del proveedor son ambiguos: el intento queda PROCESANDO, sin recobro automático.
             try {
                 confirmacion.confirmarInvitado(nombre.trim(),normal,token,clave,ultimo.plusDays(30),items,total,cobro.id(),cobro.autorizadoEn());

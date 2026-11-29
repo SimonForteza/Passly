@@ -7,8 +7,10 @@ import com.passly.ventas.CarritoVencidoException;
 import com.passly.ventas.EntradaNoDisponibleException;
 import com.passly.ventas.OrdenNoEncontradaException;
 import com.passly.ventas.PagoRechazadoException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -86,12 +88,27 @@ class ManejadorDeErroresDeVentas {
     }
 
     /**
-     * 503, no un generico 500: la pasarela de pago (modulo {@code pagos}) no respondio. Ajena a
-     * este modulo, pero solo puede ocurrir durante el cobro de una compra -- mismo criterio que
-     * ya aplica a {@code CupoInsuficienteException}, de {@code eventos}.
+     * <b>Fallback de la pasarela (PAS-52).</b> 503, no un generico 500: la pasarela de pago
+     * (modulo {@code pagos}) no respondio en 5 s, esta caida o el circuit breaker esta abierto.
+     * El cobro va antes de tocar la base, asi que no hay orden y el carrito sigue intacto: el
+     * mensaje lo dice, y {@code carritoIntacto} le avisa a la app que puede ofrecer reintentar.
+     * {@code Retry-After} sugiere cuando.
      */
     @ExceptionHandler(com.passly.pagos.PasarelaDePagoNoDisponibleException.class)
-    ProblemDetail pasarelaNoDisponible(com.passly.pagos.PasarelaDePagoNoDisponibleException ex) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    ResponseEntity<ProblemDetail> pasarelaNoDisponible(com.passly.pagos.PasarelaDePagoNoDisponibleException ex) {
+        var motivo = ex.motivo();
+        String detalle = switch (motivo) {
+            case TIMEOUT -> "La pasarela de pago no respondió a tiempo.";
+            case CIRCUITO_ABIERTO -> "La pasarela de pago viene fallando y pausamos los cobros unos segundos.";
+            case CAIDA, SATURADA -> "La pasarela de pago no está disponible en este momento.";
+        };
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+                detalle + " No se registró ninguna compra y tu carrito sigue intacto. Probá de nuevo en unos minutos.");
+        problema.setTitle("Pago no disponible");
+        problema.setProperty("motivo", motivo.name());
+        problema.setProperty("carritoIntacto", true);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "30")
+                .body(problema);
     }
 }

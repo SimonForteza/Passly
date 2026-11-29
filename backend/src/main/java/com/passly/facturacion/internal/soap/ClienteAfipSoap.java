@@ -12,7 +12,14 @@ import org.springframework.ws.soap.SoapVersion;
 import org.springframework.ws.soap.client.SoapFaultClientException;
 import org.springframework.ws.soap.client.core.SoapActionCallback;
 import org.springframework.ws.soap.saaj.SaajSoapMessageFactory;
+import org.springframework.ws.transport.http.HttpUrlConnectionMessageSender;
 import org.springframework.ws.transport.http.HttpsUrlConnectionMessageSender;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.timelimiter.TimeLimiter;
+import io.github.resilience4j.timelimiter.TimeLimiterConfig;
+import org.springframework.beans.factory.DisposableBean;
 
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
@@ -22,23 +29,68 @@ import java.math.BigDecimal;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.security.cert.CertificateFactory;
+import java.time.Duration;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeoutException;
 
+/**
+ * Adapter SOAP hacia AFIP (PAS-50), con resiliencia (PAS-52):
+ * <ul>
+ *   <li><b>Timeout de 5 s</b> con un {@link TimeLimiter}, y ademas timeouts de conexion (2 s) y de
+ *       lectura (5 s) en el transporte HTTP. Antes no habia ninguno: un AFIP colgado dejaba el
+ *       hilo del listener JMS esperando para siempre.</li>
+ *   <li><b>Circuit breaker:</b> si AFIP viene fallando, los mensajes siguientes fallan en el acto
+ *       en vez de esperar 5 s cada uno. Un rechazo fiscal (CUIT invalido) no cuenta como falla.</li>
+ *   <li><b>Reintento acotado:</b> lo hace la cola, no este cliente. {@code orden.pagada} tiene 3
+ *       entregas con 5 s entre una y otra y despues va a la DLQ (infra/artemis/broker.xml). Un
+ *       reintento aca adentro multiplicaria los pedidos a AFIP sin ganar nada.</li>
+ *   <li><b>Fallback:</b> {@link ClienteAfip.NoDisponible}. La compra ya esta confirmada; la factura
+ *       se revierte y el mensaje vuelve a la cola.</li>
+ * </ul>
+ */
 @Component
-class ClienteAfipSoap implements ClienteAfip {
+class ClienteAfipSoap implements ClienteAfip, DisposableBean {
     private static final String NS = "urn:passly:afip:v1";
     private static final QName CUIT_INVALIDO = new QName(NS, "CuitInvalido");
     private final WebServiceTemplate soap;
     private final String cuit;
+    private final Duration timeout;
+    private final TimeLimiter limiteDeTiempo;
+    private final CircuitBreaker circuito;
+    private final ExecutorService hilos = Executors.newFixedThreadPool(4, tarea -> {
+        Thread hilo = new Thread(tarea, "afip");
+        hilo.setDaemon(true);
+        return hilo;
+    });
 
     ClienteAfipSoap(@Value("${passly.facturacion.afip-url}") String url,
                     @Value("${passly.facturacion.afip-cuit}") String cuit,
-                    @Value("${passly.facturacion.afip-certificado:}") Resource certificado)
+                    @Value("${passly.facturacion.afip-certificado:}") Resource certificado,
+                    @Value("${passly.facturacion.resiliencia.timeout:5s}") Duration timeout,
+                    @Value("${passly.facturacion.resiliencia.circuito.abierto-durante:30s}") Duration abiertoDurante)
             throws GeneralSecurityException, IOException {
         this.soap = plantillaSoap(url);
-        if (certificado != null) {
-            this.soap.setMessageSender(transporteTls(certificado));
-        }
+        HttpUrlConnectionMessageSender transporte = certificado != null
+                ? transporteTls(certificado)
+                : new HttpUrlConnectionMessageSender();
+        transporte.setConnectionTimeout(Duration.ofSeconds(2));
+        transporte.setReadTimeout(timeout);
+        this.soap.setMessageSender(transporte);
         this.cuit = cuit;
+        this.timeout = timeout;
+        this.limiteDeTiempo = TimeLimiter.of("afip", TimeLimiterConfig.custom()
+                .timeoutDuration(timeout)
+                .cancelRunningFuture(true)
+                .build());
+        this.circuito = CircuitBreaker.of("afip", CircuitBreakerConfig.custom()
+                .slidingWindowSize(20)
+                .minimumNumberOfCalls(10)
+                .failureRateThreshold(50)
+                .waitDurationInOpenState(abiertoDurante)
+                .ignoreExceptions(Rechazo.class)
+                .build());
     }
 
     private static HttpsUrlConnectionMessageSender transporteTls(Resource certificado)
@@ -78,6 +130,24 @@ class ClienteAfipSoap implements ClienteAfip {
 
     @Override
     public String solicitarFacturacion(Long idOrden, BigDecimal total) {
+        try {
+            return circuito.executeCallable(() -> limiteDeTiempo.executeFutureSupplier(
+                    () -> hilos.submit(() -> autorizar(idOrden, total))));
+        } catch (CallNotPermittedException abierto) {
+            throw new NoDisponible("AFIP viene fallando: circuito abierto", abierto);
+        } catch (TimeoutException lenta) {
+            throw new NoDisponible("AFIP no respondió en " + timeout.toSeconds() + " s", lenta);
+        } catch (RejectedExecutionException saturado) {
+            throw new NoDisponible("Demasiadas facturas esperando a AFIP", saturado);
+        } catch (RuntimeException falla) {
+            // Rechazo fiscal, SOAP Fault tecnico, respuesta con DTD, error de red: igual que antes.
+            throw falla;
+        } catch (Exception otra) {
+            throw new NoDisponible("AFIP no disponible", otra);
+        }
+    }
+
+    private String autorizar(Long idOrden, BigDecimal total) {
         var solicitud = new AutorizarRequest();
         solicitud.setOrdenId(idOrden);
         solicitud.setCuit(cuit);
@@ -99,5 +169,10 @@ class ClienteAfipSoap implements ClienteAfip {
             }
             throw error;
         }
+    }
+
+    @Override
+    public void destroy() {
+        hilos.shutdownNow();
     }
 }

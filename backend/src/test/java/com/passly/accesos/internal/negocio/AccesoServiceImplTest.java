@@ -104,7 +104,7 @@ class AccesoServiceImplTest {
     private void eventoEn(EstadoEvento estado) {
         when(eventos.consultarEventoPublico(EVENTO)).thenReturn(new EventoDTO(
                 EVENTO, new OrganizadorDeEventoDTO(PRODUCTORA, "Aurora"), "Fiesta", null,
-                OffsetDateTime.now().plusDays(1), "Club", estado, List.of(), null));
+                OffsetDateTime.now().plusDays(1), "Club", estado, List.of(), null, "0-000000000000"));
     }
 
     private Validacion auditada() {

@@ -30,7 +30,9 @@ class ConfiguracionDePagos {
             @Value("${passly.pagos.pasarela.base-url}") String baseUrl
     ) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(3_000);
+        // PAS-52: el limite de 5 s lo pone ResilienciaDePasarela. El read timeout es el respaldo
+        // para que el hilo del pool no quede colgado aunque la lectura no responda a la interrupcion.
+        requestFactory.setConnectTimeout(2_000);
         requestFactory.setReadTimeout(5_000);
 
         return builder

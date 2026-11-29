@@ -20,6 +20,14 @@ public interface OrdenRepository extends JpaRepository<Orden, Long> {
      */
     Optional<Orden> findByIdAndCompradorId(Long id, Long compradorId);
 
+    /**
+     * Igual que {@link #findByIdAndCompradorId}, pero trae los items en la misma consulta. La usa
+     * el reintento con la misma Idempotency-Key (PAS-52), que arma la respuesta fuera de una
+     * transaccion.
+     */
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "items")
+    Optional<Orden> findWithItemsByIdAndCompradorId(Long id, Long compradorId);
+
     /** Las ordenes de un comprador, de la mas reciente a la mas antigua. */
     List<Orden> findByCompradorIdOrderByCreadaEnDesc(Long compradorId);
 }

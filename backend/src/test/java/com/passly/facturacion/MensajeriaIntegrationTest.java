@@ -138,6 +138,7 @@ class MensajeriaIntegrationTest {
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
             String respuesta = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/ventas/ordenes")
                     .with(actor).session(sesion).contentType("application/json")
+                    .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                     .content("{\"tarjeta\":{\"numero\":\"4242424242424242\",\"titular\":\"Comprador\",\"vencimiento\":\"12/30\",\"codigoSeguridad\":\"123\"}}"))
                     .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated())
                     .andReturn().getResponse().getContentAsString();
