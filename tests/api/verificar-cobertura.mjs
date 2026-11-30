@@ -6,13 +6,14 @@
 //   node verificar-cobertura.mjs --escribir  además regenera la tabla
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const raiz = new URL('../../', import.meta.url).pathname;
+const raiz = fileURLToPath(new URL('../../', import.meta.url));
 const fuentes = join(raiz, 'backend/src/main/java/com/passly');
 const tabla = join(raiz, 'docs/pruebas-de-api.md');
 
 // El mock de la pasarela no es API de Passly: simula al proveedor externo.
-const EXCLUIDOS = [/\/pasarelamock\//];
+const EXCLUIDOS = [/[\\/]pasarelamock[\\/]/];
 // Endpoints de infraestructura que no salen de un controller.
 const EXTRA = ['GET /actuator/health', 'GET /actuator/modulith'];
 

@@ -63,11 +63,11 @@ export function RegistroPage() {
         // login conservando el destino, para que entre a mano.
         navigate('/login', {
           replace: true,
-          state: { from: origen, contexto: 'Tu cuenta quedó creada. Ingresá para continuar.' },
+          state: { from: origen, contexto: 'Tu cuenta quedó creada. Revisá tu correo para confirmar tu email e ingresá para continuar.' },
         });
         return;
       }
-      navigate(destino, { replace: true });
+      navigate(destino, { replace: true, state: { verificacionEnviada: true } });
     } catch (e) {
       if (e instanceof ApiError && e.status === 400 && e.errores) {
         setErroresCampo(e.errores);

@@ -32,6 +32,18 @@ class UsuarioController {
         this.usuarioService = usuarioService;
     }
 
+    record Confirmacion(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 43) String token) {}
+
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    @PostMapping("/api/usuarios/verificar-email")
+    ResponseEntity<Void> verificarEmail(@Valid @RequestBody Confirmacion solicitud) {
+        if (!usuarioService.confirmarEmail(solicitud.token())) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST, "El enlace no es válido o venció.");
+        }
+        return ResponseEntity.noContent().build();
+    }
+
     // El alta es publica solo para COMPRADOR; los demas roles los da de alta un ADMIN autenticado.
     // El "rol != null" es defensa en profundidad: un rol nulo ya cae en 400 por @NotNull (la
     // validacion de @RequestBody corre antes que este chequeo), pero evita un NPE en el SpEL si
@@ -41,7 +53,7 @@ class UsuarioController {
     @PostMapping("/api/usuarios")
     @PreAuthorize("#solicitud.rol != null and (#solicitud.rol.name() == 'COMPRADOR' or hasRole('ADMIN'))")
     ResponseEntity<UsuarioDTO> registrarUsuario(@Valid @RequestBody CrearUsuarioRequest solicitud) {
-        UsuarioDTO creado = usuarioService.registrarUsuario(solicitud);
+        UsuarioDTO creado = usuarioService.registrarCompradorPublico(solicitud);
         return ResponseEntity.created(URI.create("/api/usuarios/" + creado.id())).body(creado);
     }
 

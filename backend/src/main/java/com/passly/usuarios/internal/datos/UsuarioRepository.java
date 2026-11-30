@@ -17,6 +17,11 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
     @org.springframework.data.jpa.repository.Query("select u from Usuario u where u.id = :id")
     Optional<Usuario> bloquearPorId(@org.springframework.data.repository.query.Param("id") Long id);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query("update Usuario u set u.emailVerificado = true, u.verificacionHash = null, u.verificacionVence = null where u.verificacionHash = :hash and u.verificacionVence > :ahora")
+    int consumirVerificacion(@org.springframework.data.repository.query.Param("hash") String hash,
+                            @org.springframework.data.repository.query.Param("ahora") java.time.Instant ahora);
+
     /** Guard de unicidad del alta: no puede haber dos cuentas con el mismo email. */
     boolean existsByEmailIgnoreCase(String email);
 

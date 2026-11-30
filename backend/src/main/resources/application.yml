@@ -119,6 +119,7 @@ passly:
       remitente: ${PASSLY_BREVO_REMITENTE:}
       destinatario-piloto: ${PASSLY_BREVO_DESTINATARIO:}
       despues-de-id: ${PASSLY_BREVO_DESPUES_DE_ID:-1}
+      todos: ${PASSLY_BREVO_TODOS:false}
   facturacion:
     consumidor-activo: ${PASSLY_FACTURACION_CONSUMIDOR_ACTIVO:true}
     afip-url: ${PASSLY_AFIP_URL:https://127.0.0.1:8088/afip}

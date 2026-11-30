@@ -10,6 +10,7 @@ import com.passly.usuarios.internal.datos.Usuario;
 import com.passly.usuarios.internal.datos.UsuarioRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -34,7 +35,8 @@ class UsuarioServiceImplTest {
 
     private final UsuarioRepository repositorio = mock(UsuarioRepository.class);
     private final PasswordEncoder encoder = new BCryptPasswordEncoder(4);
-    private final UsuarioServiceImpl servicio = new UsuarioServiceImpl(repositorio, new UsuarioMapper(), encoder);
+    private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
+    private final UsuarioServiceImpl servicio = new UsuarioServiceImpl(repositorio, new UsuarioMapper(), encoder, eventos);
 
     @Test
     void registrarGuardaElEmailNormalizadoYLaClaveHasheada() {
@@ -50,6 +52,27 @@ class UsuarioServiceImplTest {
         assertThat(guardado.getValue().getPasswordHash()).isNotEqualTo("clave-segura-123");
         assertThat(encoder.matches("clave-segura-123", guardado.getValue().getPasswordHash())).isTrue();
         assertThat(dto).isEqualTo(new UsuarioDTO(5L, "ana@passly.test", "Ana", Rol.COMPRADOR));
+    }
+
+    @Test
+    void registroPublicoEmiteEventoAlEmailNormalizadoYGuardaSoloHash() throws Exception {
+        when(repositorio.save(any(Usuario.class))).thenAnswer(inv -> conId(inv.getArgument(0), 5L));
+        servicio.registrarCompradorPublico(new CrearUsuarioRequest("  Ana@Passly.test ", "Ana", "clave-segura-123", Rol.COMPRADOR));
+        var evento = ArgumentCaptor.forClass(Object.class);
+        verify(eventos).publishEvent(evento.capture());
+        var aviso = (com.passly.usuarios.VerificacionSolicitada) evento.getValue();
+        assertThat(aviso.email()).isEqualTo("ana@passly.test");
+        var guardado = ArgumentCaptor.forClass(Usuario.class);
+        verify(repositorio).save(guardado.capture());
+        String esperado = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(aviso.token().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        assertThat(ReflectionTestUtils.getField(guardado.getValue(), "verificacionHash")).isEqualTo(esperado);
+        assertThat(ReflectionTestUtils.getField(guardado.getValue(), "verificacionVence")).isNotNull();
+    }
+
+    @Test
+    void tokenMalformadoNoConsultaRepositorio() {
+        assertThat(servicio.confirmarEmail("invalido")).isFalse();
+        verify(repositorio, never()).consumirVerificacion(any(), any());
     }
 
     @Test

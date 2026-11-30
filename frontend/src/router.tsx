@@ -5,6 +5,7 @@ import { CarteleraPage } from './eventos/CarteleraPage';
 import { DetalleEventoPage } from './eventos/DetalleEventoPage';
 import { LoginPage } from './usuarios/LoginPage';
 import { RegistroPage } from './usuarios/RegistroPage';
+import { VerificarEmailPage } from './usuarios/VerificarEmailPage';
 import { PerfilPage } from './usuarios/PerfilPage';
 import { MisOrdenesPage } from './ventas/MisOrdenesPage';
 import { DetalleOrdenPage } from './ventas/DetalleOrdenPage';
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
       { path: '/organizar', element: <OrganizarPage /> },
       { path: '/login', element: <LoginPage /> },
       { path: '/registro', element: <RegistroPage /> },
+      { path: '/verificar-email', element: <VerificarEmailPage /> },
       { path: '/invitaciones', element: <AceptarInvitacionPage /> },
       { path: '/orden-invitado', element: <OrdenInvitadoPage /> },
       { path: '/carrito', element: <CarritoSegunSesion /> },

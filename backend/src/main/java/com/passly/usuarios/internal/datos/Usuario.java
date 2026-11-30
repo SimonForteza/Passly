@@ -57,6 +57,20 @@ public class Usuario {
     @Column(nullable = false, length = 20)
     private Rol rol;
 
+    @Column(name = "email_verificado", nullable = false)
+    private boolean emailVerificado;
+
+    @Column(name = "verificacion_hash", length = 64)
+    private String verificacionHash;
+
+    @Column(name = "verificacion_vence")
+    private java.time.Instant verificacionVence;
+
+    public void iniciarVerificacion(String hash, java.time.Instant vence) {
+        this.verificacionHash = hash;
+        this.verificacionVence = vence;
+    }
+
     /** Requerido por JPA. No usar desde el codigo de negocio. */
     protected Usuario() {
     }
