@@ -611,12 +611,13 @@ los tests o al entorno de desarrollo). Prioridad: P1 (bloquea la entrega) a P3.
 | DEF-017 | [PAS-84](https://linear.app/passly/issue/PAS-84) | Menor | P3 | — | El contrato OpenAPI no admitía `null` en campos opcionales ni declaraba los errores | **Esperado:** las respuestas reales cumplen el contrato. **Obtenido:** 12 violaciones de esquema y 96 códigos no documentados | Schemathesis | Cerrado (30/11) | El contrato se generó de los records y no se había contrastado con respuestas reales |
 | DEF-018 | [PAS-85](https://linear.app/passly/issue/PAS-85) | Menor | P3 | HU-15 | El mock de AFIP respondía un Fault que el WSDL no declaraba | **Esperado:** toda respuesta cumple el WSDL. **Obtenido:** `SolicitudInvalida` sin declaración en el esquema | Prueba de contrato SOAP (`contrato_wsdl.py`) | Cerrado (30/11) | El WSDL se escribió para el camino feliz y los Faults de negocio; el de validación se agregó al mock después |
 | DEF-020 | [PAS-86](https://linear.app/passly/issue/PAS-86) | Menor | P3 | HU-06 | "Ver detalle" de un evento en Mis entradas mostraba las entradas de toda la orden | **Esperado:** solo las entradas y el subtotal de ese evento. **Obtenido:** los QR y el total de todos los eventos de la compra | Prueba en el navegador | Cerrado (30/11) | La lista arma una tarjeta por evento, pero el enlace de todas apuntaba a la orden entera, sin decir qué evento |
+| DEF-021 | [PAS-87](https://linear.app/passly/issue/PAS-87) | Menor | P3 | HU-03 | Con Mercado Pago activo, todo pago daba 402 | **Esperado:** `APRO` aprobado en el sandbox. **Obtenido:** 402 con cualquier titular. **Workaround:** definir `PASSLY_MERCADOPAGO_EMAIL_PAGADOR` | Primera compra real contra el sandbox (PAS-62) | Cerrado (30/11) | El pagador por defecto era un `@testuser.com` que el sandbox rechaza ("Invalid users involved"); los tests usaban un servidor simulado, que no lo valida |
 
 **Pasos para reproducir y evidencia** de cada uno: `docs/defectos.md` y el issue de Linear.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
 
 **Abiertos: 1**, Menor y con workaround: DEF-014 (dos tests fallan con Java 25; el producto, la imagen y el CI
-usan Java 21). **Bloqueantes, Críticos o Mayores abiertos: 0.** De los 19, DEF-015 a DEF-018 los encontraron las
+usan Java 21). **Bloqueantes, Críticos o Mayores abiertos: 0.** De los 20, DEF-015 a DEF-018 los encontraron las
 pruebas de contrato agregadas el 30/11 (Schemathesis y la validación contra el WSDL). En Linear: filtro `Label = Bug` y `Status ≠ Done`.
 
 ---
