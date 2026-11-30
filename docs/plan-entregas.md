@@ -104,7 +104,7 @@ Numeración de `Criterios_Testing_TPO_Clase15.pdf`, sección 2.
 | Eje | Peso | Estado al 30/11 |
 |---|---|---|
 | A — HU, criterios y documentación | 25 % | ✅ 16 HU en Gherkin con MoSCoW, 9 escenarios E2E en el CI, Lighthouse 100 y axe sin violaciones a 360/768/1280 px, manual. Falta: la app móvil en un equipo físico (tamaños y orientación) |
-| B — Código y pruebas | 25 % | ✅ 373 tests; cobertura de negocio 97,2 % líneas y 86,5 % ramas; PIT 65 %; Newman sobre los 51 endpoints; **contrato** con Schemathesis (OpenAPI) y contra el WSDL; State con 409 |
+| B — Código y pruebas | 25 % | ✅ 373 tests; cobertura de negocio 97,0 % líneas y 86,5 % ramas; PIT 64 %; Newman sobre los 51 endpoints; **contrato** con Schemathesis (OpenAPI) y contra el WSDL; State con 409 |
 | C — Integración y resiliencia | 20 % | ✅ SOAP con Fault y XXE, timeout de 5 s con fallback (pasarela y AFIP), broker apagado sin pérdida, DLQ, Idempotency-Key, ETag 412, k6 p95 14 ms |
 | D — Seguridad | 20 % | ✅ BOLA, BFLA, JWT inválidos, inyección, XXE, 429 (no se saltea con `X-Forwarded-For`), ZAP sin alertas High, headers y cookies |
 | E — IA | 10 % | 🟡 declaración y plan; funcionalidad con defensas OWASP LLM y fallback probados. EV-01 a EV-05 contra el modelo real necesitan API key (`npm run evaluar` en `ia-gateway`) |
