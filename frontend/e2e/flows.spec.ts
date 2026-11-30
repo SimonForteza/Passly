@@ -18,8 +18,8 @@ async function openEvent(page: Page) {
   await page.getByRole('button', { name: 'Sumar una entrada General' }).click();
 }
 
-async function fillCard(page: Page) {
-  await page.getByLabel('Número de tarjeta').fill('4242 4242 4242 4242');
+async function fillCard(page: Page, numero = '4242 4242 4242 4242') {
+  await page.getByLabel('Número de tarjeta').fill(numero);
   await page.getByLabel('Titular').fill('Prueba E2E');
   await page.getByLabel('Vencimiento').fill('12/30');
   await page.getByLabel('Código de seguridad').fill('123');
@@ -46,6 +46,26 @@ test('comprador inicia sesión, compra una entrada y ve su QR', async ({ page })
   await page.getByRole('button', { name: /^Pagar/ }).click();
   await expect(page.getByRole('heading', { name: 'Compra confirmada' })).toBeVisible();
   await expect(page.getByRole('img', { name: `QR de tu entrada para ${eventName}` })).toBeVisible();
+});
+
+test('un pago rechazado abre el popup y deja al comprador en el checkout con su carrito', async ({ page }) => {
+  await login(page, 'comprador@passly.test');
+  await openEvent(page);
+  await page.getByRole('button', { name: 'Continuar al pago' }).click();
+  await expect(page.getByRole('heading', { name: 'Tus datos' })).toBeVisible();
+  await fillCard(page, '4000 0000 0000 0002');
+  await page.getByRole('button', { name: /^Pagar/ }).click();
+  const popup = page.getByRole('alertdialog', { name: 'Pago rechazado' });
+  await expect(popup).toBeVisible();
+  await expect(page).toHaveURL(/\/carrito$/);
+  await popup.getByRole('button', { name: 'Probar de nuevo' }).click();
+  await expect(popup).toBeHidden();
+  await expect(page.getByLabel('Número de tarjeta')).toBeFocused();
+  await expect(page.getByLabel('Número de tarjeta')).toHaveValue('');
+  await expect(page.getByText('Tu carrito está vacío')).toHaveCount(0);
+  await fillCard(page);
+  await page.getByRole('button', { name: /^Reintentar pago/ }).click();
+  await expect(page.getByRole('heading', { name: 'Compra confirmada' })).toBeVisible();
 });
 
 test('con entradas de dos eventos en una compra, cada detalle muestra solo su evento (DEF-020)', async ({ page }) => {

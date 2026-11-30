@@ -13,6 +13,8 @@ import { useCuentaRegresiva } from './useCuentaRegresiva';
 import { useEventos } from './useEventos';
 import { ResumenDeCarrito } from './ResumenDeCarrito';
 import { ModalCarritoVencido } from './ModalCarritoVencido';
+import { ModalPagoRechazado } from './ModalPagoRechazado';
+import { ProcesandoPago } from './ProcesandoPago';
 import { FormularioTarjeta } from './FormularioTarjeta';
 import { digitosDeNumero, quitarPrefijoTarjeta, TARJETA_VACIA, validarTarjeta } from './tarjeta';
 import type { CarritoDTO, DatosDeTarjetaDTO } from './types';
@@ -32,6 +34,7 @@ export function CarritoInvitadoPage() {
   const [error, setError] = useState<unknown>(null);
   const [errorDePago, setErrorDePago] = useState<unknown>(null);
   const [pagoEnRevision, setPagoEnRevision] = useState(false);
+  const [pagoRechazado, setPagoRechazado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
@@ -81,6 +84,7 @@ export function CarritoInvitadoPage() {
     setError(null);
     setErrorDePago(null);
     setPagoEnRevision(false);
+    setPagoRechazado(false);
     const intento = clave || crypto.randomUUID();
     setClave(intento);
     sessionStorage.setItem('passly.intentoInvitado', intento);
@@ -105,6 +109,7 @@ export function CarritoInvitadoPage() {
       } else if (causa instanceof ApiError && (causa.status === 402 || causa.status === 503)) {
         setErrorDePago(causa);
         setPagoEnRevision(causa.status === 503);
+        setPagoRechazado(causa.status === 402);
       } else {
         setError(causa);
       }
@@ -115,15 +120,25 @@ export function CarritoInvitadoPage() {
         setClave('');
         sessionStorage.removeItem('passly.intentoInvitado');
       }
-      await verCarritoInvitado()
-        .then((v) => {
-          setCarrito(v);
-          setRecibidoEn(Date.now());
-        })
-        .catch(() => undefined);
+      // Ante un rechazo (402) el backend no toca el carrito: se conserva el que está en pantalla
+      // y el comprador no sale del checkout. Para los demás errores se vuelve a leer.
+      if (!(causa instanceof ApiError && causa.status === 402)) {
+        await verCarritoInvitado()
+          .then((v) => {
+            setCarrito(v);
+            setRecibidoEn(Date.now());
+          })
+          .catch(() => undefined);
+      }
     } finally {
       setOcupado(false);
     }
+  }
+
+  function cerrarRechazo() {
+    setPagoRechazado(false);
+    setTarjeta(TARJETA_VACIA);
+    requestAnimationFrame(() => document.getElementById('tarjeta-numero')?.focus());
   }
 
   async function vaciarSeleccion() {
@@ -231,9 +246,9 @@ export function CarritoInvitadoPage() {
                 className="boton boton-primario"
                 disabled={ocupado || cuenta.vencido || pagoEnRevision}
               >
-                {ocupado
-                  ? 'Procesando…'
-                  : pagoEnRevision
+                {ocupado ? (
+                  <ProcesandoPago />
+                ) : pagoEnRevision
                     ? 'Pago en revisión'
                     : `Pagar ${formatearPrecio(carrito.total)}`}
               </button>
@@ -266,6 +281,8 @@ export function CarritoInvitadoPage() {
               eventos={eventos}
               vaciarSeleccion={vaciarSeleccion}
             />
+          ) : pagoRechazado ? (
+            <ModalPagoRechazado onCerrar={cerrarRechazo} />
           ) : null}
         </>
       ) : null}

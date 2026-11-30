@@ -14,6 +14,8 @@ import iconoRadio from './iconos/radio-seleccionado.svg';
 import iconoReloj from './iconos/reloj.svg';
 import iconoTarjeta from './iconos/tarjeta.svg';
 import { ModalCarritoVencido } from './ModalCarritoVencido';
+import { ModalPagoRechazado } from './ModalPagoRechazado';
+import { ProcesandoPago } from './ProcesandoPago';
 import { digitosDeNumero, quitarPrefijoTarjeta, TARJETA_VACIA, validarTarjeta } from './tarjeta';
 import type { CarritoDTO, DatosDeTarjetaDTO } from './types';
 import { useCuentaRegresiva } from './useCuentaRegresiva';
@@ -38,6 +40,7 @@ export function CarritoPage() {
   const [errorDeCompra, setErrorDeCompra] = useState<unknown>(null);
   const [errorDePago, setErrorDePago] = useState<unknown>(null);
   const [pagoEnRevision, setPagoEnRevision] = useState(false);
+  const [pagoRechazado, setPagoRechazado] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [tarjeta, setTarjeta] = useState(TARJETA_VACIA);
   const [erroresTarjeta, setErroresTarjeta] = useState<Record<string, string>>({});
@@ -92,6 +95,7 @@ export function CarritoPage() {
     setErrorDeCompra(null);
     setErrorDePago(null);
     setPagoEnRevision(false);
+    setPagoRechazado(false);
     try {
       claveDeIntento.current ??= crypto.randomUUID();
       const orden = await confirmarCompra(
@@ -113,12 +117,23 @@ export function CarritoPage() {
       } else if (causa instanceof ApiError && (causa.status === 402 || causa.status === 503)) {
         setErrorDePago(causa);
         setPagoEnRevision(causa.status === 503 && !causa.carritoIntacto);
+        setPagoRechazado(causa.status === 402);
       } else {
         setErrorDeCompra(causa);
       }
-      await obtenerCarrito().then(recibir).catch(() => undefined);
+      // Ante un rechazo (402) el backend no toca el carrito: se conserva el que está en pantalla
+      // y el comprador no sale del checkout. Para los demás errores se vuelve a leer.
+      if (!(causa instanceof ApiError && causa.status === 402)) {
+        await obtenerCarrito().then(recibir).catch(() => undefined);
+      }
       if (montado.current) setProcesando(false);
     }
+  }
+
+  function cerrarRechazo() {
+    setPagoRechazado(false);
+    setTarjeta(TARJETA_VACIA);
+    requestAnimationFrame(() => document.getElementById('tarjeta-numero')?.focus());
   }
 
   async function vaciar() {
@@ -274,9 +289,9 @@ export function CarritoPage() {
             onClick={pagar}
             disabled={procesando || cuenta.vencido || pagoEnRevision}
           >
-            {procesando
-              ? 'Procesando…'
-              : pagoEnRevision
+            {procesando ? (
+              <ProcesandoPago />
+            ) : pagoEnRevision
                 ? 'Pago en revisión'
               : errorDePago
                 ? `Reintentar pago ${formatearPrecio(carrito.total)}`
@@ -290,6 +305,8 @@ export function CarritoPage() {
 
       {cuenta.vencido && !pagoEnRevision ? (
         <ModalCarritoVencido carrito={carrito} eventos={eventos} />
+      ) : pagoRechazado ? (
+        <ModalPagoRechazado onCerrar={cerrarRechazo} />
       ) : null}
     </section>
   );
