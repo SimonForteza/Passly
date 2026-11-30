@@ -296,8 +296,8 @@ significa que no hay ningún defecto registrado para ese criterio ([defectos.md]
 | C7 · Prompt injection en los datos | CP-16-07 | `gateway.test.mjs`: un intento de cerrar el bloque de datos queda neutralizado adentro | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
 | C8 · Proveedor lento | CP-16-08 | `gateway.test.mjs`: un proveedor lento se corta antes de los 5 s con 504, aunque ignore la signal<br>`GatewayDeIaTest.unGatewayLentoCortaALosCincoSegundosSinColgarElHilo` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
 
-**Defectos que no salen de un criterio funcional:** DEF-002 (test de QR inestable, calidad de tests) y DEF-005
-(dependencias con CVE, seguridad). Se detectan en el CI y están en la parte 5.
+**Defectos que no salen de un criterio funcional:** DEF-002 y DEF-007 (tests inestables), DEF-005 (dependencias
+con CVE, seguridad) y DEF-014 (tests con Java 25, entorno de desarrollo). Están en la parte 5.
 
 ---
 
@@ -564,29 +564,34 @@ móvil:** no ejecutado.
 
 ## 5. Registro de defectos
 
-Fuente: `docs/defectos.md`. Severidad: crítica (plata, datos o seguridad), alta (un recorrido no funciona), media
-(funciona con un rodeo) o baja (cosmético). Prioridad: P1 (bloquea la entrega) a P3.
+Fuente: `docs/defectos.md`. Cada defecto es un issue de Linear con la etiqueta `Bug`, una de severidad y la
+de la historia afectada (`HU-XX`), relacionado con el ticket donde se encontró o se corrigió. **Severidad**
+(etiquetas del grupo `Severidad` en Linear): Bloqueante (no se puede entregar), Crítica (plata, datos o
+seguridad), Mayor (un recorrido o una garantía no se cumple) y Menor (funciona con un rodeo, o afecta solo a
+los tests o al entorno de desarrollo). Prioridad: P1 (bloquea la entrega) a P3.
 
-| Id | Linear | Severidad | Prioridad | Resumen | Esperado vs. obtenido | Detección | Estado | Causa raíz |
-|---|---|---|---|---|---|---|---|---|
-| DEF-001 | [PAS-37](https://linear.app/passly/issue/PAS-37) | Crítica | P1 | Se podía comprar un evento en borrador o cancelado | **Esperado:** 409 sin cobrar. **Obtenido:** se agregaba al carrito y se cobraba antes de que Eventos rechazara el descuento | Revisión de código (PAS-25) | Cerrado | Ventas confiaba en que Eventos rechazara dentro de la transacción, que corre **después** del cobro. No había chequeo de estado antes de cobrar |
-| DEF-002 | PAS-49 | Baja | P2 | Tests de QR inestables (`NotFoundException`) | **Esperado:** 0 tests inestables. **Obtenido:** cerca de 3 % de las corridas fallaban | CI de `develop` | Cerrado | El detector genérico de ZXing no encuentra el patrón en cerca de 0,6 % de los QR sintéticos. Se usa `PURE_BARCODE` |
-| DEF-003 | [PAS-48](https://linear.app/passly/issue/PAS-48) | Alta | P1 | El índice único `lower(email)` no se creaba en bases nuevas | **Esperado:** la base rechaza `Ana@x` y `ana@x`. **Obtenido:** dos cuentas posibles ante altas concurrentes | `pg_dump` al pasar a Flyway | Cerrado | El script de migración corría antes de que Hibernate creara la tabla y se salteaba solo |
-| DEF-004 | [PAS-49](https://linear.app/passly/issue/PAS-49) | Media | P2 | Los tests del patrón State no verificaban el efecto de cada operación | **Esperado:** romper `editarDatos` pone la suite en rojo. **Obtenido:** seguía en verde | PIT (9 mutantes vivos) | Cerrado | Los tests afirmaban "se permite", no "hace lo que dice" |
-| DEF-005 | [PAS-49](https://linear.app/passly/issue/PAS-49) | Crítica | P1 | Tomcat 11.0.24 (4 CVE críticas) y Jackson 3.1.5 (5 altas) | **Esperado:** 0 CVE altas o críticas. **Obtenido:** 9 | Trivy sobre el jar | Cerrado | Versión de parche de Spring Boot desactualizada. Se pasó a 4.1.3 |
-| DEF-006 | PAS-55 | Baja | P3 | Desde "Ingresar" en el encabezado, el alta no volvía al evento | **Esperado:** quedar en el evento. **Obtenido:** la cartelera | Caso CP-05-01 | Cerrado | El enlace del encabezado no pasaba la pantalla de origen |
-| DEF-007 | PAS-55 | Baja | P2 | Test de logs inestable | **Esperado:** pasa siempre. **Obtenido:** fallaba si `987` aparecía en una hora o un id | CI del PR #55 | Cerrado | La aserción buscaba una subcadena de 3 dígitos en toda la salida |
-| DEF-008 | PAS-55 | Baja | P2 | Test de facturación inestable | **Esperado:** factura en menos de 10 s. **Obtenido:** no aparecía | CI del PR #55 | Cerrado | Circuit breaker de AFIP compartido entre tests y abierto por las fallas provocadas en los anteriores |
-| DEF-009 | PAS-56 | Baja | P2 | El diálogo de cancelación decía que no se avisa a los compradores | **Esperado:** informar el correo de aviso. **Obtenido:** "ni avisa a los compradores" | Capturas de PAS-56 | Cerrado | El texto no se actualizó cuando PAS-54 agregó el aviso |
-| DEF-010 | PAS-63 | Baja | P2 | `GET /api/productoras/mias` sin sesión daba 500 | **Esperado:** 401. **Obtenido:** 500 | Colección de API (Newman) | Cerrado | Un comodín de la regla pública también capturaba `/mias` |
-
-| DEF-011 | PAS-64 | Baja | P3 | El selector de productora tenía un nombre accesible distinto del texto visible | **Esperado:** el nombre empieza por el texto visible (WCAG 2.5.3). **Obtenido:** «Productora: …» | axe (PAS-64) | Cerrado | Un `aria-label` armado a mano en vez del texto visible |
-| DEF-012 | PAS-65 | Baja | P3 | El mail de entradas muestra "evento 4" en vez del nombre del evento | **Esperado:** nombre, fecha y lugar. **Obtenido:** el número interno. **Workaround:** el QR adjunto sirve igual | Capturas del manual | Abierto | El texto se arma solo con los ids que trae el mensaje del tópico |
+| Id | Linear | Severidad | Prioridad | HU | Resumen | Esperado vs. obtenido | Detección | Estado | Causa raíz |
+|---|---|---|---|---|---|---|---|---|---|
+| DEF-001 | [PAS-37](https://linear.app/passly/issue/PAS-37) | Crítica | P1 | HU-03, HU-14 | Se podía comprar un evento en borrador o cancelado | **Esperado:** 409 sin cobrar. **Obtenido:** se agregaba al carrito y se cobraba antes de que Eventos rechazara el descuento | Revisión de código (PAS-25) | Cerrado | Ventas confiaba en que Eventos rechazara dentro de la transacción, que corre **después** del cobro. No había chequeo de estado antes de cobrar |
+| DEF-002 | [PAS-69](https://linear.app/passly/issue/PAS-69) | Menor | P2 | — | Tests de QR inestables (`NotFoundException`) | **Esperado:** 0 tests inestables. **Obtenido:** cerca de 3 % de las corridas fallaban | CI de `develop` | Cerrado | El detector genérico de ZXing no encuentra el patrón en cerca de 0,6 % de los QR sintéticos. Se usa `PURE_BARCODE` (PAS-49) |
+| DEF-003 | [PAS-70](https://linear.app/passly/issue/PAS-70) | Mayor | P1 | HU-05, HU-12 | El índice único `lower(email)` no se creaba en bases nuevas | **Esperado:** la base rechaza `Ana@x` y `ana@x`. **Obtenido:** dos cuentas posibles ante altas concurrentes | `pg_dump` al pasar a Flyway (PAS-48) | Cerrado | El script de migración corría antes de que Hibernate creara la tabla y se salteaba solo |
+| DEF-004 | [PAS-71](https://linear.app/passly/issue/PAS-71) | Mayor | P2 | HU-08 | Los tests del patrón State no verificaban el efecto de cada operación | **Esperado:** romper `editarDatos` pone la suite en rojo. **Obtenido:** seguía en verde | PIT, 9 mutantes vivos (PAS-49) | Cerrado | Los tests afirmaban "se permite", no "hace lo que dice" |
+| DEF-005 | [PAS-72](https://linear.app/passly/issue/PAS-72) | Crítica | P1 | — | Tomcat 11.0.24 (4 CVE críticas) y Jackson 3.1.5 (5 altas) | **Esperado:** 0 CVE altas o críticas. **Obtenido:** 9 | Trivy sobre el jar (PAS-49) | Cerrado | Versión de parche de Spring Boot desactualizada. Se pasó a 4.1.3 |
+| DEF-006 | [PAS-73](https://linear.app/passly/issue/PAS-73) | Menor | P3 | HU-05 | Desde "Ingresar" en el encabezado, el alta no volvía al evento | **Esperado:** quedar en el evento. **Obtenido:** la cartelera | Caso CP-05-01 (PAS-55) | Cerrado | El enlace del encabezado no pasaba la pantalla de origen |
+| DEF-007 | [PAS-74](https://linear.app/passly/issue/PAS-74) | Menor | P2 | — | Test de logs inestable | **Esperado:** pasa siempre. **Obtenido:** fallaba si `987` aparecía en una hora o un id | CI del PR #55 | Cerrado | La aserción buscaba una subcadena de 3 dígitos en toda la salida |
+| DEF-008 | [PAS-75](https://linear.app/passly/issue/PAS-75) | Menor | P2 | HU-15 | Test de facturación inestable | **Esperado:** factura en menos de 10 s. **Obtenido:** no aparecía | CI del PR #55 | Cerrado | Circuit breaker de AFIP compartido entre tests y abierto por las fallas provocadas en los anteriores |
+| DEF-009 | [PAS-76](https://linear.app/passly/issue/PAS-76) | Menor | P2 | HU-14 | El diálogo de cancelación decía que no se avisa a los compradores | **Esperado:** informar el correo de aviso. **Obtenido:** "ni avisa a los compradores" | Capturas de PAS-56 | Cerrado | El texto no se actualizó cuando PAS-54 agregó el aviso |
+| DEF-010 | [PAS-77](https://linear.app/passly/issue/PAS-77) | Menor | P2 | HU-07 | `GET /api/productoras/mias` sin sesión daba 500 | **Esperado:** 401. **Obtenido:** 500 | Colección de API, Newman (PAS-63) | Cerrado | Un comodín de la regla pública también capturaba `/mias` |
+| DEF-011 | [PAS-78](https://linear.app/passly/issue/PAS-78) | Menor | P3 | HU-07, HU-08 | El selector de productora tenía un nombre accesible distinto del texto visible | **Esperado:** el nombre empieza por el texto visible (WCAG 2.5.3). **Obtenido:** «Productora: …» | axe (PAS-64) | Cerrado | Un `aria-label` armado a mano en vez del texto visible |
+| DEF-012 | [PAS-79](https://linear.app/passly/issue/PAS-79) | Menor | P3 | HU-13 | El mail de entradas muestra "evento 4" en vez del nombre del evento | **Esperado:** nombre, fecha y lugar. **Obtenido:** el número interno. **Workaround:** el QR adjunto sirve igual y "Mis entradas" muestra el nombre | Capturas del manual (PAS-65) | Abierto | El texto se arma solo con los ids que trae el mensaje del tópico |
+| DEF-013 | [PAS-80](https://linear.app/passly/issue/PAS-80) | Menor | P3 | HU-03 | Recargar la página con un pedido en curso pierde el carrito | **Esperado:** el carrito conserva la entrada. **Obtenido:** vacío (3 de 3). **Workaround:** volver a agregar las entradas | Prueba en el navegador (PAS-18); registrado en PAS-66 | Abierto | Spring Security rota el `JSESSIONID` en cada request autenticado y la respuesta con la cookie nueva no llega al navegador |
+| DEF-014 | [PAS-81](https://linear.app/passly/issue/PAS-81) | Menor | P3 | — | Con Java 25 fallan dos tests de `MensajeriaOutboxIntegrationTest` | **Esperado:** la suite pasa igual que en el CI. **Obtenido:** Netty no reinicia el broker embebido. **Workaround:** Java 21, la versión del proyecto | Corrida local (PAS-55); registrado en PAS-66 | Abierto | Incompatibilidad de Netty con Java 25 en el entorno de desarrollo. El CI y la imagen usan Java 21 |
 
 **Pasos para reproducir y evidencia** de cada uno: `docs/defectos.md` y el issue de Linear.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
 
-**Abiertos: 1** (DEF-012, severidad baja, con workaround). Críticos o altos abiertos: 0.
+**Abiertos: 3**, los tres Menores y con workaround (DEF-012, DEF-013 y DEF-014). **Bloqueantes, Críticos o
+Mayores abiertos: 0.** En Linear: filtro `Label = Bug` y `Status ≠ Done`.
 
 ---
 
