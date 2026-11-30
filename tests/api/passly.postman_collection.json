@@ -3156,7 +3156,7 @@
                   "const f = pm.response.json();",
                   "pm.test('AFIP la autorizó por SOAP', () => pm.expect(f.estado).to.eql('AUTORIZADA'));",
                   "pm.test('CAE de 14 dígitos', () => pm.expect(f.cae).to.match(/^\\d{14}$/));",
-                  "pm.test('es la orden pedida', () => pm.expect(String(f.idOrden)).to.eql(pm.collectionVariables.get('id_orden')));"
+                  "pm.test('es la orden pedida', () => pm.expect(String(f.idOrden)).to.eql(String(pm.collectionVariables.get('id_orden'))));"
                 ]
               }
             }

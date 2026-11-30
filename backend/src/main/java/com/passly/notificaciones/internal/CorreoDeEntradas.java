@@ -72,7 +72,7 @@ class CorreoDeEntradas {
         var correo = new Correo(comprador.email(), "Tus entradas de Passly · orden " + emision.idOrden(),
                 "Tu compra fue confirmada. Adjuntamos los QR que podés mostrar al ingresar.\n\n" + detalle);
         for (var entrada : entradas) {
-            correo.adjuntar("entrada-" + entrada.id() + ".png", entrada.qrBase64());
+            correo.adjuntar("entrada-" + entrada.id() + ".png", "image/png", entrada.qrBase64());
         }
         correos.save(correo);
     }

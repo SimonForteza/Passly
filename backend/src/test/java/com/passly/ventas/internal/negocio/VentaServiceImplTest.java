@@ -10,6 +10,7 @@ import com.passly.ventas.CarritoVacioException;
 import com.passly.ventas.EntradaNoDisponibleException;
 import com.passly.ventas.PagoRechazadoException;
 import com.passly.ventas.dto.DatosDeTarjetaDTO;
+import com.passly.ventas.dto.CompradorDeOrdenDTO;
 import com.passly.ventas.internal.datos.Orden;
 import com.passly.ventas.internal.datos.OrdenRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,7 +79,8 @@ class VentaServiceImplTest {
     void cobroAprobadoConfirmaLaOrdenYVaciaElCarrito() {
         Orden orden = mock(Orden.class);
         when(pasarela.cobrar(any(), anyString(), eq(TARJETA))).thenReturn(comprobante);
-        when(confirmacion.confirmar(eq(COMPRADOR), eq(CLAVE), any(), any(), eq("cobro-41"), any())).thenReturn(orden);
+        when(confirmacion.confirmar(eq(new CompradorDeOrdenDTO(COMPRADOR, "carla@passly.test", "Carla")),
+                eq(CLAVE), any(), any(), eq("cobro-41"), any())).thenReturn(orden);
 
         servicio.confirmarCompra(COMPRADOR, TARJETA, CLAVE);
 
