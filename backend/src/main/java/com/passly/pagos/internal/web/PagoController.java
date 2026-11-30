@@ -41,6 +41,8 @@ class PagoController {
         this.pagoService = pagoService;
     }
 
+    // 201 en el contrato OpenAPI (springdoc lo lee de aca); el ResponseEntity ya responde 201.
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @PostMapping("/api/pagos")
     ResponseEntity<ResultadoDeCobroDTO> cobrar(@Valid @RequestBody SolicitudDeCobroDTO solicitud) {
         ResultadoDeCobroDTO resultado = pagoService.cobrar(solicitud);
