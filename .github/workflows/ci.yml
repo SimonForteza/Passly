@@ -265,7 +265,8 @@ jobs:
             -H 'Content-Type: application/json' \
             -d '{"email":"organizador@passly.test","password":"passly1234"}' | jq -r .token)
           echo "::add-mask::$TOKEN"
-          docker run --rm --network host \
+          # --user: el contenedor escribe el reporte JUnit en una carpeta del runner.
+          docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -w /tmp \
             -v "$PWD/tests/api/reportes/schemathesis:/reportes" \
             schemathesis/schemathesis:4.33.4 run http://localhost:8080/v3/api-docs \
             -H "Authorization: Bearer $TOKEN" \
