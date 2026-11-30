@@ -8,6 +8,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Properties;
 import static org.mockito.Mockito.*;
 import static org.assertj.core.api.Assertions.*;
@@ -21,7 +22,7 @@ class DespachadorDeCorreoTest {
         when(repository.pendientes(any())).thenReturn(List.of(correo));
         when(smtp.createMimeMessage()).thenReturn(mensaje);
 
-        new DespachadorDeCorreo(repository, smtp, "passly@test.com").enviarPendientes();
+        new DespachadorDeCorreo(repository, smtp, "passly@test.com", Optional.empty()).enviarPendientes();
 
         verify(smtp).send(mensaje);
         mensaje.saveChanges();
@@ -38,7 +39,7 @@ class DespachadorDeCorreoTest {
         var correo=new Correo("persona@test.com","Invitación","Contenido");
         when(repository.pendientes(any())).thenReturn(List.of(correo));
         doThrow(new MailSendException("Sin conexión")).doNothing().when(smtp).send(any(SimpleMailMessage.class));
-        var worker=new DespachadorDeCorreo(repository,smtp,"passly@test.com");
+        var worker=new DespachadorDeCorreo(repository,smtp,"passly@test.com",Optional.empty());
         worker.enviarPendientes();
         assertThat(correo.estado).isEqualTo("REINTENTO");
         assertThat(correo.proximoIntento).isAfter(OffsetDateTime.now());
