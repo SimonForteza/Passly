@@ -78,16 +78,24 @@ Las mismas 7 pantallas a **360, 768 y 1280 px**, de página completa, en [`respo
 (`<pantalla>-<ancho>.png`). El script además mide si hay scroll horizontal: ninguna lo tiene. Las
 pantallas a 320 px y en los tres temas se revisaron en PAS-56.
 
-## 4. App móvil del validador: **No ejecutado**
+## 4. App móvil del validador: **Parcial** (30/11)
 
-No se pudo probar en esta máquina (no hay Android SDK ni celular conectado). Queda para otro
-integrante. Pasos: instalar el APK (ver [`app-validador/README.md`](../../app-validador/README.md)),
-apuntar el campo **Servidor** al backend, ingresar con `validador@passly.test`, elegir el evento y
-validar una entrada dos veces (VÁLIDO y YA USADO). Guardar las capturas en `docs/evidencia/movil/`.
+APK de release compilado el 30/11 e instalado por USB en un celular Android de 6,7" (1080 × 2400). La
+app se conecta sola a Railway por HTTPS: sin campo de servidor, solo email y contraseña.
+
+| Paso | Resultado | Captura |
+|---|---|---|
+| Pantalla de ingreso, con el host de Railway | PASÓ | [01-login-railway.png](movil/01-login-railway.png) |
+| Ingreso con `validador@passly.test` contra Railway | PASÓ ("Hola, Vera Validadora") | [02-eventos-railway.png](movil/02-eventos-railway.png) |
+| Lista de eventos publicados de su productora | PASÓ (2 eventos) | [02-eventos-railway.png](movil/02-eventos-railway.png) |
+| Escanear una entrada dos veces (VÁLIDO y YA USADO) | No ejecutado | — |
+
+Pasos para completarlo: comprar una entrada en la web de Railway, abrir el QR en la notebook,
+elegir el evento en la app y escanearlo dos veces.
 
 | Dispositivo | Vertical | Horizontal |
 |---|---|---|
 | Celular chico (≤ 5,5") | No ejecutado | No ejecutado |
-| Celular grande (≥ 6,5") | No ejecutado | No ejecutado |
+| Celular grande (≥ 6,5") | PASÓ (ingreso y eventos) | No ejecutado (la app está fijada en vertical: `orientation: portrait`) |
 
 Si algo se rompe, corregirlo o registrarlo en [`docs/defectos.md`](../defectos.md).

@@ -1,4 +1,3 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -25,9 +24,7 @@ import {
   listarEventosParaValidar,
   validarEntrada,
 } from './src/api';
-
-const CLAVE_SERVIDOR = 'passly.servidor';
-const SERVIDOR_POR_DEFECTO = 'http://192.168.0.10:8080';
+import { hostDelServidor } from './src/config';
 
 const colores = {
   fondo: '#0F0F14',
@@ -87,25 +84,17 @@ export default function App() {
 // ---------------------------------------------------------------------------
 
 function PantallaLogin({ aviso, onIngresar }: { aviso: string; onIngresar: (s: Sesion) => void }) {
-  const [servidor, setServidor] = useState(SERVIDOR_POR_DEFECTO);
-  const [email, setEmail] = useState('validador@passly.test');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(aviso);
 
-  useEffect(() => {
-    AsyncStorage.getItem(CLAVE_SERVIDOR)
-      .then((guardado) => { if (guardado) setServidor(guardado); })
-      .catch(() => undefined);
-  }, []);
-
   async function ingresar() {
     setEnviando(true);
     setError('');
-    const destino = servidor.trim();
     try {
-      const s = await iniciarSesion(destino, email.trim(), password);
-      AsyncStorage.setItem(CLAVE_SERVIDOR, destino).catch(() => undefined);
+      const s = await iniciarSesion(email.trim(), password);
+      setPassword('');
       onIngresar(s);
     } catch (causa) {
       setError(causa instanceof Error ? causa.message : 'No se pudo ingresar.');
@@ -120,18 +109,6 @@ function PantallaLogin({ aviso, onIngresar }: { aviso: string; onIngresar: (s: S
         <Text style={estilos.marca}>Passly</Text>
         <Text style={estilos.subtitulo}>Control de acceso</Text>
 
-        <Text style={estilos.etiqueta}>Servidor</Text>
-        <TextInput
-          style={estilos.campo}
-          value={servidor}
-          onChangeText={setServidor}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          placeholder="http://192.168.x.x:8080"
-          placeholderTextColor={colores.secundario}
-        />
-
         <Text style={estilos.etiqueta}>Email</Text>
         <TextInput
           style={estilos.campo}
@@ -140,6 +117,10 @@ function PantallaLogin({ aviso, onIngresar }: { aviso: string; onIngresar: (s: S
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
+          autoComplete="email"
+          textContentType="username"
+          placeholder="validador@tuproductora.com"
+          placeholderTextColor={colores.secundario}
         />
 
         <Text style={estilos.etiqueta}>Contraseña</Text>
@@ -148,12 +129,19 @@ function PantallaLogin({ aviso, onIngresar }: { aviso: string; onIngresar: (s: S
           value={password}
           onChangeText={setPassword}
           secureTextEntry
+          autoComplete="password"
+          textContentType="password"
           onSubmitEditing={ingresar}
         />
 
         {error ? <Text style={estilos.error}>{error}</Text> : null}
 
-        <Boton texto={enviando ? 'Ingresando…' : 'Ingresar'} onPress={ingresar} deshabilitado={enviando} />
+        <Boton
+          texto={enviando ? 'Ingresando…' : 'Ingresar'}
+          onPress={ingresar}
+          deshabilitado={enviando || !email.trim() || !password}
+        />
+        <Text style={estilos.servidor}>Conectado a {hostDelServidor()}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -434,6 +422,7 @@ const estilos = StyleSheet.create({
     paddingVertical: 12,
   },
   error: { color: '#FCA5A5', fontSize: 15, marginTop: 8 },
+  servidor: { color: colores.secundario, fontSize: 12, textAlign: 'center', marginTop: 16 },
   boton: {
     backgroundColor: colores.primario,
     borderRadius: 10,

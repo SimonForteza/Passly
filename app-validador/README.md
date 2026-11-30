@@ -15,7 +15,7 @@ la entrada con la cámara del celular y lo valida contra el backend.
 
 Toda la autorización sigue en el backend: rol `VALIDADOR` + membresía en la productora del
 evento, uso único atómico en Tickets. La app solo muestra el resultado (VÁLIDO / YA USADO /
-OTRO EVENTO / INVÁLIDO). El token vive en memoria; solo se guarda la dirección del servidor.
+OTRO EVENTO / INVÁLIDO). El token vive en memoria y no se guarda nada en el celular.
 
 ## Compilar e instalar el APK (Android)
 
@@ -37,20 +37,27 @@ Para desarrollo con recarga en caliente: `npx expo run:android` con el celular c
 caracteres y el build falla en Windows (`Filename longer than 260 characters`). Los márgenes de
 las barras del sistema se resuelven en `App.tsx` con `StatusBar.currentHeight` y un margen fijo.
 
-## Conectar el celular al backend
+## A qué backend se conecta
 
-1. Celular y notebook en **la misma red**. Si la red de la facultad aísla los dispositivos,
-   compartir internet desde el celular (hotspot) y conectar la notebook ahí.
-2. IP de la notebook: `ipconfig` → "Dirección IPv4" del adaptador Wi-Fi.
-3. Permitir el puerto 8080 en el firewall de Windows (PowerShell **como administrador**, una vez):
-   ```powershell
-   New-NetFirewallRule -DisplayName "Passly 8080" -Direction Inbound -Protocol TCP -LocalPort 8080 -Action Allow
-   ```
-4. Prueba previa: en el navegador del celular abrir `http://<IP>:8080/actuator/health` → `UP`.
-5. En la app, campo **Servidor**: `http://<IP>:8080`. Queda guardado para la próxima vez.
+**Quien valida solo escribe email y contraseña.** La dirección del backend queda fija al compilar
+(`src/config.ts`): por defecto es el despliegue de Railway,
+`https://web-production-1548baed.up.railway.app`, y la pantalla de ingreso muestra el host
+("Conectado a …"). Alcanza con que el celular tenga internet: no hace falta estar en la misma red
+que la notebook ni abrir puertos.
 
-El APK permite HTTP plano (`usesCleartextTraffic`, vía `expo-build-properties`) porque el backend
-local no tiene HTTPS. La cámara nativa, a diferencia de la del navegador, no exige HTTPS.
+Seguridad (criterios de la cátedra, eje D):
+- **Solo HTTPS en el APK de release.** `usesCleartextTraffic` está en `false` y `config.ts` rechaza
+  una URL `http://` fuera de un build de desarrollo: la contraseña y el JWT nunca viajan en claro.
+- **El token vive solo en memoria.** No se guarda nada en el celular; al cerrar la app hay que
+  volver a ingresar, y un 401 (token vencido) vuelve al login.
+- **La contraseña se borra del formulario** apenas el ingreso sale bien, y no se loguea.
+- **Toda la autorización sigue en el backend:** rol `VALIDADOR`, membresía en la productora del
+  evento y uso único atómico. El límite de intentos de login (429) también aplica a la app.
+- **Sin secretos en la app:** la URL no es un secreto; claves y contraseñas viven solo en el backend.
+
+**Apuntar a otro backend** (por ejemplo, la notebook durante el desarrollo): copiar `.env.example`
+a `.env` y definir `EXPO_PUBLIC_PASSLY_API_URL`, después recompilar. Con `http://<IP>:8080` hay que
+usar un build de desarrollo (`npx expo run:android`), que admite HTTP plano; el APK de release no.
 
 ## Uso
 

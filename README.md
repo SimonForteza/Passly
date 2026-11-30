@@ -325,7 +325,7 @@ Flyway crea las tablas al arrancar; en una base vieja creada por Hibernate marca
 - [Web de demostración en Railway](https://web-production-1548baed.up.railway.app)
 - [API de demostración · cartelera](https://web-production-1548baed.up.railway.app/api/eventos)
 
-En el campo **Servidor** de la app validadora, usar el origen HTTPS de la web, sin agregar `/api`.
+La app validadora se conecta sola a ese origen HTTPS: solo pide email y contraseña.
 
 **Alcance del despliegue:** web, backend, Artemis, mock de AFIP y SMTP de prueba en Railway; base en
 Supabase. Detalle en la [guía de despliegue](docs/despliegue.md).

@@ -105,10 +105,11 @@ Passly es **un backend y dos clientes**.
   React Native** (`app-validador/`, Expo SDK 58, APK compilado local): login, elegir evento,
   escanear con la cámara nativa e ingreso manual. **No sumó ningún endpoint**: usa los mismos
   cuatro que la web (`/api/auth/login`, `/api/productoras/mias`, `/api/eventos?productora=`,
-  `/api/accesos/validaciones`), lo que prueba que la API no cambia entre una y otra. La cámara
-  nativa no exige HTTPS (la del navegador sí), por eso el celular puede hablarle al backend por
-  `http://<IP>:8080`; el APK habilita `usesCleartextTraffic` para eso. La web `/validar` queda
-  como plan B.
+  `/api/accesos/validaciones`), lo que prueba que la API no cambia entre una y otra. **Desde el 30/11 la app
+  se conecta sola a Railway por HTTPS:** quien valida solo escribe email y contraseña. La URL queda
+  fija al compilar (`app-validador/src/config.ts`, cambiable con `EXPO_PUBLIC_PASSLY_API_URL`), el
+  APK de release rechaza HTTP plano (`usesCleartextTraffic: false`) y el token vive solo en memoria.
+  La web `/validar` queda como plan B.
 
 ### Recorrido end-to-end
 

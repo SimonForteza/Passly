@@ -2,8 +2,11 @@
  * Cliente de la API de Passly para el validador.
  *
  * Usa exactamente los mismos endpoints que la pantalla web /validar: la API no cambia entre
- * la web y la app (CLAUDE.md §2). El token vive solo en memoria de la app.
+ * la web y la app (CLAUDE.md §2). El token vive solo en memoria de la app; la dirección del
+ * backend sale de `config.ts` y no la escribe quien valida.
  */
+
+import { SERVIDOR } from './config';
 
 export type Resultado = 'VALIDO' | 'YA_USADO' | 'OTRO_EVENTO' | 'INVALIDO';
 
@@ -26,7 +29,6 @@ interface ProductoraDTO {
 }
 
 export interface Sesion {
-  servidor: string;
   token: string;
   nombre: string;
 }
@@ -36,19 +38,13 @@ export class SesionVencidaError extends Error {}
 
 const TIMEOUT_MS = 8000;
 
-/** "http://ip:8080///" -> "http://ip:8080". Sin regex: SonarCloud S8786. */
-function sinBarraFinal(url: string): string {
-  let fin = url.length;
-  while (fin > 0 && url[fin - 1] === '/') fin--;
-  return url.slice(0, fin);
-}
-
-async function pedir<T>(servidor: string, ruta: string, opciones: RequestInit = {}, token?: string): Promise<T> {
+async function pedir<T>(ruta: string, opciones: RequestInit = {}, token?: string): Promise<T> {
+  if (SERVIDOR.error) throw new Error(SERVIDOR.error);
   const controlador = new AbortController();
   const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_MS);
   let respuesta: Response;
   try {
-    respuesta = await fetch(sinBarraFinal(servidor) + ruta, {
+    respuesta = await fetch(SERVIDOR.url + ruta, {
       ...opciones,
       signal: controlador.signal,
       headers: {
@@ -58,7 +54,7 @@ async function pedir<T>(servidor: string, ruta: string, opciones: RequestInit = 
       },
     });
   } catch {
-    throw new Error('No llego al servidor. Revisá la dirección, que el backend esté corriendo y que el celular esté en la misma red.');
+    throw new Error('No se pudo conectar con Passly. Revisá que el celular tenga internet y probá de nuevo.');
   } finally {
     clearTimeout(temporizador);
   }
@@ -77,20 +73,20 @@ async function pedir<T>(servidor: string, ruta: string, opciones: RequestInit = 
   return (await respuesta.json()) as T;
 }
 
-export async function iniciarSesion(servidor: string, email: string, password: string): Promise<Sesion> {
-  const r = await pedir<{ token: string; usuario: { nombre: string } }>(servidor, '/api/auth/login', {
+export async function iniciarSesion(email: string, password: string): Promise<Sesion> {
+  const r = await pedir<{ token: string; usuario: { nombre: string } }>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   });
-  return { servidor, token: r.token, nombre: r.usuario.nombre };
+  return { token: r.token, nombre: r.usuario.nombre };
 }
 
 /** Eventos publicados de las productoras de quien valida, igual que la web /validar. */
 export async function listarEventosParaValidar(sesion: Sesion): Promise<EventoDTO[]> {
-  const productoras = await pedir<ProductoraDTO[]>(sesion.servidor, '/api/productoras/mias', {}, sesion.token);
+  const productoras = await pedir<ProductoraDTO[]>('/api/productoras/mias', {}, sesion.token);
   const grupos = await Promise.all(
     productoras.map((p) =>
-      pedir<EventoDTO[]>(sesion.servidor, `/api/eventos?productora=${p.id}`, {}, sesion.token),
+      pedir<EventoDTO[]>(`/api/eventos?productora=${p.id}`, {}, sesion.token),
     ),
   );
   return grupos
@@ -101,7 +97,6 @@ export async function listarEventosParaValidar(sesion: Sesion): Promise<EventoDT
 
 export function validarEntrada(sesion: Sesion, idEvento: number, contenidoQr: string): Promise<ValidacionDTO> {
   return pedir<ValidacionDTO>(
-    sesion.servidor,
     '/api/accesos/validaciones',
     { method: 'POST', body: JSON.stringify({ idEvento, contenidoQr }) },
     sesion.token,
