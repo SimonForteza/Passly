@@ -2331,6 +2331,32 @@ button:disabled {
 .dialogo-carrito .modal-reserva {
   width: 100%;
 }
+/* Ruedita del botón de pago mientras la pasarela responde. */
+.contenido-procesando {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.spinner {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radio-pill);
+  animation: girar 0.8s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
 .tarjeta-productora {
   grid-template-columns: 3.5rem minmax(0, 1fr);
   align-items: start;
