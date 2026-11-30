@@ -1,74 +1,76 @@
-%% Diagrama de integración (SOA) de Passly — PAS-27.
-%% Fuente editable. Regenerar los exports desde la raíz del repo:
-%%   npx -y @mermaid-js/mermaid-cli@11 -i docs/diagramas/integracion-soa.mmd -o docs/diagramas/integracion-soa.png -s 2 -b white
-%%   npx -y @mermaid-js/mermaid-cli@11 -i docs/diagramas/integracion-soa.mmd -o docs/diagramas/integracion-soa.svg -b white
-%% Convención: línea continua = implementado en main; línea punteada + gris = planificado.
+%% Diagrama de integración (SOA) de Passly — PAS-27, actualizado en PAS-65 (29/11).
+%% Fuente editable. Los exports (PNG y SVG) se regeneran desde este archivo; no se editan a mano.
+%% Todas las aristas están implementadas. Gris fino = llamada en proceso; negro grueso = entre procesos.
 flowchart LR
     subgraph CLI["Clientes"]
-        WEB["App web<br/>comprador · organizador"]
-        VAL["Pantalla web /validar<br/>validador (cámara)"]
+        WEB["App web (React)<br/>comprador · organizador · validador"]
+        APP["App móvil (React Native)<br/>validador"]
     end
 
     subgraph BE["Backend Passly — monolito modular (Spring Boot + Modulith)"]
-        SEG["seguridad<br/>HTTP Basic + @PreAuthorize"]
-        VEN["ventas<br/>Facade · stateful"]
-        EVE["eventos"]
+        SEG["seguridad<br/>JWT + @PreAuthorize · 429"]
+        VEN["ventas<br/>Facade · carrito stateful"]
+        EVE["eventos<br/>State"]
         PRO["productoras"]
         USU["usuarios"]
         TIC["tickets<br/>QR firmado"]
-        PAG["pagos<br/>Adapter REST"]
+        PAG["pagos<br/>Adapter REST + Resilience4j"]
         FAC["facturacion<br/>Adapter SOAP"]
         ACC["accesos"]
-        NOT["notificaciones<br/>outbox de correo"]
+        NOT["notificaciones<br/>cola de correo"]
+        MEN["mensajeria<br/>outbox"]
+        ASI["asistente<br/>Port de IA"]
     end
 
-    subgraph MQ["ActiveMQ Artemis (Docker)"]
+    subgraph MQ["ActiveMQ Artemis"]
         Q[("COLA P2P<br/>orden.pagada")]
-        T{{"TÓPICO pub/sub<br/>ticket.emitido"}}
+        T{{"TÓPICO<br/>ticket.emitido"}}
+        DLQ[("DLQ")]
     end
 
     subgraph EXT["Sistemas externos"]
-        PSP["Pasarela de pago<br/>(mock in-process)"]
-        AFIP["AFIP WSFE<br/>(SOAP / WSDL)"]
-        SMTP["Servidor SMTP<br/>(Mailpit en desarrollo)"]
+        PSP["Pasarela de pago<br/>mock · Mercado Pago sandbox"]
+        AFIP["AFIP (SOAP / WSDL)<br/>mock con TLS"]
+        SMTP["Servidor SMTP<br/>Mailpit en desarrollo"]
+        GW["ia-gateway (Node)"]
+        LLM["Proveedor del modelo"]
     end
 
-    %% Clientes -> backend (síncrono, REST)
-    WEB -- "REST/JSON síncrono" --> SEG
-    VAL -- "REST/JSON síncrono" --> SEG
+    WEB -- "REST/JSON + JWT" --> SEG
+    APP -- "REST/JSON + JWT" --> SEG
     SEG --> VEN
     SEG --> ACC
+    SEG --> ASI
 
-    %% Llamadas en proceso entre módulos (síncronas, verificadas por Modulith)
     VEN --> EVE
     VEN --> USU
     VEN -- "misma TX" --> TIC
     VEN --> PAG
-    VEN -- "misma TX" --> NOT
+    VEN -- "misma TX" --> MEN
+    TIC -- "misma TX" --> MEN
     EVE --> PRO
     PRO --> USU
     PRO --> NOT
     ACC --> TIC
+    EVE -. "EventoCancelado" .-> VEN
 
-    %% Salientes a externos
-    PAG -- "REST saliente síncrono" --> PSP
-    NOT -- "SMTP asíncrono, reintento" --> SMTP
-    FAC -. "SOAP síncrono (pendiente)" .-> AFIP
+    PAG -- "REST, 5 s, circuit breaker" --> PSP
+    FAC -- "SOAP, 5 s, Fault, sin DTD" --> AFIP
+    NOT -- "SMTP con reintento" --> SMTP
+    ASI -- "HTTP, 5 s" --> GW
+    GW -- "HTTPS, 4,5 s" --> LLM
 
-    %% Mensajería JMS
-    VEN -- "JMS async, AFTER_COMMIT" --> Q
-    Q -- "JMS, 1 consumidor" --> FAC
-    TIC -. "JMS async (pendiente)" .-> T
-    T -. "suscriptor" .-> NOT
-    T -. "suscriptor" .-> ACC
+    MEN -- "JMS" --> Q
+    MEN -- "JMS" --> T
+    Q -- "1 consumidor" --> FAC
+    T -- "suscriptor" --> NOT
+    T -- "suscriptor" --> ACC
+    Q -. "3 entregas fallidas" .-> DLQ
 
-    classDef pendiente fill:#f2f2f2,stroke:#999,stroke-dasharray:4 3,color:#666
     classDef broker fill:#fff4e0,stroke:#d08a00,color:#222
     classDef externo fill:#eaf2ff,stroke:#3a6fd8,color:#222
-    class T,AFIP pendiente
-    class Q broker
-    class PSP,SMTP externo
+    class Q,T,DLQ broker
+    class PSP,AFIP,SMTP,GW,LLM externo
 
-    %% Aristas en proceso (2-12) en gris fino; integraciones reales (clientes, externos, JMS) gruesas
-    linkStyle 2,3,4,5,6,7,8,9,10,11,12 stroke:#9aa3b5,stroke-width:1px
-    linkStyle 0,1,13,14,16,17 stroke:#222,stroke-width:2.5px
+    linkStyle 2,3,4,5,6,7,8,9,10,11,12,13,14,15 stroke:#9aa3b5,stroke-width:1px
+    linkStyle 0,1,16,17,18,19,20,21,22,23,24,25 stroke:#222,stroke-width:2.5px
