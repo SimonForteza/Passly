@@ -43,14 +43,16 @@ export function SelectorDeProductora({
         aria-haspopup="menu"
         aria-expanded={abierto}
         aria-controls="lista-de-productoras"
-        aria-label={`Productora: ${actual.nombreComercial}. Cambiar de productora`}
         onClick={alternar}
       >
         <Inicial productora={actual} />
+        {/* DEF-011: sin aria-label, el nombre accesible empieza por el texto visible (WCAG 2.5.3),
+            así el control por voz lo encuentra diciendo lo que se ve. */}
         <span className="selector-productora-textos">
           <strong>{actual.nombreComercial}</strong>
           <span>{NOMBRE_DE_ROL[actual.rol]}</span>
         </span>
+        <span className="sr-only">, cambiar de productora</span>
         <Icono nombre="chevrones" tamanio={16} />
       </button>
 

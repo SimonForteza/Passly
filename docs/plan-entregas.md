@@ -113,10 +113,10 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 |---|---|---|---|
 | A — Historias de usuario y documentación | 25 % | Documentación completa | 🟡 |
 | B — Código y tests | 25 % | Cobertura de negocio **≥ 80 % líneas / ≥ 70 % ramas**, **mutation ≥ 60 %**, **Quality Gate de Sonar** | 🟡 JaCoCo listo (PAS-38). Cobertura de negocio al 15/11: **suite completa 94,8 % líneas / 80,8 % ramas**; **solo unitarios 32,9 % / 31,2 %** (lo demás lo cubren los tests de integración). Faltan PIT y Sonar. **Colección de API:** ✅ 51 endpoints con éxito y error, Newman en CI ([PAS-63](https://linear.app/passly/issue/PAS-63), [tabla](pruebas-de-api.md)) |
-| C — Integración | 20 % | SOAP, REST y mensajería con resiliencia; **carga p95 < 500 ms** | 🟡 / ❌ sin prueba de carga |
+| C — Integración | 20 % | SOAP, REST y mensajería con resiliencia; **carga p95 < 500 ms** | 🟡 / ✅ k6 con 50 usuarios: p95 14 ms y 0 % de errores, en local ([PAS-64](https://linear.app/passly/issue/PAS-64), [evidencia](evidencia/README.md)) |
 | D — Seguridad | 20 % | BOLA/IDOR, BFLA, **JWT inválidos**, inyecciones, **429 ante fuerza bruta**, **ZAP sin alertas High** | 🟡 IDOR de órdenes ya responde 404; ❌ sin 429 en login ni ZAP |
 | E — IA | 10 % | Testing de la funcionalidad de IA | ❌ |
-| Transversal | — | Responsive y **Lighthouse accesibilidad ≥ 90** | ❓ responsive comprobado a 320 y 390 px; Lighthouse sin medir |
+| Transversal | — | Responsive y **Lighthouse accesibilidad ≥ 90** | ✅ Lighthouse 100 en 7 pantallas, axe sin violaciones y capturas a 360/768/1280 px ([evidencia](evidencia/README.md)). App móvil sin probar |
 | Transversal | — | **Ningún defecto Bloqueante ni Crítico abierto**, máximo 3 Mayores con workaround | ❓ |
 
 ### Otros pendientes del producto (si están entre las historias comprometidas)

@@ -1,0 +1,25 @@
+     ✓ cartelera 200
+     ✓ detalle 200
+     ✓ validacion 200
+     ✓ validacion VALIDO o YA_USADO
+
+     checks.........................: 100.00% ✓ 59200      ✗ 0    
+     data_received..................: 49 MB   161 kB/s
+     data_sent......................: 11 MB   36 kB/s
+     http_req_blocked...............: avg=9.17µs  min=1.21µs   med=3.65µs  max=5.99ms   p(90)=6.87µs   p(95)=12.1µs 
+     http_req_connecting............: avg=2.79µs  min=0s       med=0s      max=3.5ms    p(90)=0s       p(95)=0s     
+   ✓ http_req_duration..............: avg=5.17ms  min=817.73µs med=3.37ms  max=107.52ms p(90)=10.41ms  p(95)=14.04ms
+     ✓ { endpoint:cartelera }.......: avg=3.77ms  min=958.97µs med=2.49ms  max=79.94ms  p(90)=7.24ms   p(95)=11.17ms
+     ✓ { endpoint:detalle }.........: avg=2.89ms  min=817.73µs med=1.66ms  max=69.31ms  p(90)=5.8ms    p(95)=8.6ms  
+     ✓ { endpoint:validacion }......: avg=8.85ms  min=3.06ms   med=7.15ms  max=107.52ms p(90)=13.88ms  p(95)=18.55ms
+       { expected_response:true }...: avg=5.17ms  min=817.73µs med=3.37ms  max=107.52ms p(90)=10.41ms  p(95)=14.04ms
+   ✓ http_req_failed................: 0.00%   ✓ 0          ✗ 44406
+     http_req_receiving.............: avg=87.41µs min=15.28µs  med=52.2µs  max=6.56ms   p(90)=130.62µs p(95)=193.9µs
+     http_req_sending...............: avg=19.91µs min=3.38µs   med=11.86µs max=8.52ms   p(90)=22.93µs  p(95)=35.79µs
+     http_req_tls_handshaking.......: avg=0s      min=0s       med=0s      max=0s       p(90)=0s       p(95)=0s     
+     http_req_waiting...............: avg=5.07ms  min=730.81µs med=3.24ms  max=107.4ms  p(90)=10.27ms  p(95)=13.87ms
+     http_reqs......................: 44406   147.463228/s
+     iteration_duration.............: avg=1.01s   min=1s       med=1.01s   max=1.16s    p(90)=1.02s    p(95)=1.03s  
+     iterations.....................: 14800   49.147768/s
+     vus............................: 50      min=50       max=50 
+     vus_max........................: 50      min=50       max=50 

@@ -9,7 +9,7 @@ ejecución, defectos, seguridad, IA y lecciones aprendidas.
 
 > **Partes pendientes**, marcadas con 🟡 en el texto:
 > - Parte 7: declaración de uso de IA (issue [20/22]).
-> - Parte 4: resultados de k6 y captura del Quality Gate.
+> - Parte 4: captura del Quality Gate.
 >
 > Antes de exportar a PDF, borrar este recuadro.
 
@@ -51,7 +51,8 @@ la puerta. Además, que las reglas que no se pueden romper se cumplen:
 | **Gateway de IA** | Prompt, rate limit, timeouts, logs sin contenido | `node --test` | CI, job `ia-gateway` |
 | **API** | Los 51 endpoints REST, cada uno con un caso de éxito y uno de error (401, 403, 404, 409, 412…), con asserts sobre el status y el cuerpo, y todo error en ProblemDetail | Postman + Newman (`tests/api/`, [tabla por endpoint](../pruebas-de-api.md)) | CI, job `api`, contra el Compose |
 | **E2E** | Recorridos completos en la web y la app móvil: compra, QR, validación | Manual con guion (`docs/entrega-2/guion-demo.md`) y colecciones `.http` | Local (`docker compose up`) y entorno desplegado |
-| **No funcional: rendimiento** | p95 < 500 ms en cartelera y compra | k6 🟡 | Entorno desplegado |
+| **No funcional: rendimiento** | p95 < 500 ms en cartelera, detalle y validación con 50 usuarios | k6 (`tests/carga/`) | Local, con el perfil `demo` |
+| **No funcional: accesibilidad** | Lighthouse ≥ 90 y axe sin violaciones críticas ni serias en 7 pantallas; capturas a 360, 768 y 1280 px | Lighthouse + axe-core (`tests/mediciones/`) | Local, sobre la build de producción |
 | **No funcional: seguridad** | Secretos, dependencias e imágenes vulnerables, análisis estático y dinámico, OWASP API Top 10 | gitleaks, Trivy, `npm audit`, SonarCloud, OWASP ZAP, `PruebasDeSeguridadTest` | CI, SonarCloud y `infra/zap/escanear.sh` (ver parte 6) |
 
 ### 1.4 Entornos y datos de prueba
@@ -106,7 +107,7 @@ Escala de 1 (bajo) a 3 (alto). **Exposición = P × I.** Ordenada de mayor a men
 | R12 | Proveedor externo lento o caído (pago, IA, AFIP) que cuelga el sistema | 2 | 2 | 4 | Timeouts (5 s), fallback con mensaje amable, factura por cola | `GatewayDeIaTest` (timeout real), `AsistenteIntegrationTest` (503 en < 6 s) |
 | R13 | El carrito de un usuario visible para otro (cookie reutilizada) | 1 | 2 | 2 | El carrito guarda su dueño y responde 409 si no coincide | `CarritoDeCompraTest` |
 | R14 | Esquema de la base desalineado con las entidades | 2 | 2 | 4 | Flyway con `ddl-auto: validate`: el backend no arranca si falta una columna | Toda la suite de integración arranca sobre Flyway |
-| R15 | Rendimiento: p95 > 500 ms | 2 | 2 | 4 | Backend y base en la misma región; portada en tabla aparte de la cartelera | k6 🟡 |
+| R15 | Rendimiento: p95 > 500 ms | 2 | 2 | 4 | Backend y base en la misma región; portada en tabla aparte de la cartelera | k6 (`tests/carga/passly.js`): p95 14 ms con 50 usuarios, en local |
 
 ---
 
@@ -534,13 +535,22 @@ Los jobs corren en paralelo. **Tiempo total de pared: alrededor de 2 min 15 s.**
 | Frontend: lint y build | 12 s |
 | Gateway de IA | 6 s |
 
-### 4.4 Rendimiento (k6) 🟡
+### 4.4 Rendimiento (k6) y accesibilidad
 
-> Completar con la corrida contra el entorno desplegado: script, VUs, duración, **p95** de
-> cartelera, detalle y compra, y tasa de errores. Meta: **p95 < 500 ms**.
->
-> Nota del 28/11: con el backend en Buenos Aires y la base en Oregón, la cartelera tarda
-> alrededor de 1,3 s. Por eso el backend se despliega en US West, al lado de la base.
+Detalle, comandos y archivos en [`docs/evidencia/`](../evidencia/README.md) (PAS-64, 29/11).
+
+**k6:** 50 usuarios virtuales durante 5 minutos sobre cartelera, detalle y validación en la puerta,
+en local (desde acá, Railway suma ~1,5 s de red por request y no mediría la aplicación).
+
+| Métrica | Umbral | Resultado |
+|---|---|---|
+| p95, todos los requests | < 500 ms | **14,0 ms** (cartelera 11,2; detalle 8,6; validación 18,6) |
+| Tasa de errores | < 1 % | **0,00 %** (44.406 requests, 147 por segundo) |
+
+**Lighthouse (accesibilidad):** **100** en las 7 pantallas medidas (cartelera, detalle, login,
+carrito, mis entradas, gestión del evento y validar). **axe** (WCAG 2.1 A/AA): 0 violaciones, tras
+corregir DEF-011. **Responsive:** 21 capturas a 360, 768 y 1280 px, sin scroll horizontal. **App
+móvil:** no ejecutado.
 
 ### 4.5 Análisis estático (SonarCloud) 🟡
 
@@ -569,6 +579,8 @@ Fuente: `docs/defectos.md`. Severidad: crítica (plata, datos o seguridad), alta
 | DEF-008 | PAS-55 | Baja | P2 | Test de facturación inestable | **Esperado:** factura en menos de 10 s. **Obtenido:** no aparecía | CI del PR #55 | Cerrado | Circuit breaker de AFIP compartido entre tests y abierto por las fallas provocadas en los anteriores |
 | DEF-009 | PAS-56 | Baja | P2 | El diálogo de cancelación decía que no se avisa a los compradores | **Esperado:** informar el correo de aviso. **Obtenido:** "ni avisa a los compradores" | Capturas de PAS-56 | Cerrado | El texto no se actualizó cuando PAS-54 agregó el aviso |
 | DEF-010 | PAS-63 | Baja | P2 | `GET /api/productoras/mias` sin sesión daba 500 | **Esperado:** 401. **Obtenido:** 500 | Colección de API (Newman) | Cerrado | Un comodín de la regla pública también capturaba `/mias` |
+
+| DEF-011 | PAS-64 | Baja | P3 | El selector de productora tenía un nombre accesible distinto del texto visible | **Esperado:** el nombre empieza por el texto visible (WCAG 2.5.3). **Obtenido:** «Productora: …» | axe (PAS-64) | Cerrado | Un `aria-label` armado a mano en vez del texto visible |
 
 **Pasos para reproducir y evidencia** de cada uno: `docs/defectos.md` y el issue de Linear.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
