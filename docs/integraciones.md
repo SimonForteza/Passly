@@ -144,4 +144,4 @@ llamadas a externos quedan **fuera** de ese límite a propósito:
 > El plan completo con fechas y responsables está en [plan-entregas.md](plan-entregas.md).
 
 Al cambiar una integración, actualizar **la tabla, el `.mmd` y sus exports PNG/SVG** en el mismo
-commit. El PDF de `entrega-c2/` es la foto del 19/10 y no se regenera.
+commit.

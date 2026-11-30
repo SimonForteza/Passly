@@ -884,7 +884,6 @@ passly/
 │   ├── manual-de-usuario.md ← manual por rol, sin jerga, con capturas de la app real (PAS-28)
 │   ├── manual/img/        ← capturas del manual (perfil demo, base limpia)
 │   ├── diagramas/         ← integracion-soa.mmd (fuente Mermaid) + .png/.svg exportados
-│   ├── entrega-c2/        ← PDF del Checkpoint 2 + pdf.css + README con el comando para regenerarlo
 │   ├── entrega-final/     ← ENTREGA FINAL: Passly_Informe_Final_Grupo2.pdf, Passly_Manual_de_Usuario_Grupo2.pdf,
 │   │                        testing.md, declaracion-ia.md. latex/: fuentes .tex, diagramas PlantUML, capturas,
 │   │                        Dockerfile y compilar.sh (regenera todo con Docker)
@@ -933,7 +932,7 @@ passly/
 > en un clon recién hecho. Los `.md` de `docs/` listados como aspiracionales todavía
 > no están escritos: hoy `docs/` contiene los DDL de referencia (`ddl-eventos.sql`,
 > `ddl-productoras.sql`, `ddl-pagos.sql`, `ddl-ventas.sql`), `http/`, `modulith/` y `adr/`,
-> más `integraciones.md`, `diagramas/` y `entrega-c2/` (PAS-27), y `funcional.md`,
+> más `integraciones.md` y `diagramas/` (PAS-27), y `funcional.md`,
 > `manual-de-usuario.md` y `manual/img/` (PAS-28).
 
 ---
