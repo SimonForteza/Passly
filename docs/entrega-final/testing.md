@@ -7,12 +7,17 @@
 Este documento sigue la estructura de ISO/IEC/IEEE 29119-3 y tiene 8 partes: plan, trazabilidad, casos,
 ejecución, defectos, seguridad, IA y lecciones aprendidas.
 
-> **Partes pendientes**, marcadas con 🟡 en el texto:
-> - Parte 4.5: captura del Quality Gate sobre el tag.
-> - Parte 7.1: resultados de EV-01 a EV-05 (solo con API key).
-> - Parte 7.2: completar en `declaracion-ia.md` las partes de Simón, Juan y Federico.
->
-> Antes de exportar a PDF, borrar este recuadro.
+**Enlaces:**
+
+- Repositorio: https://github.com/SimonForteza/Passly (tags `v1.0-final` y `v1.0-testing`)
+- CI sobre el tag: https://github.com/SimonForteza/Passly/actions/runs/46485065956
+- Tablero (Linear, aceptado por la cátedra en lugar de Jira): https://linear.app/passly/team/PAS. Defectos con la
+  etiqueta `Bug`, casos con `Caso de prueba`, y cada uno con su `HU-XX` o `Transversal`.
+- SonarCloud: https://sonarcloud.io/project/overview?id=SimonForteza_Passly
+- Colección de Postman: `tests/api/passly.postman_collection.json` (corre con Newman en el job `api` del CI)
+- Reportes: artefactos de cada corrida del CI (cobertura JaCoCo, PIT, Surefire, Newman y Playwright),
+  `docs/evidencia/` (k6, Lighthouse, axe, responsive y app móvil) e `infra/zap/reportes/` (ZAP baseline y activo
+  autenticado)
 
 ---
 
@@ -118,6 +123,10 @@ Historia → criterio → caso → test → resultado → evidencia → defecto.
 [funcional.md](../funcional.md); las historias contra sus issues, en [trazabilidad.md](../trazabilidad.md).
 
 **CI #46338610356 (commit `0edeaad`, 30/11):** https://github.com/SimonForteza/Passly/actions/runs/46338610356
+
+Los tests citados con esa corrida también pasaron en el CI sobre el tag `v1.0-final`
+([#46485065956](https://github.com/SimonForteza/Passly/actions/runs/46485065956), commit `8fa8a6d`) y en las 3
+corridas locales del 30/11 (parte 4). Los casos que se sumaron después citan su propia corrida.
 
 Un **PASÓ** solo figura con evidencia. Lo que no se ejecutó dice **No ejecutado**. En la columna defecto, `—`
 significa que no hay ningún defecto registrado para ese criterio ([defectos.md](../defectos.md)).
@@ -506,24 +515,27 @@ del criterio.
 
 ## 4. Informe de ejecución
 
-Corrida de referencia: [CI #46338610356 (commit `0edeaad`, 30/11)](https://github.com/SimonForteza/Passly/actions/runs/46338610356) sobre `develop`. Los 7 jobs del workflow `CI` y el de
-fronteras de Modulith terminaron en verde. El tag se crea sobre ese mismo código.
+Corrida de referencia: [CI #46485065956 sobre el tag `v1.0-final` (commit `8fa8a6d`, 30/11)](https://github.com/SimonForteza/Passly/actions/runs/46485065956).
+Los 7 jobs del workflow `CI` terminaron en verde. Después del tag solo cambió documentación, sin código.
+Los números de esta parte salen de esa corrida. Además, el 30/11 se repitió la suite del backend 3 veces seguidas
+desde un clon limpio, con JDK 21, Postgres real y Artemis en Testcontainers: 388 de 388 las tres veces, con
+resultados idénticos test por test.
 
 ### 4.1 Totales por nivel
 
 | Nivel | Ejecutados | Pasados | Fallados | Bloqueados u omitidos |
 |---|---|---|---|---|
-| Unitario (backend) | 217 | 217 | 0 | 0 |
-| Integración, contrato del lado consumidor y arquitectura (backend) | 156 | 156 | 0 | 0 |
+| Unitario (backend) | 226 | 226 | 0 | 0 |
+| Integración, contrato del lado consumidor y arquitectura (backend) | 162 | 162 | 0 | 0 |
 | Gateway de IA (`node --test`) | 18 | 18 | 0 | 0 |
-| API (Newman): pedidos / aserciones | 150 / 279 | 150 / 279 | 0 | 0 |
-| Contrato OpenAPI (Schemathesis): operaciones | 49 | 49 | 0 | 0 |
+| API (Newman): pedidos / aserciones | 163 / 289 | 163 / 289 | 0 | 0 |
+| Contrato OpenAPI (Schemathesis): operaciones | 51 | 51 | 0 | 0 |
 | Contrato WSDL (mock de AFIP): verificaciones | 21 | 21 | 0 | 0 |
-| E2E (Playwright), cada uno 3 veces sobre Compose limpios | 9 | 9 | 0 | 0 |
-| **Total de tests automatizados (backend, gateway y E2E)** | **400** | **400** | **0** | **0** |
+| E2E (Playwright), cada uno 3 veces sobre Compose limpios | 11 | 11 | 0 | 0 |
+| **Total de tests automatizados (backend, gateway y E2E)** | **417** | **417** | **0** | **0** |
 
-Schemathesis genera en cada corrida unos 2.000 pedidos a partir del contrato (en la corrida local del 30/11, 2.190,
-todos conformes). La evaluación de la IA con el modelo real (EV-01 a EV-05) **no se ejecutó**: necesita API key (parte 7.1).
+Schemathesis genera en cada corrida unos 2.000 pedidos a partir del contrato (en la corrida del tag, 2.345, todos
+conformes). La evaluación de la IA con el modelo real (EV-01 a EV-05) **no se ejecutó**: necesita API key (parte 7.1).
 
 **Tests inestables: 0.** El job E2E corre la suite 3 veces con `failOnFlakyTests`. DEF-002, DEF-007 y DEF-008 fueron
 tests inestables y están corregidos. DEF-014 (dos tests que fallan con Java 25) no es inestabilidad: con Java 21, el
@@ -533,27 +545,33 @@ del CI y de la imagen, pasan siempre.
 
 | Métrica | Valor | Umbral |
 |---|---|---|
-| Cobertura de líneas, capa de negocio (JaCoCo) | **97,0 %** | 80 % |
-| Cobertura de ramas, capa de negocio (JaCoCo) | **86,5 %** | 70 % |
-| Mutation score (PIT, negocio y dominio de eventos) | **64 %** (328 de 513 mutantes) | 60 % |
-| Fuerza de los tests (PIT: mutantes cubiertos que mueren) | 90 % (328 de 366) | — |
+| Cobertura de líneas, capa de negocio (JaCoCo) | **96,8 %** | 80 % |
+| Cobertura de ramas, capa de negocio (JaCoCo) | **85,8 %** | 70 % |
+| Mutation score (PIT, negocio y dominio de eventos) | **64 %** (337 de 530 mutantes) | 60 % |
+| Fuerza de los tests (PIT: mutantes cubiertos que mueren) | 89 % (337 de 378) | — |
+
+**Mutación manual (30/11):** se rompieron a mano cinco reglas del dominio, una por vez, y en cada caso al menos un
+test falló. Permitir republicar un evento: `MatrizDeEstadosDeEventoTest`. Correr el límite de cupo:
+`TipoEntradaTest`, `DescuentoDeCupoTest` y otros 2. Permitir bajar el cupo por debajo de lo vendido:
+`TipoEntradaTest`. Duplicar el tamaño máximo de portada: `ValidadorDePortadaTest`. Quitar el uso único del QR:
+`AccesosIntegrationTest` (2 tests).
 
 Los dos umbrales rompen el build: `jacoco:check` en `./mvnw verify` y el job `mutation`. PIT pasó de 36 % a 65 % al
 sumar los unitarios de negocio (así se encontró DEF-004); bajó a 64 % al sumar código nuevo de IA y mensajería.
 
 ### 4.3 Tiempos del pipeline
 
-Los jobs corren en paralelo. **Tiempo total de pared: 7 min 16 s** (umbral: 15 min). Lo marca el E2E.
+Los jobs corren en paralelo. **Tiempo total de pared: 8 min 4 s** (umbral: 15 min). Lo marca el E2E.
 
 | Job | Duración |
 |---|---|
-| E2E: 3 Compose limpios + Playwright y ZAP baseline | 7 min 16 s |
-| Backend: tests, cobertura con umbral y Trivy del jar | 3 min 18 s |
-| API: Compose + Newman + contrato WSDL + Schemathesis | 2 min 49 s |
-| Mutation testing (PIT) | 2 min 24 s |
-| Seguridad: gitleaks en todo el historial y Trivy de lockfiles | 28 s |
-| Frontend: lint y build | 20 s |
-| Gateway de IA | 8 s |
+| E2E: 3 Compose limpios + Playwright y ZAP baseline | 8 min 1 s |
+| Backend: tests, cobertura con umbral y Trivy del jar | 3 min 14 s |
+| API: Compose + Newman + contrato WSDL + Schemathesis | 3 min 14 s |
+| Mutation testing (PIT) | 2 min 4 s |
+| Seguridad: gitleaks en todo el historial y Trivy de lockfiles | 17 s |
+| Frontend: lint y build | 18 s |
+| Gateway de IA | 11 s |
 
 ### 4.4 Rendimiento (k6) y accesibilidad
 
@@ -567,19 +585,33 @@ en local (desde acá, Railway suma ~1,5 s de red por request y no mediría la ap
 | p95, todos los requests | < 500 ms | **14,0 ms** (cartelera 11,2; detalle 8,6; validación 18,6) |
 | Tasa de errores | < 1 % | **0,00 %** (44.406 requests, 147 por segundo) |
 
+Repetida el 30/11 sobre el código del tag, en local: p95 **24,5 ms** (cartelera 21,2; detalle 12,6; validación
+28,9) y 0,00 % de errores en 43.806 requests.
+
 **Lighthouse (accesibilidad):** **100** en las 7 pantallas medidas (cartelera, detalle, login,
 carrito, mis entradas, gestión del evento y validar). **axe** (WCAG 2.1 A/AA): 0 violaciones, tras
 corregir DEF-011. **Responsive:** 21 capturas a 360, 768 y 1280 px, sin scroll horizontal. **App
-móvil:** no ejecutado.
+móvil:** prueba manual el 30/11 con el APK de release contra Railway (CP-11-08 y `docs/evidencia/README.md`,
+sección 4). No tiene pruebas automatizadas.
 
-### 4.5 Análisis estático (SonarCloud) 🟡
+### 4.5 Análisis estático (SonarCloud)
 
-> 🟡 Pegar la **captura del Quality Gate** sobre `main` después del merge del 30/11.
+Proyecto: [SimonForteza_Passly](https://sonarcloud.io/project/overview?id=SimonForteza_Passly). El análisis corre
+en cada push y en el commit del tag figura el check "SonarCloud Code Analysis" en verde. Valores al 30/11, leídos
+de la API pública de SonarCloud (`api/qualitygates/project_status` y `api/measures/component`):
 
-Estado al 30/11 (API pública de SonarCloud): **Quality Gate aprobado**, 0 bugs, 0 vulnerabilidades, 0 security
-hotspots sin revisar, duplicación 0,2 %, ratings A en confiabilidad, seguridad y mantenibilidad. Los 5 code smells
-abiertos (regla S8786, expresiones regulares con retroceso costoso) se corrigieron en `develop` y se cierran con el
-análisis de `main`. Las 2 vulnerabilidades `S5332` (URL `http://` de la red local en la app móvil) están
+| Criterio del PDF | Umbral | Resultado |
+|---|---|---|
+| Quality Gate | Aprobado | **Aprobado (OK)** |
+| Bugs Blocker o Critical | 0 | **0** (0 bugs en total) |
+| Vulnerabilidades | 0 | **0** |
+| Duplicación | ≤ 3 % | **0,2 %** |
+| Rating de confiabilidad | A | **A** |
+| Rating de seguridad | A | **A** |
+| Security hotspots revisados | 100 % | **100 %** |
+
+Rating de mantenibilidad A, con 0 code smells abiertos. Los 5 de la regla S8786 (expresiones regulares con
+retroceso costoso) se corrigieron antes del tag. Las 2 vulnerabilidades `S5332` (URL `http://` de la red local en la app móvil) están
 **Accepted**, con justificación: la cámara nativa no exige HTTPS y la URL se configura en la app.
 
 ---
@@ -736,8 +768,9 @@ Es el asistente que sugiere la descripción de un evento, a través de un gatewa
   - Error del proveedor → 502 sin reenviar el cuerpo.
 - **Evaluación con el modelo real:** EV-01 a EV-05, con criterio de aprobación medible, automatizados en
   `ia-gateway/evaluacion/evaluar.mjs` (`IA_API_KEY=<key> npm run evaluar`; el resultado queda en
-  `docs/evidencia/ia-evaluacion.json`). 🟡 **No ejecutado:** el equipo no tiene API key. Sin key, la
-  funcionalidad responde el fallback, y eso sí está probado (lista de arriba).
+  `docs/evidencia/ia-evaluacion.json`). **No ejecutado, NO VERIFICABLE:** el equipo no tiene API key, así
+  que no se declara ningún resultado de EV-01 a EV-05. Sin key, la funcionalidad responde el fallback, y eso sí
+  está probado (lista de arriba), igual que las defensas contra injection con un proveedor simulado.
 - **Respuestas incompletas del modelo:** el gateway pide la respuesta sin pensamiento extendido y trata como
   falla un `stop_reason` distinto de `end_turn` (`max_tokens` o `refusal`), así que una descripción cortada a la
   mitad nunca llega al organizador. Tests en `gateway.test.mjs`.
@@ -748,7 +781,7 @@ Es el asistente que sugiere la descripción de un evento, a través de un gatewa
 
 Está en [`declaracion-ia.md`](declaracion-ia.md) (secciones 8.1 y 8.2): herramienta y versión por
 integrante, para qué se usó, prompts representativos, qué se aceptó y qué se descartó, cómo se
-verificó y los casos en que la IA se equivocó. 🟡 Faltan las partes de Simón, Juan y Federico.
+verificó y los casos en que la IA se equivocó. Están completas las partes de los cuatro integrantes.
 
 ---
 
