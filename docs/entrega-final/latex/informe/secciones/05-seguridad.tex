@@ -24,7 +24,7 @@ Membresía en la productora & ¿Sobre los eventos de quién? & \cod{ProductoraSe
 
 Operaciones sensibles protegidas (la consigna pide dos): crear, editar, publicar y cancelar eventos (\cod{ORGANIZADOR}
 + membresía), validar entradas (\cod{VALIDADOR}/\cod{ORGANIZADOR} + membresía), dar de alta cuentas con rol privilegiado y
-listar usuarios (\cod{ADMIN}), y ver órdenes solo propias. Tres decisiones para el oral:
+listar usuarios (\cod{ADMIN}), y ver órdenes solo propias. Tres decisiones de diseño:
 \begin{itemize}
   \item \textbf{El rol se lee vigente en cada request}, no del claim del token: crear una productora habilita
         \cod{ORGANIZADOR} sin volver a iniciar sesión.

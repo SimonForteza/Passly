@@ -46,11 +46,9 @@ mock en el proceso y con el sandbox de \textbf{Mercado Pago} (tokenización y pa
         PDF de demostración.
 \end{itemize}
 
-\begin{nota}
 La factura está fuera de la compra a propósito: AFIP es lento y puede estar caído, y una llamada dentro de la
 transacción mantendría filas bloqueadas con un efecto que no se puede deshacer. Si AFIP cae a mitad del flujo, la
 venta ya está confirmada y el mensaje se reintenta desde la cola.
-\end{nota}
 
 \section{Tópico \cod{ticket.emitido}}
 

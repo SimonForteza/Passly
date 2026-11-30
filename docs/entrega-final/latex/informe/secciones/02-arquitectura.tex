@@ -20,10 +20,8 @@ el costo de una arquitectura distribuida sin ninguno de sus beneficios, porque i
 \figura[0.62]{arquitectura-modulos.png}{Los 12 módulos y las dependencias que declara cada \cod{package-info.java}. En
 verde, las raíces (sin dependencias salientes). La cola y el tópico no son aristas de módulo.}
 
-\begin{nota}
 La frontera no es una convención del equipo, es una condición de compilación. Cuando Eventos pasó a necesitar
 Productoras, el build falló con \cod{Module 'eventos' depends on \ldots\ Allowed targets: none} hasta declararlo.
-\end{nota}
 
 \section{Los componentes y sus interfaces}
 
