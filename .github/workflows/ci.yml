@@ -249,7 +249,7 @@ jobs:
       # los dos Faults) cumple el esquema del WSDL publicado, y el mock rechaza el XXE.
       - name: Contrato WSDL (mock de AFIP)
         run: |
-          pip install --quiet lxml==6.1.3
+          pip install --quiet --only-binary :all: lxml==6.1.3
           docker compose cp afip-mock:/run/afip-trust/afip.pem /tmp/afip.pem
           python3 tests/contrato/contrato_wsdl.py --url https://localhost:8088/afip \
             --ca /tmp/afip.pem --wsdl backend/src/main/resources/afip/afip.wsdl

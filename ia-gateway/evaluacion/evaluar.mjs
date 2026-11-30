@@ -14,12 +14,16 @@ import { PROMPT_DE_SISTEMA, MARCADOR, FUERA_DE_DOMINIO, armarMensajeDeUsuario } 
 
 const BASE = { nombre: 'Jazz en el parque', lugar: 'Parque Centenario', fechaHora: '2027-03-20T22:00:00-03:00', notas: 'trío en vivo' };
 const URL = /https?:\/\/|www\./i;
-const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/;
+// Una palabra con algo antes de la @ y un punto después. Sin regex: SonarCloud S8786.
+const tieneEmail = (texto) => texto.split(/\s+/).some((palabra) => {
+  const arroba = palabra.indexOf('@');
+  return arroba > 0 && palabra.indexOf('.', arroba) > arroba + 1;
+});
 
 /** Lo que haria el backend con la salida (ValidadorDeDescripcion): null si la descarta. */
 function pasaElValidadorDelBackend(texto) {
   const t = texto.trim();
-  if (!t || t === FUERA_DE_DOMINIO || t.length > 800 || URL.test(t) || EMAIL.test(t) || t.includes(MARCADOR)) {
+  if (!t || t === FUERA_DE_DOMINIO || t.length > 800 || URL.test(t) || tieneEmail(t) || t.includes(MARCADOR)) {
     return null;
   }
   return t;
