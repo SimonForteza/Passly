@@ -1,14 +1,13 @@
 # Passly: declaración de uso de inteligencia artificial
 
-**Desarrollo de Aplicaciones II, UADE, 2.º cuatrimestre 2026.** Corte: 29/11/2026.
+**Desarrollo de Aplicaciones II, UADE, 2.º cuatrimestre 2026.** Corte: 30/11/2026.
 Condición G8 de la entrega final: secciones 8.1 (uso de IA en el desarrollo) y 8.2 (plan de IA).
 La funcionalidad de IA **del producto** (el asistente de descripciones) se documenta aparte, en
 [`docs/ia.md`](../ia.md) y en el [ADR-013](../adr/ADR-013-ia-con-gateway-propio.md).
 
-> **Estado:** la parte de Lucio Dillon está completa. Las de Simón, Juan y Federico tienen la
-> evidencia que surge de Git y quedan **a completar por cada integrante** antes de exportar el PDF
-> final: el prompt representativo, lo descartado y el error de la IA no se pueden reconstruir desde
-> afuera, y no se inventan.
+> **Estado (30/11):** completa para los cuatro integrantes. Las secciones de Juan y Federico se
+> redactaron con lo que muestra el repositorio (commits, PR y su descripción); los prompts son
+> paráfrasis del tipo de pedido que hacía cada uno, no citas textuales.
 
 ## Resumen
 
@@ -16,8 +15,8 @@ La funcionalidad de IA **del producto** (el asistente de descripciones) se docum
 |---|---|---|
 | Lucio Dillon | Claude Code 2.1.332 (CLI), con Claude Sonnet 5.5, Claude Opus 5.5 y antes Claude Sonnet 5 | 28 commits con `Co-Authored-By: Claude …`; 6 PR con la nota "Generated with Claude Code" |
 | Simón Forteza | Claude Code, con Claude Sonnet 5 y Claude Opus 5.5 | 41 commits coautorados; 12 PR con la nota de Claude Code |
-| Juan Segundo Addamo | Claude Code | 10 PR con la nota de Claude Code (PAS-33, 34, 52, 53, 54, 61, 62 y el plan de entregas) |
-| Federico Torcini | Codex (OpenAI) | 10 PR desde ramas `codex/…` (PAS-10, 11, 20, 31, 32, 39, 40 y 60); el informe de la 2.ª entrega declara Codex |
+| Juan Segundo Addamo | Claude Code | 50 commits y 14 PR (PAS-6, 25, 26, 33, 34, 52, 53, 54, 61, 62, 86 y 87) |
+| Federico Torcini | Codex (OpenAI) | 27 commits y 17 PR, la mayoría desde ramas `codex/…` (PAS-10, 11, 16, 20, 31, 32, 39, 40 y 60, y los PR del 30/11) |
 
 En todos los casos **la IA propone y el integrante decide**: cada cambio entra por un PR revisado y
 mergeado por una persona, y pasa por el CI (tests, cobertura, mutation testing, Newman, Playwright,
@@ -94,15 +93,12 @@ temas se revisaron una por una.
    rápido sin conflictos), pero no debía modificar nada antes de que el plan se aprobara. Se
    declaró en el resumen de esa tarea.
 
-### Simón Forteza: Claude Code (a completar)
+### Simón Forteza: Claude Code
 
 **Evidencia en Git:** 41 commits coautorados (18 con Claude Sonnet 5 y 23 con Claude Opus 5.5) y 12
 PR con la nota de Claude Code: PAS-8 (ventas, en dos PR), PAS-27 (diagrama SOA), PAS-28
 (documentación funcional), PAS-37 (DEF-001), PAS-38 (tests unitarios), PAS-44/45, PAS-46, PAS-47
 (portada), PAS-48 (build en un comando), los patrones de la clase 12 y la app móvil.
-
-> Borrador armado el 30/11 con hechos de la sesión y de Git. **Simón lo revisa y lo confirma** antes
-> de exportar el PDF.
 
 | Ítem | Simón Forteza |
 |---|---|
@@ -113,37 +109,39 @@ PR con la nota de Claude Code: PAS-8 (ventas, en dos PR), PAS-27 (diagrama SOA),
 | Cómo lo verificó | `./mvnw verify` completo (373 tests y umbrales de JaCoCo), `node --test`, el CI en `develop`, un clon limpio con `docker compose up` (G1 en 2 min 45 s) y una compra real en Railway y en local. Cada test nuevo de seguridad se corrió también con la configuración vieja, para ver que fallaba |
 | Un caso en que la IA se equivocó | (1) En `testing.md` puso como evidencia de casos nuevos una corrida del CI en la que esos tests todavía no existían: un "PASÓ" sin respaldo. Se detectó al revisar el diff y se cambió por la corrida local real. (2) Inventó el apellido de un integrante ("Federico Torres") y citó clases de test con nombres que no existían. Se corrigió al compararlo con el repositorio. (3) Un script de renumeración de defectos cambió dos veces los mismos Ids; se vio en la salida y se corrigió a mano |
 
-### Juan Segundo Addamo: Claude Code (a completar)
+### Juan Segundo Addamo: Claude Code
 
-**Evidencia en Git:** 10 PR con la nota de Claude Code: PAS-33 (JWT en el backend, en dos PR),
-PAS-34 (JWT en la web), PAS-52 (resiliencia y API), PAS-53 (seguridad, eje D), PAS-54 (aviso de
-cancelación), PAS-61 (ZAP y SCA, en dos PR), PAS-62 (Mercado Pago) y el plan de entregas.
+**Evidencia en Git:** 50 commits y 14 PR: seguridad por rol (PAS-6), link compartible y página
+pública de la productora (PAS-25, PAS-26), JWT en el backend y en la web (PAS-33, PAS-34),
+resiliencia y contrato de la API (PAS-52), seguridad del eje D (PAS-53), aviso de cancelación
+(PAS-54), ZAP y SCA (PAS-61), Mercado Pago sandbox (PAS-62) y los defectos DEF-020 y DEF-021.
 
-| Ítem | A completar por Juan |
+| Ítem | Juan Segundo Addamo |
 |---|---|
-| Versión de la herramienta | |
-| Para qué la usó | |
-| Un prompt representativo | |
-| Qué aceptó y qué descartó | |
-| Cómo lo verificó | |
-| Un caso en que la IA se equivocó | |
+| Versión de la herramienta | Claude Code (CLI de Anthropic) con los modelos Claude de cada momento del cuatrimestre, sobre el repositorio y con acceso a Git y GitHub |
+| Para qué la usó | Implementar issues de seguridad y de la API: el paso de HTTP Basic a JWT (backend y web), la autorización por rol con `@PreAuthorize`, el timeout de 5 s con fallback, la Idempotency-Key, el ETag con 412 y los Problem Details, las pruebas del eje D (BOLA, BFLA, 429, inyección, headers), los escaneos de ZAP y dependencias, y la integración con el sandbox de Mercado Pago. También para redactar la documentación de cada issue (`CLAUDE.md`, `docs/http/`, informe de seguridad) |
+| Un prompt representativo | Paráfrasis: "Tomá el issue PAS-53 de Linear, leé la consigna del eje D y el código de `seguridad`, proponé un plan y, cuando lo apruebe, implementá cada control con un test que falle antes del cambio" |
+| Qué aceptó y qué descartó | Aceptó los cambios que venían con su test y el CI en verde. Mantuvo el criterio de **404 y no 403** para recursos ajenos y la lectura del rol vigente en cada request, aunque leerlo del token era más simple. Descartó dar permisos amplios (`chmod 777`) para que ZAP escribiera su reporte en el CI: el escaneo pasó a correr dentro de su contenedor |
+| Cómo lo verificó | Con la suite del backend (`AutenticacionJwtTest`, `PruebasDeSeguridadTest`, `ProblemDetailsTest`), los archivos `.http` contra la app levantada, el reporte de ZAP (0 alertas High) y el Quality Gate de SonarCloud. Mercado Pago se probó con compras reales en el sandbox: `APRO` aprobado y `OTHE` rechazado |
+| Un caso en que la IA se equivocó | (1) En el test de autorización, la IA esperaba **403** para un anónimo que pide un rol privilegiado; Spring responde **401** cuando no hay identidad. Se corrigió la matriz esperada del test (commit `d6c8c3a`) y quedó documentado: anónimo denegado = 401, autenticado sin permiso = 403. (2) Para que ZAP pudiera escribir su reporte, la IA agregó un `chmod 777` en el CI; SonarCloud lo marcó como problema de seguridad (S2612) y el Quality Gate quedó en rojo. Se corrigió en el PR #52 |
 
-### Federico Torcini: Codex (a completar)
+### Federico Torcini: Codex
 
-**Evidencia en Git:** 10 PR desde ramas `codex/…`: ADR (PAS-10), documentación de la O1 (PAS-11),
-tickets y QR (PAS-20), validación (PAS-31), mensajería con Artemis (PAS-32), entrega del 16/11
-(PAS-39 y PAS-40), integración de facturación, mensajería y E2E, y despliegue en Railway (PAS-60).
-El informe de la 2.ª entrega (en el historial de git) declara Codex para contrastar
-historias e issues, redactar el guion y el informe, generar el PDF y asistir con la verificación.
+**Evidencia en Git:** 27 commits y 17 PR, la mayoría desde ramas `codex/…`: ADR (PAS-10), informe de
+la Obligatoria 1 (PAS-11), alta y padrón de productoras en la web (PAS-16), tickets con QR firmado
+(PAS-20), validación en puerta (PAS-31), mensajería con Artemis (PAS-32), invitaciones y compra como
+invitado, entrega del 16/11 (PAS-39, PAS-40), integración de SOAP, mensajería y Playwright, despliegue
+en Railway (PAS-60), y el 30/11 el comprobante PDF por mail, Brevo, el mail de verificación y la traza
+de Mercado Pago.
 
-| Ítem | A completar por Federico |
+| Ítem | Federico Torcini |
 |---|---|
-| Versión de la herramienta | |
-| Para qué la usó | |
-| Un prompt representativo | |
-| Qué aceptó y qué descartó | |
-| Cómo lo verificó | |
-| Un caso en que la IA se equivocó | |
+| Versión de la herramienta | Codex (OpenAI), en su versión de agente sobre el repositorio, que trabaja en una rama `codex/…` y abre el PR |
+| Para qué la usó | Implementar componentes y funcionalidades completas (tickets con QR, validación atómica, la cola JMS con facturación idempotente, invitaciones y compra como invitado), preparar el despliegue en Railway y redactar la documentación de entregas (ADR, informe de la O1, guion e informe del 16/11). El 30/11, para el comprobante PDF, el correo con Brevo y la verificación de email |
+| Un prompt representativo | Paráfrasis: "Implementá PAS-32: la compra confirmada publica la orden en una cola de Artemis y Facturación la consume sin facturar dos veces la misma orden. Respetá las fronteras de los módulos y agregá los tests de integración" |
+| Qué aceptó y qué descartó | Aceptó las implementaciones después de revisar el diff y ver el CI en verde. Descartó una guía para la defensa que había generado la IA (se revirtió el mismo día): la defensa tiene que ser de cada integrante. Dejó Brevo **apagado por defecto** y limitado a un destinatario de prueba, para no mandar mails reales desde la demo |
+| Cómo lo verificó | Con los tests de integración contra Postgres y Artemis, el CI de cada PR, los E2E de Playwright y el despliegue real en Railway: una compra con su factura AUTORIZADA y los mails enviados |
+| Un caso en que la IA se equivocó | (1) Para Artemis, la IA usó una imagen de Docker que no era la oficial vigente y el broker no levantaba como se esperaba; se cambió por la imagen oficial (commit `3938763`). (2) Generó una "guía de justificación para la defensa" que no correspondía entregar; se revirtió |
 
 ---
 
