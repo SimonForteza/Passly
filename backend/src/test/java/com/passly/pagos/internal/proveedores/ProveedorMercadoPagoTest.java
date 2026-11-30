@@ -184,7 +184,7 @@ class ProveedorMercadoPagoTest {
                 .isInstanceOf(HttpServerErrorException.class);
         assertThat(salida.getOut())
                 .contains("etapa=buscar_medio referencia=" + REFERENCIA + " http=200")
-                .contains("etapa=tokenizar referencia=" + REFERENCIA + " http=200")
+                .contains("etapa=tokenizar referencia=" + REFERENCIA + " http=201")
                 .containsPattern("etapa=crear_pago referencia=" + REFERENCIA + " http=500 duracion_ms=\\d+ request_id=mp-prueba-500")
                 .doesNotContain(MASTERCARD_DE_PRUEBA, "tok-1", "TEST-token-secreto", "TEST-clave-publica");
     }
