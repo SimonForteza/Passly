@@ -70,6 +70,7 @@ Authorization: Bearer {{loginComprador.response.body.$.token}}
 # PAS-29: el cobro ya pasa por PagoService -> mock HTTP real. Cualquier numero de tarjeta
 # que no sea uno de los dos "magicos" de 09-pagos.http aprueba.
 POST {{baseUrl}}/api/ventas/ordenes
+Idempotency-Key: {{$guid}}
 Content-Type: application/json
 Authorization: Bearer {{loginComprador.response.body.$.token}}
 
@@ -153,6 +154,7 @@ Authorization: Bearer {{loginComprador.response.body.$.token}}
 
 ### 13. Confirmar -> 409: CupoInsuficienteException en la segunda linea
 POST {{baseUrl}}/api/ventas/ordenes
+Idempotency-Key: {{$guid}}
 Content-Type: application/json
 Authorization: Bearer {{loginComprador.response.body.$.token}}
 
@@ -211,6 +213,7 @@ Authorization: Bearer {{loginComprador.response.body.$.token}}
 
 ### 22. Confirmar con la tarjeta de rechazo -> 402, el carrito y el cupo quedan intactos
 POST {{baseUrl}}/api/ventas/ordenes
+Idempotency-Key: {{$guid}}
 Content-Type: application/json
 Authorization: Bearer {{loginComprador.response.body.$.token}}
 
@@ -225,6 +228,7 @@ Authorization: Bearer {{loginComprador.response.body.$.token}}
 
 ### 23. Confirmar con la tarjeta "pasarela caida" -> 503, el carrito y el cupo quedan intactos
 POST {{baseUrl}}/api/ventas/ordenes
+Idempotency-Key: {{$guid}}
 Content-Type: application/json
 Authorization: Bearer {{loginComprador.response.body.$.token}}
 

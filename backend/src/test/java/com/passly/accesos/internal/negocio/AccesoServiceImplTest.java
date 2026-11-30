@@ -45,7 +45,8 @@ class AccesoServiceImplTest {
     private final ProductoraService productoras = mock(ProductoraService.class);
     private final TicketService tickets = mock(TicketService.class);
     private final ValidacionRepository validaciones = mock(ValidacionRepository.class);
-    private final AccesoServiceImpl servicio = new AccesoServiceImpl(eventos, productoras, tickets, validaciones);
+    private final PrecargaDeTickets precarga = mock(PrecargaDeTickets.class);
+    private final AccesoServiceImpl servicio = new AccesoServiceImpl(eventos, productoras, tickets, validaciones, precarga);
 
     @ParameterizedTest(name = "{0} -> ticket informado={1}")
     @CsvSource({
@@ -103,7 +104,7 @@ class AccesoServiceImplTest {
     private void eventoEn(EstadoEvento estado) {
         when(eventos.consultarEventoPublico(EVENTO)).thenReturn(new EventoDTO(
                 EVENTO, new OrganizadorDeEventoDTO(PRODUCTORA, "Aurora"), "Fiesta", null,
-                OffsetDateTime.now().plusDays(1), "Club", estado, List.of(), null));
+                OffsetDateTime.now().plusDays(1), "Club", estado, List.of(), null, "0-000000000000"));
     }
 
     private Validacion auditada() {

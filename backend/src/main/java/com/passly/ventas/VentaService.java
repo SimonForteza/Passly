@@ -49,12 +49,18 @@ public interface VentaService {
      * registra la orden dentro de una transaccion declarativa. Si un paso falla, se revierte
      * todo y se compensa el cobro (CLAUDE.md 4.11).
      *
+     * <p><b>Idempotente (PAS-52).</b> Repetir la llamada con la misma {@code claveIdempotencia}
+     * (el header {@code Idempotency-Key}) no cobra de nuevo: devuelve la misma orden. La misma
+     * clave con otra tarjeta, de otro comprador o mientras la primera sigue en curso da 409.
+     *
+     * @param claveIdempotencia UUID que genera el cliente por cada intento de compra
+     * @throws org.springframework.web.server.ResponseStatusException 400 si la clave no es un UUID
      * @throws CarritoVacioException              si no hay lineas para confirmar
      * @throws CarritoVencidoException             si pasaron mas de ~5 minutos desde que se creo
      * @throws PagoRechazadoException              si la pasarela rechaza el cobro
      * @throws com.passly.eventos.CupoInsuficienteException si el cupo se agoto entre el hold y la confirmacion
      */
-    OrdenDTO confirmarCompra(Long idComprador, DatosDeTarjetaDTO tarjeta);
+    OrdenDTO confirmarCompra(Long idComprador, DatosDeTarjetaDTO tarjeta, String claveIdempotencia);
 
     /**
      * Una orden por id, solo si es del comprador que pregunta.

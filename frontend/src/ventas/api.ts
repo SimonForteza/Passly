@@ -30,8 +30,14 @@ export function vaciarCarrito(): Promise<CarritoDTO> {
   });
 }
 
-export function confirmarCompra(tarjeta: DatosDeTarjetaDTO): Promise<OrdenDTO> {
-  return httpClient.post<OrdenDTO>('/api/ventas/ordenes', { tarjeta });
+/**
+ * La Idempotency-Key (PAS-52) identifica el intento: si la respuesta se pierde y se reintenta con
+ * la misma clave, el backend devuelve la misma orden en vez de cobrar de nuevo.
+ */
+export function confirmarCompra(tarjeta: DatosDeTarjetaDTO, claveIdempotencia: string): Promise<OrdenDTO> {
+  return httpClient.post<OrdenDTO>('/api/ventas/ordenes', { tarjeta }, {
+    headers: { 'Idempotency-Key': claveIdempotencia },
+  });
 }
 
 export function obtenerOrden(id: number): Promise<OrdenDTO> {

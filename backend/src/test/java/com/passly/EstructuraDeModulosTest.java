@@ -52,11 +52,12 @@ class EstructuraDeModulosTest {
      * consultar otro componente para cumplir su responsabilidad.
      */
     @Test
-    void usuariosYTicketsSonRaicesDelGrafoDeDependencias() {
+    void ticketsSoloDependeDeLaInfraestructuraDeMensajeria() {
         var usuarios = MODULOS.getModuleByName("usuarios").orElseThrow();
         var tickets = MODULOS.getModuleByName("tickets").orElseThrow();
         assertThat(usuarios.getAllDependencies(MODULOS).isEmpty()).isTrue();
-        assertThat(tickets.getAllDependencies(MODULOS).isEmpty()).isTrue();
+        var mensajeria = MODULOS.getModuleByName("mensajeria").orElseThrow();
+        assertThat(tickets.getAllDependencies(MODULOS).contains(mensajeria)).isTrue();
     }
 
     /**
@@ -98,6 +99,18 @@ class EstructuraDeModulosTest {
     void facturacionNoDependeDeVentas() {
         var facturacion = MODULOS.getModuleByName("facturacion").orElseThrow();
         assertThat(facturacion.getAllDependencies(MODULOS).isEmpty()).isTrue();
+    }
+
+    /**
+     * El asistente de IA (PAS-57) no depende de nadie: no lee eventos ni usuarios, solo redacta a
+     * partir de lo que le manda la web. Si alguna vez importara otro modulo para "enriquecer" el
+     * prompt, este test y {@code allowedDependencies = {}} lo frenan: seria la puerta a mandarle al
+     * modelo datos de otra persona.
+     */
+    @Test
+    void elAsistenteDeIaNoDependeDeNingunComponente() {
+        var asistente = MODULOS.getModuleByName("asistente").orElseThrow();
+        assertThat(asistente.getAllDependencies(MODULOS).isEmpty()).isTrue();
     }
 
     @Test

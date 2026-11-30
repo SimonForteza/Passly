@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -22,14 +23,16 @@ import org.springframework.web.bind.annotation.RestController;
  * criterio de aceptacion de PAS-7 pide poder probar el Adapter con curl. El dia que Ventas exista,
  * este controller puede dejar de ser necesario sin que {@link PagoService} cambie.
  *
- * <p>No lleva {@code @PreAuthorize} de rol: cualquier usuario autenticado puede intentar un
- * cobro, igual que cualquiera puede comprar (COMPRADOR es implicito, CLAUDE.md 4.11). Alcanza con
- * el {@code .anyRequest().authenticated()} por defecto del filter chain.
+ * <p><b>Solo ADMIN</b> (PAS-53). Antes alcanzaba con estar autenticado, y eso era BOLA y BFLA a la
+ * vez: un comprador podia revertir el pago de cualquier otro recorriendo los ids, o cobrar sin
+ * pasar por la compra. Las compras no usan este endpoint: Ventas llama a {@link PagoService} en
+ * proceso.
  *
  * <p>Package-private: nada fuera de este paquete necesita nombrarla, Spring la registra igual
  * como bean {@code @RestController}.
  */
 @RestController
+@PreAuthorize("hasRole('ADMIN')")
 class PagoController {
 
     private final PagoService pagoService;

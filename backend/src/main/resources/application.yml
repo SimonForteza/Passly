@@ -10,11 +10,16 @@ spring:
       mail.smtp.connectiontimeout: 3000
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
-  sql:
-    init:
-      mode: always
-      schema-locations: classpath:db/migraciones/20261018-altas-invitados.sql
-      separator: "^^^"
+  # Flyway versiona el esquema (PAS-48): cada cambio de tablas es un archivo
+  # db/migration/V<n>__descripcion.sql, que se aplica una sola vez y en orden.
+  # Flyway administra los nueve esquemas de componente; su tabla de historial queda en el
+  # primero (eventos.flyway_schema_history).
+  flyway:
+    schemas: eventos,usuarios,productoras,pagos,ventas,tickets,facturacion,accesos,notificaciones
+    # Una base que ya tenia tablas de antes de Flyway (creadas por Hibernate) se marca como V1
+    # sin volver a correrlo. Una base vacia corre V1 entero.
+    baseline-on-migrate: true
+    baseline-version: 1
   application:
     name: passly-backend
 
@@ -44,12 +49,11 @@ spring:
 
   jpa:
     hibernate:
-      # Hibernate crea y evoluciona las tablas al arrancar. El esquema 'eventos' en cambio
-      # lo crea db/init/01-esquemas.sql: Hibernate crea tablas, no esquemas.
-      #
-      # Deuda tecnica declarada: 'update' no versiona el esquema ni sabe borrar columnas.
-      # Antes de la Obligatoria 2 conviene pasar a Flyway, o exportar el DDL y usar 'validate'.
-      ddl-auto: update
+      # Las tablas las crea Flyway (db/migration). Hibernate solo verifica al arrancar que
+      # las entidades coincidan con la base: si alguien agrega un campo sin su migracion, el
+      # backend no arranca y lo dice, en vez de alterar la base en silencio.
+      # (Hasta el 28/11 era 'update', deuda declarada en CLAUDE.md 10.)
+      ddl-auto: validate
 
     # Boot lo trae en true. Desactivarlo cierra la sesion de Hibernate al salir de la capa
     # de negocio: si alguna vez una entidad se filtrara hasta el controller, el acceso lazy
@@ -64,6 +68,13 @@ spring:
 
 server:
   port: 8080
+  # PAS-52 (barrido de Problem Details): /error responde en ProblemDetail y sin traza (ver
+  # seguridad.internal.ErroresComoProblemDetail). No se usa spring.mvc.problemdetails.enabled: su
+  # handler tiene @Order(0) y les gana a los advices de cada modulo (se perderia el mapa "errores").
+  error:
+    include-stacktrace: never
+    include-message: never
+    include-exception: false
   tomcat:
     # Sin esto, Tomcat corta la conexion ante un upload mayor a 2 MB y el navegador ve un error
     # de red en vez del 413 con su mensaje (PAS-47).
@@ -84,19 +95,40 @@ server:
         # son gratis y cierran la superficie obvia (lectura por JS, envio cross-site).
         http-only: true
         same-site: lax
+        # PAS-53: Secure tambien fuera de produccion. Los navegadores la aceptan en
+        # http://localhost (el demo de Compose y Vite), asi que no rompe nada. Para probar con un
+        # cliente que no la reenvie por HTTP (no un navegador), PASSLY_COOKIE_SEGURA=false.
+        secure: ${PASSLY_COOKIE_SEGURA:true}
 
 passly:
+  mensajeria:
+    publicador-activo: ${PASSLY_PUBLICADOR_EVENTOS_ACTIVO:true}
+    intervalo-ms: ${PASSLY_PUBLICADOR_EVENTOS_INTERVALO_MS:2000}
   correo:
     remitente: ${PASSLY_CORREO_REMITENTE:entradas@passly.test}
     activo: ${PASSLY_CORREO_ACTIVO:true}
     intervalo-ms: ${PASSLY_CORREO_INTERVALO_MS:10000}
   facturacion:
     consumidor-activo: ${PASSLY_FACTURACION_CONSUMIDOR_ACTIVO:true}
+    afip-url: ${PASSLY_AFIP_URL:https://127.0.0.1:8088/afip}
+    afip-certificado: ${PASSLY_AFIP_CERTIFICADO:}
+    afip-cuit: ${PASSLY_AFIP_CUIT:20999999981}
+    # PAS-52: timeout y circuit breaker hacia AFIP (facturacion.internal.soap.ClienteAfipSoap).
+    # El reintento acotado lo hace la cola orden.pagada: 3 entregas y despues DLQ.
+    resiliencia:
+      timeout: ${PASSLY_AFIP_TIMEOUT:5s}
+      circuito:
+        abierto-durante: 30s
   tickets:
     # Secreto usado para firmar el contenido de los QR. El valor por defecto solo facilita la
     # demo local; en un ambiente real se reemplaza por una variable segura y estable.
     secreto-qr: ${PASSLY_QR_SECRET:passly-dev-secret-cambiar-en-produccion-2026}
   seguridad:
+    login:
+      # PAS-53: intentos FALLIDOS antes del 429 (LimitadorDeLogin).
+      intentos-por-cuenta: ${PASSLY_LOGIN_INTENTOS_POR_CUENTA:5}
+      intentos-por-ip: ${PASSLY_LOGIN_INTENTOS_POR_IP:30}
+      ventana: ${PASSLY_LOGIN_VENTANA:15m}
     jwt:
       # Clave HMAC (HS256) con la que se firman y verifican los JWT de POST /api/auth/login
       # (PAS-33). Minimo 32 bytes: si es mas corta, el backend no arranca. Mismo criterio que el
@@ -106,6 +138,32 @@ passly:
       # Vida del token. Al vencer, el cliente vuelve a iniciar sesion (no hay refresh token).
       duracion: ${PASSLY_JWT_DURACION:2h}
   pagos:
+    # PAS-52: resiliencia de la pasarela (pagos.internal.ResilienciaDePasarela).
+    resiliencia:
+      timeout: ${PASSLY_PASARELA_TIMEOUT:5s}
+      intentos: 2
+      espera-entre-intentos: 300ms
+      circuito:
+        ventana: 20
+        minimo-de-llamadas: 10
+        umbral-de-fallas: 50
+        abierto-durante: 20s
+    # Mock de la pasarela: la tarjeta 4000000000000051 tarda demora-lenta (modo lento para la
+    # demo). Con siempre-lenta, tardan todas.
+    mock:
+      demora-lenta: 8s
+      siempre-lenta: ${PASSLY_PASARELA_MOCK_SIEMPRE_LENTA:false}
+    # PAS-62: proveedor de pago (pagos.internal.ProveedorDePago). "mock" (default) es el mock HTTP
+    # de este mismo proceso; "mercadopago" es el sandbox de Mercado Pago y necesita las dos
+    # credenciales de abajo, solo en .env o en el panel del deploy (nunca en el repo).
+    proveedor: ${PASSLY_PAGOS_PROVEEDOR:mock}
+    mercadopago:
+      base-url: ${PASSLY_MERCADOPAGO_URL:https://api.mercadopago.com}
+      access-token: ${PASSLY_MERCADOPAGO_ACCESS_TOKEN:}
+      public-key: ${PASSLY_MERCADOPAGO_PUBLIC_KEY:}
+      # Pagador y documento del titular de prueba que pide el sandbox.
+      email-del-pagador: ${PASSLY_MERCADOPAGO_EMAIL_PAGADOR:comprador@testuser.com}
+      documento-del-titular: ${PASSLY_MERCADOPAGO_DOCUMENTO:12345678}
     pasarela:
       # URL de la pasarela de pago externa. Hoy apunta al mock que corre en este mismo proceso
       # (com.passly.pagos.internal.pasarelamock) para no pelear con un proveedor real ni con
@@ -113,6 +171,10 @@ passly:
       # pasarela real es cambiar esta propiedad, nada de codigo -- mismo patron que las variables
       # de entorno de la base de datos (CLAUDE.md 4.8).
       base-url: ${PASSLY_PASARELA_PAGO_URL:http://localhost:${server.port}}
+  asistente:
+    # Gateway de IA (PAS-57, ia-gateway/). Es el unico que conoce la API key del proveedor; el
+    # backend solo le habla por HTTP. En docker compose es http://ia-gateway:8090.
+    gateway-url: ${PASSLY_IA_GATEWAY_URL:http://localhost:8090}
   web:
     # Origen permitido por CORS para la app web (PAS-14, ver Javadoc de ConfiguracionDeSeguridad).
     # Default al puerto de Vite en desarrollo; en deploy se pisa por variable de entorno, mismo

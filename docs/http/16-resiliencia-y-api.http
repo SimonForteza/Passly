@@ -1,0 +1,111 @@
+@baseUrl = http://localhost:8080
+@comprador = comprador@passly.test
+@organizador = organizador@passly.test
+@clave = passly1234
+@tipoEntradaConCupo = 1
+# Una clave fija para la demo de idempotencia: correr el paso 4 dos veces con la misma.
+@claveDeCompra = 6b1f0c9e-3a52-4d7e-9a1d-2f8c5e7b4a10
+
+# PAS-52: resiliencia (timeout de 5 s con fallback), Idempotency-Key, ETag/412 y Problem
+# Details. Igual que 08-ventas.http, depende de la cookie de sesion del carrito.
+# Detalle y guion de la demo: docs/resiliencia-y-api.md.
+
+### Login de comprador
+# @name loginComprador
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{comprador}}", "password": "{{clave}}" }
+
+### Login de organizador
+# @name loginOrganizador
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{organizador}}", "password": "{{clave}}" }
+
+### 1. Agregar una entrada al carrito
+POST {{baseUrl}}/api/ventas/carrito/items
+Content-Type: application/json
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+{ "idTipoEntrada": {{tipoEntradaConCupo}}, "cantidad": 1 }
+
+### 2. Pasarela lenta: la tarjeta 4000000000000051 hace que el mock tarde 8 s.
+# Esperado: a los 5 s, 503 "Pago no disponible", motivo TIMEOUT, carritoIntacto: true y
+# Retry-After: 30. No hay orden y el carrito sigue igual (paso 3).
+POST {{baseUrl}}/api/ventas/ordenes
+Idempotency-Key: {{$guid}}
+Content-Type: application/json
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+{ "tarjeta": { "numero": "4000000000000051", "titular": "Carla Comprador", "vencimiento": "12/29", "codigoSeguridad": "123" } }
+
+### 3. El carrito sigue intacto
+GET {{baseUrl}}/api/ventas/carrito
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+### 4. Compra con una Idempotency-Key fija. Correrlo DOS veces:
+# la primera crea la orden (201); la segunda devuelve la MISMA orden (mismo id, mismo 201,
+# mismo Location) sin cobrar de nuevo, aunque el carrito ya este vacio.
+POST {{baseUrl}}/api/ventas/ordenes
+Idempotency-Key: {{claveDeCompra}}
+Content-Type: application/json
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+{ "tarjeta": { "numero": "4242424242424242", "titular": "Carla Comprador", "vencimiento": "12/29", "codigoSeguridad": "123" } }
+
+### 5. La misma clave con otra tarjeta: 409 (es otro pedido)
+POST {{baseUrl}}/api/ventas/ordenes
+Idempotency-Key: {{claveDeCompra}}
+Content-Type: application/json
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+{ "tarjeta": { "numero": "5555555555554444", "titular": "Carla Comprador", "vencimiento": "12/29", "codigoSeguridad": "123" } }
+
+### 6. Sin Idempotency-Key: 400 con ProblemDetail
+POST {{baseUrl}}/api/ventas/ordenes
+Content-Type: application/json
+Authorization: Bearer {{loginComprador.response.body.$.token}}
+
+{ "tarjeta": { "numero": "4242424242424242", "titular": "Carla Comprador", "vencimiento": "12/29", "codigoSeguridad": "123" } }
+
+### 7. ETag: crear un borrador para editar
+# @name borrador
+POST {{baseUrl}}/api/eventos
+Content-Type: application/json
+Authorization: Bearer {{loginOrganizador.response.body.$.token}}
+
+{
+  "idProductora": 1,
+  "nombre": "Demo ETag",
+  "descripcion": "Para mostrar el 412",
+  "fechaHora": "2027-03-20T22:00:00-03:00",
+  "lugar": "Club",
+  "tiposEntrada": [ { "nombre": "General", "precio": 1000, "cupoTotal": 50 } ]
+}
+
+### 8. GET con ETag (header) y revision (cuerpo)
+# @name leido
+GET {{baseUrl}}/api/eventos/{{borrador.response.body.$.id}}
+Authorization: Bearer {{loginOrganizador.response.body.$.token}}
+
+### 9. PUT con el ETag vigente: 200 y un ETag nuevo
+PUT {{baseUrl}}/api/eventos/{{borrador.response.body.$.id}}
+If-Match: "{{leido.response.body.$.revision}}"
+Content-Type: application/json
+Authorization: Bearer {{loginOrganizador.response.body.$.token}}
+
+{ "nombre": "Demo ETag (editado)", "descripcion": "Para mostrar el 412", "fechaHora": "2027-03-20T22:00:00-03:00", "lugar": "Club" }
+
+### 10. El MISMO PUT con el ETag de antes (ya viejo): 412 Precondition Failed
+PUT {{baseUrl}}/api/eventos/{{borrador.response.body.$.id}}
+If-Match: "{{leido.response.body.$.revision}}"
+Content-Type: application/json
+Authorization: Bearer {{loginOrganizador.response.body.$.token}}
+
+{ "nombre": "Esto pisaria el cambio anterior", "descripcion": "x", "fechaHora": "2027-03-20T22:00:00-03:00", "lugar": "Club" }
+
+### 11. Problem Details: ruta inexistente, 404 en application/problem+json (sin traza)
+GET {{baseUrl}}/api/no-existe
+Authorization: Bearer {{loginComprador.response.body.$.token}}

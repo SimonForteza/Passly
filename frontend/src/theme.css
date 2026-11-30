@@ -1,7 +1,13 @@
 /*
- * Tokens de diseño, tomados de las variables del Figma "Passly — App Validador (Wireframes)"
- * (bg/*, border/*, text/*, brand/*, status/*). Los nombres siguen en castellano para no romper
- * las pantallas que ya los usan; el comentario de cada grupo dice a qué variable corresponden.
+ * Tokens de diseño. El tema Normal es el del Figma "Passly — App Validador (Wireframes)"
+ * (variables bg/*, border/*, text/*, brand/*, status/*). Los nombres siguen en castellano; el
+ * comentario de cada grupo dice a qué variable corresponden.
+ *
+ * Temas (PAS-56): Normal (sin atributo), Oscuro y Claro. Se eligen con data-tema en <html>
+ * (public/tema.js y lib/tema.ts). Fuera de estos tres bloques no se escriben colores sueltos:
+ * se usa un token, para que cada pantalla cambie sola con el tema. La excepción son las
+ * superficies que se ven igual en los tres (portada sin imagen, flyer de fecha, QR, resultado
+ * del validador).
  */
 :root {
   /* bg/base, bg/surface, bg/elevated, bg/input */
@@ -18,6 +24,11 @@
   --color-acento-hover: #ff2e48;
   --color-acento-tinte: #2a0a10;
   --color-acento-texto: #ffffff;
+  /* El rojo cuando es texto sobre un fondo del tema. */
+  --color-acento-legible: #ff5268;
+  --color-acento-profundo: #5c0713;
+  /* Texto sobre superficies rojas u oscuras que no cambian con el tema. */
+  --color-sobre-acento: #ffffff;
   /* status/success, status/success-tint */
   --color-exito: #22c55e;
   --color-exito-tinte: #0d2a18;
@@ -26,7 +37,21 @@
   /* text/primary, text/secondary, text/tertiary */
   --color-texto: #fafafa;
   --color-texto-secundario: #a1a1aa;
-  --color-texto-terciario: #6e6e78;
+  --color-texto-terciario: #9797a2;
+
+  /* Portada sin imagen: degradado de la marca, siempre sobre fondo oscuro. */
+  --color-portada-medio: #33050f;
+  --color-portada-fin: #08080a;
+
+  /* Brillos de la marca y sombras de los menús flotantes. */
+  --brillo-suave: rgb(232 17 45 / 0.18);
+  --brillo-medio: rgb(232 17 45 / 0.22);
+  --brillo-alto: rgb(232 17 45 / 0.3);
+  --brillo-fuerte: rgb(232 17 45 / 0.45);
+  --brillo-exito: rgb(34 197 94 / 0.14);
+  --brillo-exito-fuerte: rgb(34 197 94 / 0.4);
+  --sombra-menu: rgb(0 0 0 / 0.45);
+  --sombra-profunda: rgb(0 0 0 / 0.6);
 
   --font-display: "Anton", system-ui, sans-serif;
   --font-texto: "Inter", system-ui, sans-serif;
@@ -36,6 +61,74 @@
   --radio-input: 8px;
 
   color-scheme: dark;
+}
+
+/* Oscuro: negro puro, rojo apagado y sin brillos. */
+:root[data-tema="oscuro"] {
+  --color-bg: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-alt: #121212;
+  --color-input: #050505;
+  --color-border: #1f1f1f;
+  --color-border-fuerte: #333333;
+
+  --color-acento: #b81228;
+  --color-acento-hover: #ff5a6e;
+  --color-acento-tinte: #19060a;
+  --color-acento-legible: #ff6b7d;
+  --color-acento-profundo: #36040b;
+  --color-sobre-acento: #f2f2f3;
+  --color-exito: #1fae53;
+  --color-exito-tinte: #07190e;
+  --color-advertencia: #e0981f;
+
+  --color-texto: #e8e8ea;
+  --color-texto-secundario: #a1a1aa;
+  --color-texto-terciario: #8b8b95;
+
+  --color-portada-medio: #1c0309;
+  --color-portada-fin: #000000;
+
+  --brillo-suave: transparent;
+  --brillo-medio: transparent;
+  --brillo-alto: transparent;
+  --brillo-fuerte: transparent;
+  --brillo-exito: transparent;
+  --brillo-exito-fuerte: transparent;
+}
+
+/* Claro: fondo claro y rojo más profundo para conservar el contraste. */
+:root[data-tema="claro"] {
+  --color-bg: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-surface-alt: #efeff2;
+  --color-input: #ffffff;
+  --color-border: #dcdce2;
+  --color-border-fuerte: #b4b4be;
+
+  --color-acento: #c60e26;
+  --color-acento-hover: #a40b1f;
+  --color-acento-tinte: #fdecee;
+  --color-acento-legible: #b30d23;
+  --color-acento-profundo: #7d0a1a;
+  --color-exito: #11703a;
+  --color-exito-tinte: #e6f6ec;
+  --color-advertencia: #8a5300;
+
+  --color-texto: #18181b;
+  --color-texto-secundario: #52525b;
+  --color-texto-terciario: #5f5f68;
+
+  --brillo-suave: rgb(198 14 38 / 0.08);
+  --brillo-medio: rgb(198 14 38 / 0.08);
+  --brillo-alto: rgb(198 14 38 / 0.12);
+  --brillo-fuerte: rgb(198 14 38 / 0.25);
+  --brillo-exito: rgb(17 112 58 / 0.1);
+  --brillo-exito-fuerte: rgb(17 112 58 / 0.2);
+  --sombra-menu: rgb(24 24 27 / 0.15);
+  --sombra-profunda: rgb(24 24 27 / 0.22);
+
+  color-scheme: light;
 }
 
 * {
@@ -165,6 +258,7 @@ button:disabled {
   display: grid;
   place-items: center;
   background: var(--color-acento);
+  color: var(--color-sobre-acento);
   font-size: 1.5rem;
   font-weight: 800;
 }
@@ -234,8 +328,8 @@ button:disabled {
   display: flex;
   align-items: flex-end;
   padding: 1.25rem;
-  background: linear-gradient(155deg, var(--color-acento) 0%, #33050f 55%, var(--color-bg) 100%);
-  color: var(--color-texto);
+  background: linear-gradient(155deg, var(--color-acento) 0%, var(--color-portada-medio) 55%, var(--color-portada-fin) 100%);
+  color: var(--color-sobre-acento);
   font: clamp(1.4rem, 3vw, 2.1rem) / 0.95 var(--font-display);
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -267,7 +361,7 @@ button:disabled {
   min-width: 0;
 }
 .tarjeta-portada-fecha {
-  color: var(--color-acento-legible, var(--color-acento));
+  color: var(--color-acento-legible);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -532,7 +626,7 @@ button:disabled {
 .boton-peligro {
   border-color: var(--color-acento);
   background: transparent;
-  color: var(--color-acento);
+  color: var(--color-acento-legible);
 }
 
 .mensaje-exito,
@@ -544,12 +638,12 @@ button:disabled {
 
 .mensaje-exito {
   border: 1px solid var(--color-exito);
-  background: rgba(34, 197, 94, 0.12);
+  background: color-mix(in srgb, var(--color-exito) 12%, transparent);
 }
 
 .mensaje-error {
   border: 1px solid var(--color-acento);
-  background: rgba(232, 17, 45, 0.12);
+  background: color-mix(in srgb, var(--color-acento) 12%, transparent);
 }
 
 .estado-vacio {
@@ -636,7 +730,7 @@ th {
 }
 
 .boton-sombra {
-  box-shadow: 0 8px 28px rgba(232, 17, 45, 0.45);
+  box-shadow: 0 8px 28px var(--brillo-fuerte);
 }
 
 .boton-ancho {
@@ -655,10 +749,11 @@ th {
   padding: 0.5rem 1rem;
   background: linear-gradient(
     90deg,
-    #5c0713 0%,
+    var(--color-acento-profundo) 0%,
     var(--color-acento) 50%,
-    #5c0713 100%
+    var(--color-acento-profundo) 100%
   );
+  color: var(--color-sobre-acento);
   font-size: 14px;
   font-weight: 500;
   text-align: center;
@@ -706,7 +801,7 @@ th {
 .paso-actual .paso-numero {
   border-color: var(--color-acento);
   background: var(--color-acento);
-  color: var(--color-texto);
+  color: var(--color-sobre-acento);
 }
 
 .paso-pendiente {
@@ -753,7 +848,7 @@ th {
   border: 1px solid var(--color-acento);
   border-radius: 16px;
   background: var(--color-surface);
-  box-shadow: 0 16px 60px rgba(232, 17, 45, 0.18);
+  box-shadow: 0 16px 60px var(--brillo-suave);
 }
 
 .resumen-compra h3 {
@@ -871,7 +966,7 @@ th {
 }
 
 .ayuda-campo-error {
-  color: var(--color-acento);
+  color: var(--color-acento-legible);
   font-size: 0.85rem;
   font-weight: 400;
 }
@@ -993,12 +1088,12 @@ th {
   background:
     radial-gradient(
       ellipse 45% 30% at 50% 15%,
-      rgba(34, 197, 94, 0.14),
+      var(--brillo-exito),
       transparent
     ),
     radial-gradient(
       ellipse 50% 45% at 50% 70%,
-      rgba(232, 17, 45, 0.22),
+      var(--brillo-medio),
       transparent
     );
 }
@@ -1019,7 +1114,7 @@ th {
   border: 2px solid var(--color-exito);
   border-radius: var(--radio-pill);
   background: var(--color-exito-tinte);
-  box-shadow: 0 0 40px rgba(34, 197, 94, 0.4);
+  box-shadow: 0 0 40px var(--brillo-exito-fuerte);
 }
 
 .texto-terciario {
@@ -1050,7 +1145,8 @@ th {
   display: grid;
   gap: 2px;
   padding: 14px 20px;
-  background: linear-gradient(90deg, var(--color-acento), #5c0713);
+  background: linear-gradient(90deg, var(--color-acento), var(--color-acento-profundo));
+  color: var(--color-sobre-acento);
   text-align: left;
 }
 
@@ -1124,7 +1220,7 @@ th {
 .tab-activa {
   border-color: var(--color-acento);
   background: var(--color-acento);
-  color: var(--color-texto);
+  color: var(--color-sobre-acento);
 }
 
 .tarjeta-orden {
@@ -1143,6 +1239,7 @@ th {
   width: 120px;
   height: 150px;
   border-radius: 14px;
+  color: var(--color-sobre-acento);
   background:
     radial-gradient(
       circle at 70% 25%,
@@ -1166,7 +1263,7 @@ th {
   position: absolute;
   top: 124px;
   left: 16px;
-  color: var(--color-texto-secundario);
+  color: #c9c9d1;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1226,11 +1323,11 @@ th {
   background:
     radial-gradient(
       ellipse at 50% 0%,
-      rgba(232, 17, 45, 0.25),
+      var(--brillo-alto),
       transparent 60%
     ),
     var(--color-surface);
-  box-shadow: 0 30px 100px rgba(232, 17, 45, 0.3);
+  box-shadow: 0 30px 100px var(--brillo-alto);
   text-align: center;
 }
 
@@ -1353,10 +1450,6 @@ th {
     padding: 32px 20px 24px;
   }
 }
-:root {
-  --color-texto-terciario: #9797a2;
-  --color-acento-legible: #ff5268;
-}
 main,
 main > *,
 .stack-grande > *,
@@ -1465,7 +1558,7 @@ button:disabled {
   border: 1px solid var(--color-border);
   border-radius: var(--radio-card);
   background: var(--color-surface);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px var(--sombra-menu);
 }
 .cuenta-menu-cabecera {
   display: grid;
@@ -1495,7 +1588,7 @@ button:disabled {
   background: var(--color-surface-alt);
 }
 .cuenta-menu-salir {
-  color: var(--color-acento-legible, var(--color-acento));
+  color: var(--color-acento-legible);
 }
 .cuenta-menu-separador {
   margin: 0.3rem 0;
@@ -1507,7 +1600,7 @@ button:disabled {
   gap: 0.5rem;
   justify-items: start;
   color: var(--color-texto);
-  background: rgba(232, 17, 45, 0.12);
+  background: color-mix(in srgb, var(--color-acento) 12%, transparent);
   border: 1px solid var(--color-acento);
   border-radius: var(--radio-input);
   padding: 0.75rem 1rem;
@@ -1563,6 +1656,9 @@ button:disabled {
   display: grid;
   gap: 0.5rem;
   margin-top: auto;
+}
+.dashboard-lateral-pie .selector-tema {
+  justify-self: start;
 }
 .dashboard-lateral-pie .cuenta-disparador {
   width: 100%;
@@ -1638,7 +1734,7 @@ button:disabled {
   border: 1px solid var(--color-border-fuerte);
   border-radius: 12px;
   background: var(--color-surface-alt);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 12px 32px var(--sombra-menu);
 }
 .selector-productora-titulo {
   margin: 0;
@@ -1841,7 +1937,7 @@ button:disabled {
   font-size: 0.8rem;
 }
 .enlace-tarjeta {
-  color: var(--color-acento-legible, var(--color-acento));
+  color: var(--color-acento-legible);
   font-size: 0.85rem;
   font-weight: 600;
   text-decoration: none;
@@ -1886,7 +1982,7 @@ button:disabled {
     width: min(280px, 85vw);
     transform: translateX(-100%);
     transition: transform 0.2s ease;
-    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.6);
+    box-shadow: 8px 0 32px var(--sombra-profunda);
   }
   .dashboard-lateral-selector {
     display: none;
@@ -2242,4 +2338,96 @@ button:disabled {
 dd {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* Asistente de IA para la descripción del evento (PAS-57) */
+.asistente-ia {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.asistente-ia-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.asistente-ia-error,
+.asistente-ia-sugerencia {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radio-input);
+}
+
+.asistente-ia-error {
+  border: 1px solid var(--color-advertencia);
+  background: color-mix(in srgb, var(--color-advertencia) 10%, transparent);
+}
+
+.asistente-ia-sugerencia {
+  border: 1px dashed var(--color-border-fuerte);
+  background: var(--color-surface-alt);
+}
+
+.asistente-ia-sugerencia p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.asistente-ia-etiqueta {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-texto-secundario);
+}
+
+/* Selector de tema (PAS-56): tres opciones, la activa marcada. */
+.selector-tema {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radio-pill);
+  background: var(--color-surface);
+}
+.selector-tema button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-pill);
+  background: transparent;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+}
+.selector-tema button:hover {
+  color: var(--color-texto);
+}
+.selector-tema button[aria-pressed="true"] {
+  background: var(--color-acento);
+  color: var(--color-acento-texto);
+}
+.selector-tema button:focus-visible {
+  outline: 2px solid var(--color-texto);
+  outline-offset: 1px;
+}
+@media (max-width: 420px) {
+  .cabecera {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .cabecera-acciones {
+    gap: 0.5rem;
+  }
+  /* Con el selector no entran el nombre y el menú: queda el avatar, que tiene su aria-label. */
+  .cabecera .cuenta-nombre {
+    display: none;
+  }
+  .cabecera .cuenta-disparador {
+    padding-right: 0.25rem;
+  }
 }

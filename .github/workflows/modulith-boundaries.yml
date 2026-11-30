@@ -5,9 +5,9 @@ name: Fronteras de modulos (Spring Modulith)
 # que puede correr en CI sin levantar infraestructura. Ver docs/modulith/README.md.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 jobs:
   verificar-fronteras-modulith:

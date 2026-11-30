@@ -1,0 +1,89 @@
+# Escaneo ACTIVO autenticado de Passly con OWASP ZAP (PAS-61). Lo corre escanear.sh, que pone el
+# JWT de un organizador en ZAP_AUTH_HEADER_VALUE: ZAP lo agrega a cada request del escaneo.
+#
+# La SPA arma las URLs de la API en JavaScript, asi que el spider no las encuentra solas: el job
+# "requestor" siembra los endpoints con id y los cuerpos validos, y el escaneo activo los ataca
+# (inyeccion SQL, XSS, path traversal, etc.). Apunta al nginx del front (puerto 3000), el mismo
+# camino que usa un navegador: SPA y /api en el mismo origen.
+env:
+  contexts:
+    - name: passly
+      urls:
+        - ${PASSLY_ZAP_OBJETIVO}
+      includePaths:
+        - ${PASSLY_ZAP_OBJETIVO}.*
+      excludePaths:
+        # El mock de la pasarela simula un proveedor externo: no es parte de la superficie.
+        - ${PASSLY_ZAP_OBJETIVO}/mock/.*
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  - type: requestor
+    parameters:
+      user: ""
+    requests:
+      - { url: "${PASSLY_ZAP_OBJETIVO}/", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/eventos", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/eventos?productora=1", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/eventos/1", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/eventos/1/portada", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/tipos-entrada/1/disponibilidad", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/productoras", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/productoras/1", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/productoras/mias", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/productoras/1/eventos", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/productoras/1/miembros", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/productoras/1/invitaciones", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/usuarios/me", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/ventas/carrito", method: GET }
+      - { url: "${PASSLY_ZAP_OBJETIVO}/api/ventas/invitados/carrito", method: GET }
+      - url: "${PASSLY_ZAP_OBJETIVO}/api/auth/login"
+        method: POST
+        headers: ["Content-Type: application/json"]
+        data: '{"email":"zap@passly.test","password":"no-es-la-clave"}'
+      - url: "${PASSLY_ZAP_OBJETIVO}/api/eventos"
+        method: POST
+        headers: ["Content-Type: application/json"]
+        data: '{"idProductora":1,"nombre":"Evento ZAP","descripcion":"Escaneo","fechaHora":"2030-01-01T20:00:00Z","lugar":"Club","tiposEntrada":[{"nombre":"General","precio":1000,"cupoTotal":100}]}'
+      - url: "${PASSLY_ZAP_OBJETIVO}/api/ventas/carrito/items"
+        method: POST
+        headers: ["Content-Type: application/json"]
+        data: '{"idTipoEntrada":1,"cantidad":1}'
+      - url: "${PASSLY_ZAP_OBJETIVO}/api/accesos/validaciones"
+        method: POST
+        headers: ["Content-Type: application/json"]
+        data: '{"idEvento":1,"contenidoQr":"zap"}'
+      - url: "${PASSLY_ZAP_OBJETIVO}/api/usuarios"
+        method: POST
+        headers: ["Content-Type: application/json"]
+        data: '{"email":"zap-alta@passly.test","nombre":"ZAP","password":"passly1234","rol":"COMPRADOR"}'
+
+  - type: spider
+    parameters:
+      context: passly
+      url: ${PASSLY_ZAP_OBJETIVO}/
+      maxDuration: 2
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: activeScan
+    parameters:
+      context: passly
+      maxScanDurationInMins: 25
+      maxRuleDurationInMins: 3
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk/reportes
+      reportFile: zap-activo-autenticado.html
+      reportTitle: "Passly - ZAP activo autenticado (organizador)"
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/reportes
+      reportFile: zap-activo-autenticado.json

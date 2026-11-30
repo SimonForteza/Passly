@@ -4,6 +4,7 @@ import com.passly.pagos.internal.RespuestaExternaDeCobro;
 import com.passly.pagos.internal.RespuestaExternaDeReversion;
 import com.passly.pagos.internal.SolicitudExternaDeCobro;
 import com.passly.pagos.internal.SolicitudExternaDeReversion;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -32,6 +34,12 @@ import java.util.UUID;
  * responde (503) — para poder demostrar los dos caminos de error sin depender del azar. Cualquier
  * otro numero se aprueba.
  *
+ * <p><b>Modo lento (PAS-52):</b> {@code 4000000000000051} hace que la pasarela tarde
+ * {@code passly.pagos.mock.demora-lenta} (8 s por defecto) antes de aprobar. Sirve para mostrar en
+ * vivo que a los 5 s Passly corta, muestra el fallback y deja el carrito intacto. Tambien se puede
+ * poner lenta para <i>todas</i> las tarjetas con {@code passly.pagos.mock.siempre-lenta=true}
+ * (variable {@code PASSLY_PASARELA_MOCK_SIEMPRE_LENTA}), por ejemplo para abrir el circuit breaker.
+ *
  * <p>Vive en su propio sub-paquete de {@code internal}, distinto de {@code internal.web}: no es
  * la API de Passly, es la simulacion de la API de otro. Que este dentro de {@code pagos} y no en
  * un modulo aparte es deliberado — no le agrega superficie de contacto al grafo de Spring
@@ -43,6 +51,18 @@ class MockPasarelaDePagoController {
 
     private static final String TARJETA_RECHAZADA = "4000000000000002";
     private static final String TARJETA_PASARELA_CAIDA = "4000000000000119";
+    private static final String TARJETA_PASARELA_LENTA = "4000000000000051";
+
+    private final Duration demoraLenta;
+    private final boolean siempreLenta;
+
+    MockPasarelaDePagoController(
+            @Value("${passly.pagos.mock.demora-lenta:8s}") Duration demoraLenta,
+            @Value("${passly.pagos.mock.siempre-lenta:false}") boolean siempreLenta
+    ) {
+        this.demoraLenta = demoraLenta;
+        this.siempreLenta = siempreLenta;
+    }
 
     /**
      * Una reversion no manda tarjeta, asi que la convencion de "tarjeta magica" no aplica: la
@@ -55,6 +75,9 @@ class MockPasarelaDePagoController {
     ResponseEntity<RespuestaExternaDeCobro> cobrar(@RequestBody SolicitudExternaDeCobro solicitud) {
         if (TARJETA_PASARELA_CAIDA.equals(solicitud.cardNumber())) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        }
+        if (siempreLenta || TARJETA_PASARELA_LENTA.equals(solicitud.cardNumber())) {
+            demorar();
         }
 
         String estado = TARJETA_RECHAZADA.equals(solicitud.cardNumber()) ? "DECLINED" : "APPROVED";
@@ -77,5 +100,13 @@ class MockPasarelaDePagoController {
                 "rev-" + UUID.randomUUID(), "REVERSED", OffsetDateTime.now());
 
         return ResponseEntity.ok(respuesta);
+    }
+
+    private void demorar() {
+        try {
+            Thread.sleep(demoraLenta);
+        } catch (InterruptedException interrumpido) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

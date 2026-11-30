@@ -70,12 +70,18 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         properties = {
                 "server.port=18081",
                 "passly.pagos.pasarela.base-url=http://localhost:18081",
-                "passly.facturacion.consumidor-activo=false"})
+                "passly.facturacion.consumidor-activo=false",
+                "passly.mensajeria.publicador-activo=false",
+                "passly.mensajeria.consumidores-ticket-activos=false",
+                // PAS-52: el mismo fallback que en la demo, con tiempos cortos para no frenar el CI.
+                "passly.pagos.resiliencia.timeout=1s",
+                "passly.pagos.mock.demora-lenta=3s"})
 class ConfirmarCompraTest {
 
     private static final String TARJETA_APROBADA = "4242424242424242";
     private static final String TARJETA_RECHAZADA = "4000000000000002";
     private static final String TARJETA_PASARELA_CAIDA = "4000000000000119";
+    private static final String TARJETA_PASARELA_LENTA = "4000000000000051";
 
     @Autowired
     private WebApplicationContext context;
@@ -92,8 +98,8 @@ class ConfirmarCompraTest {
     @Autowired
     private TicketService ticketService;
 
-    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
-    private org.springframework.jms.core.JmsTemplate jms;
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     /** Espia del cobro real: PAS-37 exige que un evento fuera de venta no llegue a cobrarse. */
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
@@ -103,9 +109,7 @@ class ConfirmarCompraTest {
 
     @BeforeEach
     void setUp() {
-        org.mockito.Mockito.doNothing().when(jms).send(org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.any(org.springframework.jms.core.MessageCreator.class));
-        org.mockito.Mockito.clearInvocations(jms, pagoService);
+        org.mockito.Mockito.clearInvocations(pagoService);
         this.mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .apply(springSecurity())
                 .build();
@@ -139,9 +143,10 @@ class ConfirmarCompraTest {
         assertThat(conSobra.cupoDisponible()).isEqualTo(5);
         assertThat(sinCupo.cupoDisponible()).isEqualTo(2);
 
-        org.mockito.Mockito.verify(jms, org.mockito.Mockito.never()).send(
-                org.mockito.ArgumentMatchers.anyString(),
-                org.mockito.ArgumentMatchers.any(org.springframework.jms.core.MessageCreator.class));
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM mensajeria.outbox
+                WHERE NULLIF(cuerpo, '')::jsonb ->> 'idComprador' = ?
+                """, Long.class, comprador.id().toString())).isZero();
 
         // El carrito sobrevive: no se vacio porque la compra no se confirmo.
         mockMvc.perform(get("/api/ventas/carrito").with(actuante).session(sesion))
@@ -193,6 +198,111 @@ class ConfirmarCompraTest {
                 .andExpect(jsonPath("$.items.length()").value(1));
     }
 
+    /**
+     * PAS-52, fallback de la pasarela: si la pasarela no contesta a tiempo (aca 1 s; en la demo,
+     * 5 s), el comprador recibe un 503 claro en vez de quedar esperando, no hay orden, el cupo no
+     * se toca y el carrito sigue intacto para reintentar.
+     */
+    @Test
+    void pasarelaLentaCortaPorTimeoutConFallbackYCarritoIntacto() throws Exception {
+        UsuarioDTO comprador = registrarComprador();
+        EventoDTO evento = crearEventoConDosTiposDeEntrada(10, 10);
+        Long idTipoEntrada = evento.tiposEntrada().get(0).id();
+
+        MockHttpSession sesion = new MockHttpSession();
+        var actuante = user(String.valueOf(comprador.id())).roles("COMPRADOR");
+        agregarAlCarrito(sesion, actuante, idTipoEntrada, 2);
+
+        long inicio = System.nanoTime();
+        mockMvc.perform(confirmarCompra(actuante, sesion, TARJETA_PASARELA_LENTA))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .exists("Retry-After"))
+                .andExpect(jsonPath("$.motivo").value("TIMEOUT"))
+                .andExpect(jsonPath("$.carritoIntacto").value(true))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("tu carrito sigue intacto")));
+        long milisegundos = java.time.Duration.ofNanos(System.nanoTime() - inicio).toMillis();
+        // Corta en el timeout configurado, sin esperar los 3 s del mock (ni reintentar).
+        assertThat(milisegundos).isBetween(900L, 2_500L);
+
+        assertThat(eventoService.consultarDisponibilidad(idTipoEntrada).cupoDisponible()).isEqualTo(10);
+        mockMvc.perform(get("/api/ventas/compradores/" + comprador.id() + "/ordenes").with(actuante))
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/ventas/carrito").with(actuante).session(sesion))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(1));
+
+        // Con la pasarela de vuelta (otra tarjeta y otra clave), la misma sesion compra sin problema.
+        mockMvc.perform(confirmarCompra(actuante, sesion, TARJETA_APROBADA))
+                .andExpect(status().isCreated());
+    }
+
+    /**
+     * PAS-52, Idempotency-Key: repetir el POST con la misma clave (la respuesta se perdio y el
+     * cliente reintenta) devuelve la misma orden con el mismo 201, cobra una sola vez y crea una
+     * sola orden.
+     */
+    @Test
+    void laMismaIdempotencyKeyDosVecesCreaUnaSolaOrdenYDevuelveLaMismaRespuesta() throws Exception {
+        UsuarioDTO comprador = registrarComprador();
+        EventoDTO evento = crearEventoConDosTiposDeEntrada(10, 10);
+        Long idTipoEntrada = evento.tiposEntrada().get(0).id();
+
+        MockHttpSession sesion = new MockHttpSession();
+        var actuante = user(String.valueOf(comprador.id())).roles("COMPRADOR");
+        agregarAlCarrito(sesion, actuante, idTipoEntrada, 2);
+        String clave = UUID.randomUUID().toString();
+
+        String primera = mockMvc.perform(confirmarCompra(actuante, sesion, TARJETA_APROBADA, clave))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String segunda = mockMvc.perform(confirmarCompra(actuante, sesion, TARJETA_APROBADA, clave))
+                .andExpect(status().isCreated())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Location", "/api/ventas/ordenes/" + extraerId(primera)))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(extraerId(segunda)).isEqualTo(extraerId(primera));
+        org.mockito.Mockito.verify(pagoService, org.mockito.Mockito.times(1)).cobrar(org.mockito.ArgumentMatchers.any());
+        mockMvc.perform(get("/api/ventas/compradores/" + comprador.id() + "/ordenes").with(actuante))
+                .andExpect(jsonPath("$.length()").value(1));
+        assertThat(eventoService.consultarDisponibilidad(idTipoEntrada).cupoDisponible()).isEqualTo(8);
+    }
+
+    /** PAS-52: la misma clave con otro pedido (otra tarjeta) es un conflicto, no una compra nueva. */
+    @Test
+    void laMismaIdempotencyKeyConOtraTarjetaDa409() throws Exception {
+        UsuarioDTO comprador = registrarComprador();
+        EventoDTO evento = crearEventoConDosTiposDeEntrada(10, 10);
+        MockHttpSession sesion = new MockHttpSession();
+        var actuante = user(String.valueOf(comprador.id())).roles("COMPRADOR");
+        agregarAlCarrito(sesion, actuante, evento.tiposEntrada().get(0).id(), 1);
+        String clave = UUID.randomUUID().toString();
+
+        mockMvc.perform(confirmarCompra(actuante, sesion, TARJETA_APROBADA, clave))
+                .andExpect(status().isCreated());
+        mockMvc.perform(confirmarCompra(actuante, sesion, "5555555555554444", clave))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").exists());
+    }
+
+    /** PAS-52: sin Idempotency-Key, 400 con ProblemDetail (antes un header faltante daba 401). */
+    @Test
+    void confirmarSinIdempotencyKeyDa400() throws Exception {
+        UsuarioDTO comprador = registrarComprador();
+        var actuante = user(String.valueOf(comprador.id())).roles("COMPRADOR");
+
+        mockMvc.perform(post("/api/ventas/ordenes").with(actuante).session(new MockHttpSession())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tarjeta\":{\"numero\":\"4242424242424242\",\"titular\":\"X\","
+                                + "\"vencimiento\":\"12/29\",\"codigoSeguridad\":\"123\"}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Falta el header Idempotency-Key"));
+        mockMvc.perform(confirmarCompra(actuante, new MockHttpSession(), TARJETA_APROBADA, "no-es-un-uuid"))
+                .andExpect(status().isBadRequest());
+        org.mockito.Mockito.verifyNoInteractions(pagoService);
+    }
+
     @Test
     void unCompradorNoVeLaOrdenDeOtro() throws Exception {
         UsuarioDTO compradorA = registrarComprador();
@@ -232,8 +342,10 @@ class ConfirmarCompraTest {
                 .andReturn().getResponse().getContentAsString();
         Long idOrden = extraerId(respuesta);
 
-        org.mockito.Mockito.verify(jms).send(org.mockito.ArgumentMatchers.eq("orden.pagada"),
-                org.mockito.ArgumentMatchers.any(org.springframework.jms.core.MessageCreator.class));
+        assertThat(jdbc.queryForList("""
+                SELECT destino FROM mensajeria.outbox
+                WHERE id_orden = ?
+                """, String.class, idOrden)).containsExactlyInAnyOrder("ORDEN_PAGADA", "TICKET_EMITIDO");
         assertThat(ticketService.listarTicketsDeOrden(idOrden, comprador.id()))
                 .hasSize(3)
                 .allSatisfy(ticket -> {
@@ -349,9 +461,20 @@ class ConfirmarCompraTest {
             MockHttpSession sesion,
             String numeroTarjeta
     ) {
+        return confirmarCompra(actuante, sesion, numeroTarjeta, UUID.randomUUID().toString());
+    }
+
+    /** Igual, con una Idempotency-Key elegida por el test (PAS-52). */
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder confirmarCompra(
+            org.springframework.test.web.servlet.request.RequestPostProcessor actuante,
+            MockHttpSession sesion,
+            String numeroTarjeta,
+            String claveIdempotencia
+    ) {
         return post("/api/ventas/ordenes")
                 .with(actuante)
                 .session(sesion)
+                .header("Idempotency-Key", claveIdempotencia)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tarjeta\":{\"numero\":\"" + numeroTarjeta + "\",\"titular\":\"Comprador de Prueba\","
                         + "\"vencimiento\":\"12/29\",\"codigoSeguridad\":\"123\"}}");

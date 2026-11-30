@@ -13,6 +13,11 @@ Cada ADR explica una decision: el problema, las alternativas que se evaluaron, p
 | [ADR-007](ADR-007-componente-stateful-carrito-session-scope.md) | Carrito stateful con `@SessionScope` | Componente stateful | Aceptado | 2026-11-15 | `CarritoDeCompra`, `CarritoInvitado` |
 | [ADR-008](ADR-008-observer-pubsub-orden-pagada.md) | Observer y canales de mensajeria para reaccionar a una orden pagada | Patron (integracion) | Aceptado | 2026-10-26 | `OrdenPagada`, `PublicadorDeOrdenPagada`, `OrdenPagadaListener`, cola `orden.pagada` |
 | [ADR-009](ADR-009-grasp-pure-fabrication-confirmacion-de-compra.md) | Pure Fabrication para el limite transaccional de la compra | Patron (GRASP) | Aceptado | 2026-10-26 | `ConfirmacionDeCompra`, `VentaServiceImpl` |
+| [ADR-010](ADR-010-soap-afip-y-proteccion-xxe.md) | SOAP con AFIP y protección contra XXE | Integración | Aceptado | 2026-11-28 | `ClienteAfipSoap`, `afip.wsdl`, `infra/afip-mock/` |
+| [ADR-011](ADR-011-outbox-transaccional.md) | Outbox transaccional para la mensajería | Patron (integracion) | Aceptado | 2026-11-28 | `Outbox`, `DespachadorDeEventos`, `MensajeriaOutboxIntegrationTest` |
+| [ADR-012](ADR-012-resiliencia-resilience4j.md) | Resiliencia con Resilience4j (timeout, retry, circuit breaker) | Estabilidad | Aceptado | 2026-11-29 | `ResilienciaDePasarela`, `ClienteAfipSoap` |
+| [ADR-013](ADR-013-ia-con-gateway-propio.md) | IA a través de un gateway propio | Integración | Aceptado | 2026-11-28 | `asistente/`, `ia-gateway/` |
+| [ADR-014](ADR-014-limite-de-intentos-de-login.md) | Límite de intentos fallidos de login (429) | Seguridad | Aceptado | 2026-11-29 | `LimitadorDeLogin` |
 
 ## Como agregar un ADR
 

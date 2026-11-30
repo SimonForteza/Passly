@@ -10,6 +10,7 @@ import {
 import { EstadoCarga } from '../layout/EstadoCarga';
 import { EstadoError } from '../layout/EstadoError';
 import { MenuDeCuenta } from '../layout/MenuDeCuenta';
+import { SelectorDeTema } from '../layout/SelectorDeTema';
 import { useSalir } from '../layout/useSalir';
 import { useAuth } from '../lib/auth/AuthContext';
 import { Icono, type NombreDeIcono } from './Icono';
@@ -138,6 +139,7 @@ function MenuLateral({
         </Link>
       </nav>
       <div className="dashboard-lateral-pie">
+        <SelectorDeTema />
         <Link className="nav-gestion-item" to="/">
           <Icono nombre="volver" />
           Volver a Passly

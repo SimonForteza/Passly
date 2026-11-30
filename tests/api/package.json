@@ -1,0 +1,22 @@
+{
+  "name": "passly-pruebas-de-api",
+  "private": true,
+  "description": "Colección de pruebas de API de Passly (PAS-63): Postman + Newman.",
+  "type": "module",
+  "scripts": {
+    "cobertura": "node verificar-cobertura.mjs",
+    "test": "newman run passly.postman_collection.json -e local.postman_environment.json --working-dir . --reporters cli,junit,json --reporter-junit-export reportes/newman.xml --reporter-json-export reportes/newman.json"
+  },
+  "devDependencies": {
+    "newman": "6.2.3"
+  },
+  "overrides": {
+    "handlebars": "4.7.10",
+    "flatted": "3.4.4",
+    "lodash": "4.18.1",
+    "node-forge": "1.4.4",
+    "underscore": "1.13.8",
+    "qs": "6.17.1",
+    "jose": "4.15.9"
+  }
+}

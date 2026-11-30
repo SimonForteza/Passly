@@ -1,6 +1,7 @@
 package com.passly.eventos.internal.negocio;
 
 import com.passly.eventos.EstadoEvento;
+import com.passly.eventos.EventoCancelado;
 import com.passly.eventos.EventoNoEncontradoException;
 import com.passly.eventos.EventoService;
 import com.passly.eventos.PortadaNoEncontradaException;
@@ -24,6 +25,7 @@ import com.passly.eventos.internal.datos.TipoEntrada;
 import com.passly.eventos.internal.datos.TipoEntradaRepository;
 import com.passly.productoras.ProductoraService;
 import com.passly.productoras.dto.ProductoraDTO;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,19 +57,22 @@ class EventoServiceImpl implements EventoService {
     private final PortadaRepository portadaRepository;
     private final ProductoraService productoraService;
     private final EventoMapper mapper;
+    private final ApplicationEventPublisher publicador;
 
     EventoServiceImpl(
             EventoRepository eventoRepository,
             TipoEntradaRepository tipoEntradaRepository,
             PortadaRepository portadaRepository,
             ProductoraService productoraService,
-            EventoMapper mapper
+            EventoMapper mapper,
+            ApplicationEventPublisher publicador
     ) {
         this.eventoRepository = eventoRepository;
         this.tipoEntradaRepository = tipoEntradaRepository;
         this.portadaRepository = portadaRepository;
         this.productoraService = productoraService;
         this.mapper = mapper;
+        this.publicador = publicador;
     }
 
     @Override
@@ -137,6 +142,11 @@ class EventoServiceImpl implements EventoService {
 
         // Igual que publicar: el servicio autoriza, el estado actual del evento decide.
         evento.cancelar();
+        // HU-14 (PAS-54): Ventas lo escucha y encola el aviso a los compradores. El listener es
+        // sincronico, asi que corre en esta misma transaccion: o se cancela y quedan encolados
+        // los correos, o no pasa ninguna de las dos cosas.
+        publicador.publishEvent(new EventoCancelado(
+                evento.getId(), evento.getNombre(), evento.getFechaHora(), evento.getLugar()));
         return conOrganizador(evento);
     }
 
@@ -201,10 +211,27 @@ class EventoServiceImpl implements EventoService {
         }
     }
 
+    /*
+     * Implementado aca y no como default de la interfaz: un metodo default no pasa por el proxy
+     * de @Transactional y la edicion correria sin transaccion (LazyInitializationException).
+     */
     @Override
     public EventoDTO editarEvento(Long idEvento, EditarEventoRequest solicitud, Long idUsuarioActuante) {
+        return editarEvento(idEvento, solicitud, idUsuarioActuante, null);
+    }
+
+    @Override
+    public EventoDTO editarEvento(Long idEvento, EditarEventoRequest solicitud, Long idUsuarioActuante,
+                                  List<String> revisionesAceptadas) {
         Evento evento = buscarEvento(idEvento);
         exigirGestionSobre(evento, idUsuarioActuante);
+        // PAS-52: despues de la autorizacion, para no confirmarle la revision a quien no gestiona.
+        if (revisionesAceptadas != null) {
+            String actual = EventoMapper.revision(evento);
+            if (!revisionesAceptadas.contains(actual)) {
+                throw new com.passly.eventos.PrecondicionFallidaException(idEvento, actual);
+            }
+        }
 
         evento.editarDatos(solicitud.nombre(), solicitud.descripcion(), solicitud.fechaHora(), solicitud.lugar());
         return conOrganizador(evento);
@@ -329,6 +356,9 @@ class EventoServiceImpl implements EventoService {
 
     /** Resuelve el organizador de un solo evento: una consulta. */
     private EventoDTO conOrganizador(Evento evento) {
+        // PAS-52: el flush aplica el UPDATE y sube el @Version antes de mapear; si no, la
+        // revision (ETag) de la respuesta seria la de antes del cambio y el proximo If-Match daria 412.
+        eventoRepository.flush();
         ProductoraDTO productora = productoraService.consultarProductora(evento.getProductoraId());
         return mapper.aDTO(evento, new OrganizadorDeEventoDTO(
                 productora.id(), productora.nombreComercial()));

@@ -94,14 +94,7 @@ export function AltaDeUsuarioAdmin() {
         {errorGeneral && (
           <p
             role="alert"
-            style={{
-              color: 'var(--color-texto)',
-              background: 'rgba(232, 17, 45, 0.12)',
-              border: '1px solid var(--color-acento)',
-              borderRadius: 'var(--radio-input)',
-              padding: '0.6rem 0.85rem',
-              margin: 0,
-            }}
+            className="mensaje-error"
           >
             {errorGeneral}
           </p>
@@ -110,14 +103,7 @@ export function AltaDeUsuarioAdmin() {
         {exito && (
           <p
             role="status"
-            style={{
-              color: 'var(--color-texto)',
-              background: 'rgba(34, 197, 94, 0.12)',
-              border: '1px solid var(--color-exito)',
-              borderRadius: 'var(--radio-input)',
-              padding: '0.6rem 0.85rem',
-              margin: 0,
-            }}
+            className="mensaje-exito"
           >
             {exito}
           </p>

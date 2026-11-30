@@ -56,8 +56,8 @@ stateDiagram-v2
 | **CANCELADO** | 409 | 409 | 409 | 409 | ❌ |
 
 `cancelar()` tiene endpoint desde PAS-35 (`POST /api/eventos/{id}/cancelacion`) y botón con
-confirmación en la gestión del evento. Reintegros y aviso a compradores quedan fuera de alcance
-(HU-14).
+confirmación en la gestión del evento. Al cancelar se publica `EventoCancelado` y Ventas encola
+un aviso por mail a cada comprador (HU-14, PAS-54). Los reintegros quedan fuera de alcance.
 
 ### 2.1 Interfaz State con sus transiciones
 

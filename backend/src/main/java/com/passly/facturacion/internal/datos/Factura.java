@@ -16,5 +16,7 @@ public class Factura {
     @Column(name = "cobrada_en", nullable = false) private OffsetDateTime cobradaEn;
     @Column(nullable = false, length = 30) private String estado;
     @Column(name = "creada_en", nullable = false) private OffsetDateTime creadaEn;
+    @Column(length = 14) private String cae;
+    @Column(name = "motivo_rechazo", length = 200) private String motivoRechazo;
     protected Factura() {}
 }

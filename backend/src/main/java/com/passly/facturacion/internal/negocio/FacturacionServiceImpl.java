@@ -30,8 +30,15 @@ class FacturacionServiceImpl implements FacturacionService {
         boolean insertada= idComprador==null && compradorNombre!=null && compradorEmail!=null
                 ? repository.insertarInvitadoSiNoExiste(idOrden,null,compradorNombre,compradorEmail,total,cobradaEn)==1
                 : repository.insertarSiNoExiste(idOrden,idComprador,total,cobradaEn)==1;
-        if (insertada) {
-            afip.solicitarFacturacion(idOrden);
+        if (!insertada && repository.bloquearEstado(idOrden).filter("PENDIENTE_AFIP"::equals).isEmpty()) {
+            return;
+        }
+
+        try {
+            String cae = afip.solicitarFacturacion(idOrden, total);
+            repository.registrarAutorizacion(idOrden, cae);
+        } catch (ClienteAfip.Rechazo rechazo) {
+            repository.registrarRechazo(idOrden, rechazo.getMessage());
         }
     }
 }

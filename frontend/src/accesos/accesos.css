@@ -8,7 +8,7 @@
 .validador-boton { min-height: 48px; padding: 12px 20px; border: 1px solid var(--color-border-fuerte); border-radius: 8px; background: var(--color-surface); color: var(--color-texto); font-size: 1rem; cursor: pointer; }
 .validador-boton:focus-visible { outline: 3px solid var(--color-texto); outline-offset: 3px; }
 .validador-boton:disabled { opacity: .55; cursor: default; }
-.validador-boton-principal { background: var(--color-acento); border-color: var(--color-acento); }
+.validador-boton-principal { background: var(--color-acento); border-color: var(--color-acento); color: var(--color-sobre-acento); }
 .validador-manual { display: grid; gap: 12px; }
 .validador-manual p { margin: 0; font-size: .875rem; }
 .validador-camara { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; overflow: hidden; text-align: center; }
@@ -18,6 +18,8 @@
 .validador-resultado h2 { font-size: clamp(3rem, 12vw, 6rem); }
 .validador-resultado p { font-size: clamp(1.1rem, 3vw, 1.6rem); margin: 0; max-width: 40ch; }
 .validador-resultado strong { font-size: 1.6rem; }
+/* Las pantallas de resultado son un semáforo: se ven igual en los tres temas. */
+.validador-resultado .validador-boton:focus-visible { outline-color: #fafafa; }
 .validador-simbolo { font-size: 4rem; line-height: 1; color: #22c55e; }
 .resultado-ya_usado { background: #362309; }
 .resultado-ya_usado .validador-simbolo { color: #f5a623; }

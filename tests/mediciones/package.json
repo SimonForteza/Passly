@@ -1,0 +1,14 @@
+{
+  "name": "passly-mediciones",
+  "private": true,
+  "description": "Lighthouse (accesibilidad), axe y capturas responsive de Passly (PAS-64).",
+  "type": "module",
+  "scripts": {
+    "medir": "node medir.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "lighthouse": "13.6.0",
+    "puppeteer-core": "25.16.0"
+  }
+}

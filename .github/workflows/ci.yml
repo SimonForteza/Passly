@@ -1,18 +1,30 @@
 name: CI
 
-# Suite completa del backend contra Postgres real + build del frontend (PAS-38).
+# Pipeline de calidad (PAS-38, ampliado en PAS-49 para G3 y el eje B):
+#   - backend:     suite completa contra Postgres real + cobertura JaCoCo con umbral (80/70)
+#   - mutation:    PIT sobre el dominio y la capa de negocio, con umbral de 60 %
+#   - frontend:    lint + build de la app web
+#   - api:         coleccion de Postman (todos los endpoints, exito y error) con Newman contra el
+#                  Compose (PAS-63)
+#   - seguridad:   secretos en todo el historial (gitleaks) y dependencias vulnerables (Trivy,
+#                  npm audit). Las imagenes Docker y el ZAP baseline corren en el job e2e, que
+#                  ya las construye y deja el Compose levantado (PAS-61).
+# El analisis estatico (SonarCloud) corre como analisis automatico de SonarCloud sobre cada push
+# y PR, y publica su Quality Gate como check del PR.
 # modulith-boundaries.yml sigue aparte: es el chequeo rapido de fronteras, sin base.
 #
 # Infraestructura que necesitan los tests:
 # - Postgres: todos los @SpringBootTest. Se levanta como service container en el 5433, el mismo
 #   puerto que docker-compose, asi que el default de PASSLY_DB_URL sirve sin configurar nada.
-# - Artemis: no hace falta. MensajeriaIntegrationTest levanta su propio broker embebido en el
-#   61618; el resto de los tests apaga el consumidor o tolera que el broker no este.
+#   Flyway crea las tablas al arrancar (db/migration).
+# - Artemis: no hace falta. MensajeriaIntegrationTest levanta su propio broker en el 61618; el
+#   resto de los tests apaga el consumidor o tolera que el broker no este.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
+    tags: ['v*']
   pull_request:
-    branches: [main]
+    branches: [main, develop]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -20,8 +32,9 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (./mvnw verify + cobertura)
+    name: Backend (tests + cobertura con umbral)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:17
@@ -53,9 +66,26 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Tests + reporte de cobertura (JaCoCo)
+      # El wrapper baja Maven la primera vez. Cachearlo evita que una caida de la red del
+      # runner haga fallar el build sin que haya cambiado nada (0 tests inestables).
+      - name: Cache de la distribucion de Maven
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: Tests + cobertura (falla si negocio < 80 % lineas o < 70 % ramas)
         working-directory: backend
         run: ./mvnw --batch-mode --no-transfer-progress verify
+
+      # SCA sobre el jar que se despliega: son exactamente las librerias que corren, sin tener
+      # que resolver el pom contra Maven Central. Falla con CVE altas o criticas que tengan
+      # version corregida (asi se detecto Tomcat 11.0.24 y Jackson 3.1.5 el 28/11).
+      - name: Dependencias del backend con CVE altas o criticas (Trivy)
+        run: |
+          mkdir -p /tmp/sca && cp backend/target/backend-*.jar /tmp/sca/
+          docker run --rm -v /tmp/sca:/scan aquasec/trivy:0.67.2 rootfs /scan \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-version-check
 
       - name: Publicar reporte de cobertura
         if: always()
@@ -65,16 +95,65 @@ jobs:
           path: backend/target/site/jacoco/
           if-no-files-found: warn
 
-      - name: Publicar reportes de tests si algo fallo
-        if: failure()
+      - name: Publicar reportes de tests
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports
           path: backend/target/surefire-reports/
+          if-no-files-found: warn
+
+  mutation:
+    name: Mutation testing (PIT, umbral 60 %)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Cache de la distribucion de Maven
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
+
+      - name: PIT (falla si el mutation score baja de 60 %)
+        working-directory: backend
+        run: ./mvnw --batch-mode --no-transfer-progress test-compile org.pitest:pitest-maven:mutationCoverage
+
+      - name: Publicar reporte de mutaciones
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pit-reports
+          path: backend/target/pit-reports/
+          if-no-files-found: warn
+
+  ia-gateway:
+    name: Gateway de IA (node --test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: ia-gateway
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # Sin dependencias externas: no hay npm install. Los tests usan un proveedor simulado.
+      - run: npm test
 
   frontend:
     name: Frontend (lint + build)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
@@ -88,6 +167,179 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - run: npm ci
+      # --ignore-scripts: ninguna dependencia ejecuta scripts de instalacion (SonarCloud S6505).
+      - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run build
+
+  seguridad:
+    name: Seguridad (secretos + dependencias)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Historial completo: G6 pide que no haya secretos en NINGUN commit, no solo en el ultimo.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Secretos en todo el historial (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.28.0 \
+            git /repo --redact --verbose --report-format sarif --report-path /repo/gitleaks.sarif
+
+      # Las dependencias del backend se escanean en el job backend, sobre el jar compilado.
+      - name: Dependencias de la web y la app movil con CVE altas o criticas (Trivy)
+        run: |
+          mkdir -p /tmp/sca/web /tmp/sca/app
+          cp frontend/package-lock.json /tmp/sca/web/
+          cp app-validador/package-lock.json /tmp/sca/app/
+          docker run --rm -v /tmp/sca:/scan aquasec/trivy:0.67.2 fs /scan \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-version-check
+
+      - name: Publicar reporte de gitleaks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks
+          path: gitleaks.sarif
+          if-no-files-found: ignore
+
+  api:
+    name: Pruebas de API (Postman + Newman)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/api/package-lock.json
+
+      # Falla si un endpoint de los controllers no tiene caso de exito y de error en la coleccion,
+      # o si la tabla docs/pruebas-de-api.md no coincide.
+      - name: Cada endpoint con un caso de exito y uno de error
+        working-directory: tests/api
+        run: node verificar-cobertura.mjs
+
+      - name: Instalar Newman
+        working-directory: tests/api
+        run: npm ci --ignore-scripts
+
+      - name: Generar secretos efímeros de demo
+        run: |
+          for key in PASSLY_DB_PASSWORD PASSLY_BROKER_PASSWORD PASSLY_JWT_SECRET PASSLY_QR_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo ::add-mask::$value
+            echo "$key=$value" >> "$GITHUB_ENV"
+          done
+          echo "PASSLY_PERFIL=demo" >> "$GITHUB_ENV"
+
+      # compose.api.yml: el gateway de IA con un proveedor simulado y el correo cada 1 s.
+      - name: Levantar el sistema
+        run: docker compose -f docker-compose.yml -f tests/api/compose.api.yml up --build --detach --wait
+
+      - name: Newman
+        working-directory: tests/api
+        run: npm test
+
+      - name: Logs del backend si falla
+        if: failure()
+        run: docker compose logs --tail 300 backend ia-gateway
+
+      - name: Publicar reporte de Newman
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-newman
+          path: tests/api/reportes/
+          if-no-files-found: warn
+
+      - name: Detener Compose
+        if: always()
+        run: docker compose down --volumes --remove-orphans
+
+  e2e:
+    name: E2E (Compose demo + Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar navegadores Playwright
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npm run test:e2e:install
+
+      - name: Generar secretos efímeros de demo
+        run: |
+          for key in PASSLY_DB_PASSWORD PASSLY_BROKER_PASSWORD PASSLY_JWT_SECRET PASSLY_QR_SECRET; do
+            value=$(openssl rand -hex 32)
+            echo ::add-mask::$value
+            echo "$key=$value" >> "$GITHUB_ENV"
+          done
+          echo "PASSLY_PERFIL=demo" >> "$GITHUB_ENV"
+
+      # PAS-59 consumes the full Compose stack supplied by PAS-48.
+      # Each pass starts with an empty database so demo seeding and purchases are repeatable.
+      - name: Ejecutar tres corridas limpias
+        env:
+          E2E_EXTERNAL_SERVER: '1'
+          E2E_BASE_URL: http://localhost:3000
+        run: |
+          set -euo pipefail
+          for run in 1 2 3; do
+            echo "E2E consecutive run ${run}/3"
+            docker compose down --volumes --remove-orphans
+            docker compose up --build --detach --wait
+            (cd frontend && npm run test:e2e)
+          done
+
+      # PAS-61: las imagenes que se publican, no solo los lockfiles. Las imagenes base traian
+      # paquetes de Alpine con CVE altas y criticas; los Dockerfiles los actualizan al construir.
+      - name: Imagenes con CVE altas o criticas (Trivy)
+        run: |
+          for imagen in passly-backend:local passly-web:local passly-ia-gateway:local; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.67.2 image "$imagen" \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --skip-version-check
+          done
+
+      # PAS-61: ZAP baseline (pasivo) contra el Compose que dejo levantado la ultima corrida.
+      # -I: los WARN estan justificados uno por uno en docs/entrega-final/testing.md (parte 6);
+      # el job falla si aparece un FAIL.
+      - name: OWASP ZAP baseline
+        run: |
+          # Como root dentro del contenedor (efimero, solo en CI) para escribir el reporte en el
+          # workspace sin abrirle permisos de escritura a todos (Sonar githubactions:S2612).
+          mkdir -p zap
+          docker run --rm --user root --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:3000 -j -I -r zap-baseline.html -J zap-baseline.json
+
+      - name: Publicar reporte de ZAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline
+          path: zap/
+          if-no-files-found: ignore
+
+      - name: Publicar reporte HTML de Playwright
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          if-no-files-found: warn
+
+      - name: Detener Compose
+        if: always()
+        run: docker compose down --volumes --remove-orphans

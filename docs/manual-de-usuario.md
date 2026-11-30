@@ -17,6 +17,18 @@ te corresponde.
 
 ---
 
+## Cambiar el tema de la pantalla
+
+En la barra de arriba hay tres botones, en este orden: **Oscuro** (luna), **Normal** (círculo a
+medias) y **Claro** (sol). Tocá el que prefieras: la pantalla cambia en el momento, sin recargar.
+En el panel de organización, los mismos botones están abajo, en el menú lateral.
+
+La elección queda guardada en ese navegador. Si usás otro dispositivo o una ventana privada, vas a
+ver el tema Normal. Las pantallas de resultado del control de ingreso (verde, amarillo y rojo) se
+ven igual en los tres temas.
+
+---
+
 ## 1. Para quien compra entradas
 
 ### 1.1 Encontrar un evento
@@ -86,6 +98,22 @@ volvés a tu compra con las mismas entradas elegidas.
 
 ![Mis entradas](manual/img/08-mis-entradas.png)
 
+### 1.6 Recibir las entradas por mail
+
+Cuando comprás **con tu cuenta**, además de verlas en **Mis entradas**, te llega un mail con
+**una imagen de QR por entrada**, para tenerlas en el celular aunque no entres a la web. Si
+compraste como invitado, el mail trae en cambio un **enlace privado** a tu orden (ver 1.3).
+
+![Mail con las entradas](manual/img/27-mail-entradas.png)
+
+### 1.7 Si cancelan un evento al que vas
+
+Si la productora cancela el evento, te llega un mail que lo avisa, con el nombre, la fecha, el
+lugar y tu número de orden. El evento deja de aparecer en la cartelera y su enlace muestra que fue
+cancelado. **Passly no devuelve el dinero:** para el reintegro, comunicate con la productora.
+
+![Mail de cancelación](manual/img/28-mail-cancelacion.png)
+
 Si compraste como invitado y perdiste el mail, entrá a **Mis entradas** sin iniciar sesión, ingresá el número de
 orden y el email de la compra, y te mandamos un enlace nuevo. El anterior deja de funcionar.
 
@@ -113,6 +141,16 @@ productora si trabajás en más de una.
 4. Tocá **Guardar borrador**. El evento queda guardado pero **todavía no se ve en la cartelera**.
 
 ![Crear evento](manual/img/11-crear-evento.png)
+
+**¿No sabés qué poner en la descripción?** Escribí el nombre del evento (y, si querés, algunas
+ideas en la descripción) y tocá **Sugerir descripción con IA**. La propuesta aparece aparte:
+tocá **Usar esta descripción** para pasarla al campo, o **Descartar**. Nunca se guarda sola, así
+que revisala antes de guardar. Si el asistente no está disponible, te avisa y podés escribir la
+descripción a mano igual.
+
+![Sugerencia del asistente](manual/img/24-sugerencia-ia.png)
+
+*En la captura, el texto lo generó un proveedor de IA de prueba; con el real, la sugerencia describe el evento.*
 
 ![Eventos de la productora](manual/img/10-eventos-de-productora.png)
 
@@ -154,6 +192,28 @@ Solo el **dueño** puede invitar.
 
 Desde **Invitaciones** podés ver si la invitación ya se aceptó, reenviarla o cancelarla.
 
+### 2.6 Poner la portada del evento
+
+La portada es la imagen de la tarjeta del evento en la cartelera.
+
+1. Al crear el evento, o después desde su gestión, en **Portada del evento**, arrastrá la imagen o
+   tocá **Elegir imagen**.
+2. Sirven **JPG, PNG o WebP** de hasta **2 MB**. La ideal mide 1080 × 1350 (vertical, 4:5).
+3. Podés **Cambiar** o **Quitar** la portada, aunque el evento ya esté publicado. Sin portada, la
+   tarjeta muestra el nombre del evento sobre un fondo de color.
+
+![Portada del evento](manual/img/25-portada-del-evento.png)
+
+### 2.7 Cancelar un evento
+
+1. Abrí el evento desde **Eventos** y tocá **Cancelar evento**.
+2. Leé el aviso y tocá **Sí, cancelar evento**. **No se puede deshacer.**
+3. El evento sale de la cartelera y no se venden más entradas. **Cada persona que compró recibe un
+   mail** avisando la cancelación (ver 1.7). Los reintegros los resuelve la productora: Passly no
+   devuelve el dinero.
+
+![Cancelar evento](manual/img/26-cancelar-evento.png)
+
 ---
 
 ## 3. Para quien controla el ingreso
@@ -182,6 +242,17 @@ elegido el evento correcto.
    siguiente entrada**.
 
 > Solo podés validar eventos de las productoras que te invitaron como validador o staff.
+
+### 3.1 Con la app del celular
+
+También podés validar con la **app Passly Validador** para Android, que usa la cámara del celular.
+Funciona en vertical y en horizontal.
+
+1. Instalá la app (te la pasa quien administra Passly).
+2. La primera vez, en **Servidor**, escribí la dirección que te den. La app la recuerda.
+3. Ingresá con tu email y contraseña, elegí el evento y apuntá la cámara al QR.
+4. El resultado es el mismo que en la web: **Válido**, **Ya usado**, **Otro evento** o **Inválido**.
+   Si la cámara no puede leer el QR, usá el ingreso manual.
 
 ---
 
@@ -235,6 +306,11 @@ email de la compra, y pedí un enlace nuevo.
 
 Pedile al dueño que revise el email en **Equipo → Invitaciones** y que la reenvíe. Para
 aceptarla tenés que ingresar con una cuenta de **ese mismo email**.
+
+### El asistente de IA no sugiere nada
+
+Si aparece "No pudimos sugerir una descripción", el asistente no está disponible en ese momento.
+No pasa nada: escribí la descripción a mano y guardá el evento igual.
 
 ### ¿Puedo probar sin gastar dinero?
 

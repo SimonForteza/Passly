@@ -1,6 +1,7 @@
 package com.passly.ventas.internal.negocio;
 
 import com.passly.eventos.EventoService;
+import com.passly.mensajeria.Outbox;
 import com.passly.eventos.dto.DescontarCupoRequest;
 import com.passly.tickets.TicketService;
 import com.passly.tickets.dto.EmitirTicketsRequest;
@@ -45,13 +46,13 @@ class ConfirmacionDeCompra {
     private final EventoService eventoService;
     private final OrdenRepository ordenRepository;
     private final TicketService ticketService;
-    private final org.springframework.context.ApplicationEventPublisher eventos;
+    private final Outbox outbox;
 
     ConfirmacionDeCompra(
             EventoService eventoService,
             OrdenRepository ordenRepository,
             TicketService ticketService,
-            org.springframework.context.ApplicationEventPublisher eventos,
+            Outbox outbox,
             com.passly.ventas.internal.datos.IntentoCompraRepository intentos,
             com.passly.notificaciones.CorreoService correos,
             @org.springframework.beans.factory.annotation.Value("${passly.web.origen}") String origen
@@ -59,7 +60,7 @@ class ConfirmacionDeCompra {
         this.eventoService = eventoService;
         this.ordenRepository = ordenRepository;
         this.ticketService = ticketService;
-        this.eventos = eventos;
+        this.outbox = outbox;
         this.intentos = intentos;
         this.correos = correos;
         this.origen = origen;
@@ -82,10 +83,17 @@ class ConfirmacionDeCompra {
         return orden;
     }
 
+    /**
+     * Compra con cuenta. El intento de la Idempotency-Key (PAS-52) queda CONFIRMADO con el id de la
+     * orden en esta misma transaccion: o se registran los dos, o ninguno.
+     */
     @Transactional
-    Orden confirmar(Long idComprador,List<ItemDeCarritoDTO> items,BigDecimal total,
+    Orden confirmar(Long idComprador,String claveIdempotencia,List<ItemDeCarritoDTO> items,BigDecimal total,
             String comprobanteCobro,OffsetDateTime cobradaEn) {
-        return confirmarInterno(idComprador,null,null,null,null,items,total,comprobanteCobro,cobradaEn);
+        Orden orden=confirmarInterno(idComprador,null,null,null,null,items,total,comprobanteCobro,cobradaEn);
+        var intento=intentos.findById(claveIdempotencia).orElseThrow();
+        intento.ordenId=orden.getId(); intento.estado="CONFIRMADO";
+        return orden;
     }
 
     @Transactional
@@ -124,7 +132,8 @@ class ConfirmacionDeCompra {
                                 item.cantidad()))
                         .toList()));
 
-        eventos.publishEvent(new OrdenPagada(orden.getId(),idComprador,total,cobradaEn,
+        outbox.registrar(Outbox.Destino.ORDEN_PAGADA, orden.getId(),
+                new OrdenPagada(orden.getId(), idComprador, total, cobradaEn,
                 orden.getCompradorNombre(),orden.getCompradorEmail()));
         return orden;
     }

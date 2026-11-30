@@ -91,6 +91,15 @@ public class Evento {
     @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<TipoEntrada> tiposEntrada = new ArrayList<>();
 
+    /**
+     * Control de concurrencia optimista (PAS-52). Cambia con cada modificacion del evento y es la
+     * base del ETag de {@code GET /api/eventos/{id}}: un PUT con un {@code If-Match} viejo da 412,
+     * y si dos ediciones llegan exactamente a la vez, la segunda choca aca.
+     */
+    @jakarta.persistence.Version
+    @Column(nullable = false)
+    private Long version;
+
     /** Requerido por JPA. No usar desde el codigo de negocio. */
     protected Evento() {
     }
@@ -304,6 +313,10 @@ public class Evento {
      */
     public boolean perteneceA(Long idProductora) {
         return this.productoraId.equals(idProductora);
+    }
+
+    public Long getVersion() {
+        return version;
     }
 
     public Long getId() {

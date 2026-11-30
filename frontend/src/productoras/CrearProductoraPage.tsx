@@ -109,7 +109,7 @@ export function CrearProductoraPage() {
             ) : null}
           </div>
         </details>
-        <button className="boton boton-primario" disabled={guardando}>
+        <button type="submit" className="boton boton-primario" disabled={guardando}>
           {guardando ? 'Creando productora…' : 'Crear productora'}
         </button>
       </form>

@@ -46,6 +46,7 @@ class VentaServiceImpl implements VentaService {
     private final ConfirmacionDeCompra confirmacionDeCompra;
     private final OrdenRepository ordenRepository;
     private final VentaMapper mapper;
+    private final IntentosCompra intentosCompra;
 
     VentaServiceImpl(
             CarritoDeCompra carrito,
@@ -54,7 +55,8 @@ class VentaServiceImpl implements VentaService {
             PasarelaDePago pasarelaDePago,
             ConfirmacionDeCompra confirmacionDeCompra,
             OrdenRepository ordenRepository,
-            VentaMapper mapper
+            VentaMapper mapper,
+            IntentosCompra intentosCompra
     ) {
         this.carrito = carrito;
         this.eventoService = eventoService;
@@ -63,6 +65,7 @@ class VentaServiceImpl implements VentaService {
         this.confirmacionDeCompra = confirmacionDeCompra;
         this.ordenRepository = ordenRepository;
         this.mapper = mapper;
+        this.intentosCompra = intentosCompra;
     }
 
     @Override
@@ -105,38 +108,62 @@ class VentaServiceImpl implements VentaService {
         return carrito.verComo(idComprador);
     }
 
+    /**
+     * El Facade de la compra, idempotente por {@code Idempotency-Key} (PAS-52).
+     *
+     * <ol>
+     *   <li>Se registra el intento con la clave ({@link IntentosCompra}, en su propia transaccion).
+     *       Si la clave ya tiene una orden, se devuelve esa misma orden: no se cobra de nuevo.</li>
+     *   <li>Cualquier falla <b>antes</b> de que el cobro se apruebe (carrito vacio, entrada fuera
+     *       de venta, rechazo de la tarjeta, pasarela lenta o caida) marca el intento FALLIDO. El
+     *       carrito no se toca: el comprador reintenta con una clave nueva.</li>
+     *   <li>Con el cobro aprobado, {@link ConfirmacionDeCompra} registra la orden y marca el
+     *       intento CONFIRMADO en una sola transaccion.</li>
+     * </ol>
+     */
     @Override
-    public OrdenDTO confirmarCompra(Long idComprador, DatosDeTarjetaDTO tarjeta) {
-        // Lee el carrito SIN vaciarlo: si el cobro o la transaccion fallan mas abajo, el
-        // comprador tiene que poder reintentar sin haber perdido su seleccion.
-        List<ItemDeCarritoDTO> items = carrito.itemsParaConfirmar(idComprador);
-        BigDecimal total = carrito.total();
+    public OrdenDTO confirmarCompra(Long idComprador, DatosDeTarjetaDTO tarjeta, String claveIdempotencia) {
+        String clave = validarClave(claveIdempotencia);
+        Long ordenPrevia = intentosCompra.iniciar(clave, propietario(idComprador), huella(clave, tarjeta));
+        if (ordenPrevia != null) {
+            return mapper.aDTO(
+                    ordenRepository.findWithItemsByIdAndCompradorId(ordenPrevia, idComprador)
+                            .orElseThrow(() -> new OrdenNoEncontradaException(ordenPrevia)),
+                    resolverComprador(idComprador));
+        }
 
-        // PAS-37: antes de cobrar, cada linea tiene que seguir a la venta. Si el evento se
-        // cancelo mientras el carrito estaba abierto, se rechaza sin tocar la tarjeta. El
-        // descontarCupo de ConfirmacionDeCompra sigue siendo la ultima barrera (por si se cancela
-        // entre este chequeo y el commit), y en ese caso se revierte el cobro como siempre.
-        items.forEach(item -> exigirALaVenta(item.idTipoEntrada()));
-
-        // La orden todavia no existe (y por lo tanto no tiene id) en el momento de cobrar, asi
-        // que la referencia que identifica este cobro ante la pasarela es un UUID propio.
-        String referencia = UUID.randomUUID().toString();
-
-        // Fuera de cualquier transaccion de base de datos (CLAUDE.md 2 y 4.11): un externo
-        // lento no puede mantener una fila bloqueada, y este cobro no es rollbackeable.
-        ComprobanteDeCobroDTO comprobante = pasarelaDePago.cobrar(total, referencia, tarjeta);
-
+        List<ItemDeCarritoDTO> items;
+        BigDecimal total;
+        ComprobanteDeCobroDTO comprobante;
         try {
-            Orden orden = confirmacionDeCompra.confirmar(
-                    idComprador, items, total, comprobante.id(), comprobante.autorizadoEn());
-            carrito.vaciar(idComprador);
-            return mapper.aDTO(orden, resolverComprador(idComprador));
+            // Lee el carrito SIN vaciarlo: si el cobro o la transaccion fallan mas abajo, el
+            // comprador tiene que poder reintentar sin haber perdido su seleccion.
+            items = carrito.itemsParaConfirmar(idComprador);
+            total = carrito.total();
+
+            // PAS-37: antes de cobrar, cada linea tiene que seguir a la venta. Si el evento se
+            // cancelo mientras el carrito estaba abierto, se rechaza sin tocar la tarjeta. El
+            // descontarCupo de ConfirmacionDeCompra sigue siendo la ultima barrera.
+            items.forEach(item -> exigirALaVenta(item.idTipoEntrada()));
+
+            // Fuera de cualquier transaccion de base de datos (CLAUDE.md 2 y 4.11): un externo
+            // lento no puede mantener una fila bloqueada, y este cobro no es rollbackeable. La
+            // referencia ante la pasarela es la propia Idempotency-Key.
+            comprobante = pasarelaDePago.cobrar(total, clave, tarjeta);
+        } catch (RuntimeException sinCobro) {
+            intentosCompra.fallar(clave);
+            throw sinCobro;
+        }
+
+        Orden orden;
+        try {
+            orden = confirmacionDeCompra.confirmar(
+                    idComprador, clave, items, total, comprobante.id(), comprobante.autorizadoEn());
         } catch (RuntimeException fallaLaConfirmacion) {
             // El mismo problema de doble escritura que en la Obligatoria 2 resuelve la cola con
             // reintento (CLAUDE.md 2): el cobro ya se aprobo y la orden no se pudo registrar. Se
-            // compensa best-effort; si revertir tambien fallara, queda un cobro huerfano y solo
-            // un log en ERROR (PasarelaDePago.revertir, Javadoc) -- deuda declarada, no un caso
-            // cubierto. El carrito no se vacia: sigue intacto para reintentar.
+            // compensa best-effort; si revertir tambien fallara, el intento queda PROCESANDO (un
+            // reintento con la misma clave responde "requiere conciliacion") y hay un 503.
             try {
                 pasarelaDePago.revertir(comprobante.id());
             } catch (RuntimeException fallaLaReversion) {
@@ -146,8 +173,38 @@ class VentaServiceImpl implements VentaService {
                         "El cobro fue aprobado, pero la compra necesita revisión. No vuelvas a pagar todavía.",
                         fallaLaConfirmacion);
             }
+            intentosCompra.fallar(clave);
             throw fallaLaConfirmacion;
         }
+
+        // Ya hay orden confirmada: nada de aca en adelante puede disparar la compensacion.
+        carrito.vaciar(idComprador);
+        return mapper.aDTO(orden, resolverComprador(idComprador));
+    }
+
+    private static String validarClave(String clave) {
+        try {
+            return UUID.fromString(clave).toString();
+        } catch (IllegalArgumentException | NullPointerException noEsUuid) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "El header Idempotency-Key tiene que ser un UUID.");
+        }
+    }
+
+    /** Separa las claves de compradores con cuenta de las de invitados (que usan su sesion). */
+    private static String propietario(Long idComprador) {
+        return SeguridadEnlaces.hash("comprador:" + idComprador);
+    }
+
+    /**
+     * Huella del pedido: la misma clave con otra tarjeta es otro pedido y da 409. Va mezclada con
+     * la clave, asi el hash guardado no sirve para adivinar el numero de tarjeta. El codigo de
+     * seguridad no entra.
+     */
+    private static String huella(String clave, DatosDeTarjetaDTO tarjeta) {
+        return SeguridadEnlaces.hash(String.join("\n",
+                clave, tarjeta.numero(), tarjeta.titular(), tarjeta.vencimiento()));
     }
 
     /**

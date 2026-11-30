@@ -28,9 +28,15 @@ export function useEventos(idsEventos: number[]) {
           // Si el evento no se puede leer, la pantalla muestra "Evento #id" en vez de romperse.
           .catch(() => cache.set(id, null)),
       ),
-    ).then(() => {
-      if (vigente) setEventos(new Map(cache));
-    });
+    )
+      .then(() => {
+        if (vigente) setEventos(new Map(cache));
+      })
+      // Cada lectura ya atrapa su error arriba; esto cubre una falla inesperada al armar el
+      // mapa, para que no quede una promesa rechazada sin manejar.
+      .catch(() => {
+        if (vigente) setEventos(new Map(cache));
+      });
 
     return () => {
       vigente = false;

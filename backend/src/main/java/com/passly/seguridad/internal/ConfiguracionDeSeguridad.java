@@ -18,6 +18,12 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.NegatedRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -76,12 +82,17 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 class ConfiguracionDeSeguridad {
 
+    private static final String CORP = "Cross-Origin-Resource-Policy";
+    private static final RequestMatcher PORTADAS =
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, "/api/eventos/*/portada");
+
     @Bean
     SecurityFilterChain filtros(
             HttpSecurity http,
             CorsConfigurationSource fuenteDeConfiguracionCors,
             AuthenticationEntryPoint puntoDeEntradaNoAutenticado,
-            ConvertidorDeJwtAAutenticacion convertidorDeJwt
+            ConvertidorDeJwtAAutenticacion convertidorDeJwt,
+            ObjectMapper mapperDeErrores
     ) throws Exception {
         http
                 // Ver Javadoc de la clase: sin esto el navegador bloquea las llamadas de la app
@@ -97,7 +108,31 @@ class ConfiguracionDeSeguridad {
                 // request se autentica de nuevo con su token. No impide que la app pida sesion
                 // por otro motivo (ver Javadoc de la clase).
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // PAS-53: headers de seguridad. Spring ya manda X-Content-Type-Options: nosniff,
+                // X-Frame-Options y Cache-Control: no-store. La API solo devuelve JSON e
+                // imagenes, asi que la CSP no habilita nada: si una respuesta se abriera como
+                // pagina, no podria correr scripts ni cargarse dentro de un frame. HSTS solo sale
+                // por HTTPS (en produccion, el proxy lo informa con X-Forwarded-Proto).
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"))
+                        .referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER))
+                        .frameOptions(frame -> frame.deny())
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(31_536_000))
+                        // PAS-61 (ZAP 90004): ningun otro sitio embebe las respuestas de la API...
+                        .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                                new NegatedRequestMatcher(PORTADAS),
+                                new StaticHeadersWriter(CORP, "same-origin")))
+                        // ...salvo la portada: la cartelera la pide con un <img>, y en produccion
+                        // el front puede estar en otro origen.
+                        .addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(
+                                PORTADAS, new StaticHeadersWriter(CORP, "cross-origin"))))
                 .authorizeHttpRequests(auth -> auth
+                        // PAS-52: el forward a /error de un request ya autorizado (404, 405, JSON
+                        // mal formado) no se vuelve a autorizar; si no, saldria 401 en vez del error real.
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                         // Cartelera publica: cualquiera ve los eventos publicados y un evento por id.
                         .requestMatchers(HttpMethod.GET, "/api/invitaciones").permitAll()
                         .requestMatchers("/api/ventas/invitados/transferencia").authenticated()
@@ -106,6 +141,9 @@ class ConfiguracionDeSeguridad {
                         // Portada (PAS-47): la cartelera la pide con un <img>, que no manda token.
                         // El borrador igual da 404 al publico: lo decide el servicio.
                         .requestMatchers(HttpMethod.GET, "/api/eventos/*/portada").permitAll()
+                        // DEF-010: "mis productoras" va antes, porque el comodin de abajo tambien la
+                        // captura y un anonimo llegaba al controller sin identidad (500).
+                        .requestMatchers(HttpMethod.GET, "/api/productoras/mias").authenticated()
                         // Cartelera de productoras: publico, es lo que elige el comprador.
                         .requestMatchers(HttpMethod.GET, "/api/productoras", "/api/productoras/*").permitAll()
                         // Alta publica: el POST es anonimo; que solo pueda crear COMPRADOR lo impone
@@ -114,7 +152,7 @@ class ConfiguracionDeSeguridad {
                         // Login (PAS-33): canjea email + contraseña por un JWT. Publico por definicion.
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         // Healthcheck sin credenciales, para probes y demo.
-                        .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/readiness").permitAll()
                         // El mock de la pasarela de pago (PAS-7/PAS-29, com.passly.pagos.internal.pasarelamock)
                         // simula un proveedor externo al que PagoServiceImpl le habla por HTTP real.
                         // Un proveedor real tendria su propio esquema de autenticacion, nunca las
@@ -130,9 +168,22 @@ class ConfiguracionDeSeguridad {
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(convertidorDeJwt))
                         .authenticationEntryPoint(puntoDeEntradaNoAutenticado))
                 // Sin token en una ruta protegida: el mismo 401 que un token invalido.
-                .exceptionHandling(errores -> errores.authenticationEntryPoint(puntoDeEntradaNoAutenticado));
+                .exceptionHandling(errores -> errores
+                        .authenticationEntryPoint(puntoDeEntradaNoAutenticado)
+                        // PAS-52: el 403 de un @PreAuthorize tambien sale en ProblemDetail.
+                        .accessDeniedHandler((request, response, denegado) -> escribirProblema(mapperDeErrores, response,
+                                ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+                                        "Tu cuenta no tiene permiso para esta operación."))));
 
         return http.build();
+    }
+
+    private static void escribirProblema(ObjectMapper mapperDeErrores, HttpServletResponse response,
+                                         ProblemDetail problema) throws java.io.IOException {
+        response.setStatus(problema.getStatus());
+        response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        mapperDeErrores.writeValue(response.getWriter(), problema);
     }
 
     /** Ver Javadoc de la clase: 401 en {@code ProblemDetail}, con el desafio {@code Bearer}. */
@@ -158,10 +209,19 @@ class ConfiguracionDeSeguridad {
     CorsConfigurationSource fuenteDeConfiguracionCors(
             @Value("${passly.web.origen}") String origenWeb
     ) {
+        // PAS-53: con credenciales, un comodin dejaria a cualquier sitio leer las respuestas con
+        // la cookie del carrito. Mejor no arrancar que arrancar abierto por un error de config.
+        if (origenWeb.isBlank() || origenWeb.contains("*")) {
+            throw new IllegalStateException(
+                    "passly.web.origen tiene que ser un origen concreto, sin comodines: " + origenWeb);
+        }
         CorsConfiguration configuracion = new CorsConfiguration();
         configuracion.setAllowedOrigins(List.of(origenWeb));
         configuracion.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuracion.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Invitacion-Token", "X-Orden-Token", "Idempotency-Key"));
+        configuracion.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Invitacion-Token", "X-Orden-Token",
+                "Idempotency-Key", "If-Match", "If-None-Match"));
+        // PAS-52: que un front en otro origen pueda leer el ETag y el Retry-After del fallback.
+        configuracion.setExposedHeaders(List.of("ETag", "Retry-After", "Location"));
         // El carrito depende de la cookie de sesion ademas del header Authorization (ver Javadoc).
         configuracion.setAllowCredentials(true);
 

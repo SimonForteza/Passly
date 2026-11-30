@@ -58,7 +58,12 @@ class UsuarioController {
         return usuarioService.consultarUsuario(idDelActuante(authentication));
     }
 
+    /**
+     * PAS-53 (BOLA): solo el propio usuario o un ADMIN. Antes cualquier cuenta autenticada podia
+     * recorrer los ids y leer el email, el nombre y el rol de todas las demas.
+     */
     @GetMapping("/api/usuarios/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id.equals(T(java.lang.Long).valueOf(authentication.name))")
     UsuarioDTO consultarUsuario(@PathVariable("id") Long id) {
         return usuarioService.consultarUsuario(id);
     }

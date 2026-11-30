@@ -46,8 +46,30 @@ class EventoMapper {
                 evento.getLugar(),
                 evento.getEstado(),
                 tipos,
-                portadaUrl(evento)
+                portadaUrl(evento),
+                revision(evento)
         );
+    }
+
+    /**
+     * Revision del evento para el ETag (PAS-52): la version del evento mas la de cada tipo de
+     * entrada, en un hash corto. Cambia si se edita el evento, se sube una portada, cambia el
+     * estado, o se agrega, edita o vende un tipo de entrada. El nombre del organizador no entra:
+     * vive en otro modulo y no tiene version.
+     */
+    static String revision(Evento evento) {
+        StringBuilder base = new StringBuilder(String.valueOf(evento.getVersion()));
+        evento.getTiposEntrada().stream()
+                .sorted(java.util.Comparator.comparing(TipoEntrada::getId,
+                        java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())))
+                .forEach(tipo -> base.append('|').append(tipo.getId()).append(':').append(tipo.getVersion()));
+        try {
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(base.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return evento.getVersion() + "-" + java.util.HexFormat.of().formatHex(hash, 0, 6);
+        } catch (java.security.NoSuchAlgorithmException imposible) {
+            throw new IllegalStateException(imposible);
+        }
     }
 
     static String portadaUrl(Evento evento) {

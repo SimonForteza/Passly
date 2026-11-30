@@ -69,7 +69,7 @@ issues PAS-33 a PAS-40 para el 16/11. **Cada issue, al cerrarse, actualiza ese p
 - Los dueños invitan por email a STAFF o VALIDADOR. El enlace dura siete días, admite una aceptación y requiere iniciar sesión con el email invitado. La cola `notificaciones.correo` guarda entrega pendiente y reintentos; Docker Compose levanta Mailpit (`http://localhost:8025`, SMTP local `:1025`). En producción se configura `PASSLY_SMTP_*`.
 - Una compra sin cuenta conserva su carrito en la sesión, cobra con `ServicioDePagos` usando tarjeta de prueba (igual que el checkout autenticado), emite los mismos QR y manda un enlace privado de orden. Los datos de tarjeta no se guardan. El enlace dura hasta 30 días después del último evento. Se puede reemplazar desde la pantalla de recuperación; número de orden y email se responden de forma genérica y con límite por hora.
 - Las órdenes de cuenta conservan su comprador. Órdenes y tickets invitados guardan `comprador_id` nulo; la orden mantiene nombre y email históricos. El acceso privado guarda solamente el hash del token. El intento usa `Idempotency-Key`; estados ambiguos no vuelven a cobrar automáticamente y necesitan conciliación.
-- La migración aditiva `backend/src/main/resources/db/migraciones/20261018-altas-invitados.sql` se ejecuta antes de Hibernate y conserva órdenes existentes. No recrear el volumen local.
+- La migración aditiva del 18/10 (`20261018-altas-invitados.sql`) quedó absorbida en `db/migration/V1__esquema_inicial.sql` cuando el esquema pasó a Flyway (PAS-48, 28/11).
 
 ### Enlaces
 
@@ -142,8 +142,8 @@ se reintenta desde la cola.
 
 | Necesidad | Tecnología | Por qué |
 |---|---|---|
-| Plataforma | **Spring Boot 4.1.1 / Java 21** | Habilitado explícitamente por la cátedra. Su contenedor administra ciclo de vida, scopes, transacciones y seguridad de forma declarativa |
-| Modularización | **Spring Modulith 2.1.1** | Verifica automáticamente las fronteras entre componentes y genera diagramas desde el código |
+| Plataforma | **Spring Boot 4.1.3 / Java 21** | Habilitado explícitamente por la cátedra. Su contenedor administra ciclo de vida, scopes, transacciones y seguridad de forma declarativa |
+| Modularización | **Spring Modulith 2.1.3** | Verifica automáticamente las fronteras entre componentes y genera diagramas desde el código |
 | Persistencia | **Supabase (PostgreSQL)** | Postgres gestionado, compatible con JPA, con soporte nativo de esquemas |
 | Acceso a datos | **Spring Data JPA + Hibernate** | Patrón DAO y transacciones declarativas |
 | Mensajería | **ActiveMQ Artemis (Docker)** | Broker JMS nativo, alineado con la Unidad V |
@@ -158,7 +158,7 @@ Spring Modulith 2.1.1. Es la combinación correcta según la matriz de compatibi
 (Modulith 2.x está alineado con Boot 4.x; Modulith 1.4.x lo está con Boot 3.5.x, no con 3.x en
 general), pero difiere de lo que decía esta tabla en el informe entregado el 31/08. Si lo
 preguntan: la versión se verificó contra la documentación oficial antes de fijarla, no se
-copió de memoria, y el par 4.1.1 / 2.1.1 es consistente entre sí.
+copió de memoria, y el par 4.1.1 / 2.1.1 es consistente entre sí. **28/11 (PAS-49):** se subió a 4.1.3 / 2.1.3 (parches de la misma línea) porque Trivy detectó en el jar Tomcat 11.0.24 (4 CVE críticas) y Jackson 3.1.5 (5 altas); 4.1.3 trae Tomcat 11.0.27 y Jackson 3.1.8, ya corregidos.
 
 **Por qué Artemis y no RabbitMQ:** la Unidad V es JMS específicamente. Artemis
 y ActiveMQ Classic hablan JMS nativo; RabbitMQ implementa AMQP y obligaría a una
@@ -597,8 +597,10 @@ reales dando vueltas; sigue valiendo el puerto 5432, nunca el 6543.
 | **DAO** — [ADR-005](docs/adr/ADR-005-dao-repository-spring-data.md) | Capa `internal/datos` de todos los componentes (11 repositorios Spring Data JPA) | Desacopla la lógica del mecanismo de persistencia |
 | **State** *(PAS-35)* — [ADR-006](docs/adr/ADR-006-state-ciclo-de-vida-del-evento.md) | `eventos/internal/datos/`: interfaz `EstadoDeEvento` + `Borrador`, `Publicado`, `Cancelado`; `Evento` delega en el estado actual | Las reglas de "qué admite cada estado" (publicar, cancelar, las cuatro ediciones de PAS-19, `admiteVentas()`) estaban en `if` repartidos por la entidad. Ahora cada estado es una clase que implementa lo que admite y lanza la excepción de **409** para lo que no. La columna sigue siendo el enum STRING; el objeto de estado se resuelve desde él (`EstadoDeEvento.de`) |
 | **Componente stateful** — [ADR-007](docs/adr/ADR-007-componente-stateful-carrito-session-scope.md) | `CarritoDeCompra` (`@SessionScope`) | No es un patrón GoF sino una decisión de diseño que la consigna pide justificar: ciclo de vida por contenedor, dos relojes, chequeo de dueño (§4.7) |
-| **Observer + canales** — [ADR-008](docs/adr/ADR-008-observer-pubsub-orden-pagada.md) | `OrdenPagada` → `PublicadorDeOrdenPagada` (`AFTER_COMMIT`) → cola `orden.pagada` → `OrdenPagadaListener` | Facturar sin frenar ni deshacer la venta, y sin arista Ventas → Facturación (PAS-32) |
+| **Observer + canales** — [ADR-008](docs/adr/ADR-008-observer-pubsub-orden-pagada.md) | `OrdenPagada` → outbox ([ADR-011](docs/adr/ADR-011-outbox-transaccional.md)) → cola `orden.pagada` → `OrdenPagadaListener`; tópico `ticket.emitido` → Accesos y Notificaciones | Facturar sin frenar ni deshacer la venta, y sin arista Ventas → Facturación (PAS-32) |
 | **Pure Fabrication** (GRASP) — [ADR-009](docs/adr/ADR-009-grasp-pure-fabrication-confirmacion-de-compra.md) | `ConfirmacionDeCompra` | Límite transaccional en un bean aparte, para que el cobro quede afuera de la transacción (§4.11) |
+| **Transactional Outbox** — [ADR-011](docs/adr/ADR-011-outbox-transaccional.md) | `Outbox`, `DespachadorDeEventos` | Con el broker apagado no se pierden mensajes (PAS-51) |
+| **Timeout, Retry, Circuit Breaker** — [ADR-012](docs/adr/ADR-012-resiliencia-resilience4j.md) | `ResilienciaDePasarela`, `ClienteAfipSoap` | Un externo lento o caído no cuelga al sistema (PAS-52) |
 | **Strategy** *(reserva)* | Política de precios | Early-bird, general, cortesía, dinámico — intercambiables |
 | **Factory** *(reserva)* | Creación de tickets/facturas | Según tipo de entrada |
 
@@ -910,6 +912,8 @@ passly/
 │       │                    TarjetaEvento — la tarjeta compartida con la página de productora (PAS-26)
 │       └── productoras/   ← ProductorasPage, BackofficePage (padrón) y
 │                            PaginaProductoraPage — página PÚBLICA /productoras/:id (PAS-26)
+├── tests/carga/, tests/mediciones/ ← k6 y Lighthouse/axe (PAS-64); resultados en docs/evidencia/
+├── tests/api/            ← colección de Postman + Newman (PAS-63), corre en el job `api` del CI
 └── app-validador/         ← app móvil del validador, Expo SDK 58 (16/11). App.tsx + src/api.ts;
                              android/ se genera con `expo prebuild` y no se versiona (ver su README)
 ```
@@ -1352,7 +1356,7 @@ faltaba: **cancelar** (`POST /api/eventos/{id}/cancelacion`, mismo estilo y mism
 - 409: cancelar un cancelado y publicar un cancelado.
 
 En la web, la gestión del evento tiene un botón "Cancelar evento" con diálogo de confirmación.
-Reintegros y aviso a los compradores quedan **fuera de alcance** (HU-14 🟡).
+Los reintegros quedan **fuera de alcance**; el aviso a los compradores se agregó en PAS-54.
 
 *Para el oral, "enum en la base, comportamiento en clases":*
 - La columna `eventos.evento.estado` sigue siendo `@Enumerated(STRING)`: el esquema no cambió y
@@ -1432,6 +1436,78 @@ FlashPass (Figma Web 25 a 27). Sin portada, la tarjeta muestra el nombre sobre u
   Demo: `docs/http/15-portada-evento.http`. El perfil `demo` sube portadas generadas
   (`resources/demo/portadas/`) con el mismo contrato que usa la API.
 
+**Asistente de IA con gateway propio (PAS-57, 28/11).** Es la funcionalidad de IA que pide la
+consigna (eje E). En el alta o la edición de un borrador, "Sugerir descripción con IA" propone un
+texto armado con nombre, fecha, lugar y las ideas del organizador. La propuesta aparece aparte y
+**nunca se guarda sola**. Detalle y casos de prueba en [`docs/ia.md`](docs/ia.md).
+- **Módulo `asistente`** con `allowedDependencies = {}`: no lee la base ni consulta otros
+  componentes. El modelo solo recibe lo que el organizador escribió, así que no puede filtrar
+  datos de otro usuario: la fuga de datos está descartada por diseño, no por un filtro. Lo afirma
+  `EstructuraDeModulosTest`.
+- **Port `ModeloDeLenguaje` + Adapter `GatewayDeIa`** (mismo patrón que ADR-004), con 2 s de
+  conexión y 5 s de lectura. Arma su propio `RestClient` desde el builder para no volver ambiguo
+  el `@Bean RestClient` de `pagos`.
+- **`ia-gateway/`** (Node 22, sin dependencias): es el único que conoce la API key. Corta al
+  proveedor a los 4,5 s, limita a 10 pedidos por minuto por usuario (429) y loguea sin contenido.
+  No publica puerto. Es el componente en otra tecnología (punto extra de heterogeneidad).
+- **Sin key por defecto** (`PASSLY_IA_API_KEY` es opcional): el gateway responde 503 y la web
+  muestra "No pudimos sugerir una descripción… Podés escribir la descripción vos y guardar el
+  evento igual". G1 no depende de una cuenta paga.
+- **Defensas OWASP LLM:**
+  - Las instrucciones van solo en el prompt de sistema. Los datos van en un bloque
+    `<datos_del_evento>` con `<` y `>` neutralizados.
+  - `ValidadorDeDescripcion` (backend) descarta las salidas vacías, las de más de 800
+    caracteres, las que traen URL o email, las que repiten el marcador del prompt y las que
+    responden `FUERA_DE_DOMINIO`.
+- **Tests:** 31 en el backend (unitarios, Adapter contra un servidor HTTP real con timeout de
+  verdad, e integración con el gateway caído) y 16 en el gateway (`node --test`, job propio en
+  el CI).
+
+**Historias, trazabilidad y casos (PAS-55, 29/11).** `docs/funcional.md` define HU-01 a HU-16 en
+Dado/Cuando/Entonces, con MoSCoW y criterios con id (`HU-XX.Cn`). La matriz criterio → caso → test →
+resultado → evidencia → defecto y la especificación de casos (`CP-XX-NN`, 74 % negativos o de borde)
+están en `docs/entrega-final/testing.md`, partes 2 y 3. **Regla:** un criterio nuevo lleva su caso en
+los dos archivos, y un PASÓ solo se anota con evidencia. Ejecutar los casos de pantalla encontró
+**DEF-006** (desde "Ingresar" en el encabezado, el alta no volvía al evento), y el CI mostró dos tests
+inestables, **DEF-007** y **DEF-008**; los tres están corregidos. *Para el oral, DEF-008:* un circuit
+breaker es estado compartido, así que un test que provoca fallas a propósito tiene que dejarlo cerrado
+para el siguiente.
+
+**Temas visuales (PAS-56, 29/11; punto extra del Anexo §7).** Normal (el diseño de Figma, por
+defecto), Oscuro (negro puro, sin brillos) y Claro, con un selector en el encabezado y en el menú del
+panel de gestión. Todo es CSS: los tokens de `theme.css` se redefinen bajo `:root[data-tema=...]`, así
+que ninguna pantalla sabe qué tema está activo. `public/tema.js` aplica el tema guardado antes de
+pintar y es un archivo aparte porque la CSP es `script-src 'self'`; `localStorage` solo recuerda la
+elección. **Regla:** fuera de los tres bloques de tema no se escriben colores sueltos.
+`e2e/temas.spec.ts` mide el contraste WCAG (≥ 4,5:1) de cada tema. Las capturas encontraron **DEF-009**
+(corregido): el diálogo de cancelación seguía diciendo que no se avisaba a los compradores.
+
+**Pruebas de API (PAS-63, 29/11).** `tests/api/passly.postman_collection.json` recorre los 51
+endpoints, cada uno con un caso de éxito y uno de error, y verifica que todo error sea un
+ProblemDetail. El job `api` del CI la corre con Newman contra el Compose (con `tests/api/compose.api.yml`:
+gateway de IA con proveedor simulado) y publica el reporte. `verificar-cobertura.mjs` compara la
+colección con los controllers: **un endpoint nuevo sin sus dos casos rompe el CI**, y la tabla
+`docs/pruebas-de-api.md` se regenera desde ahí. La colección encontró **DEF-010** (corregido):
+`GET /api/productoras/mias` sin sesión daba 500, porque la regla pública `/api/productoras/*` también
+la capturaba. *Para el oral:* en `ConfiguracionDeSeguridad` el orden de las reglas importa: gana la
+primera que coincide.
+
+**Mediciones (PAS-64, 29/11).** `tests/carga/passly.js` (k6, 50 usuarios, 5 min sobre cartelera,
+detalle y validación) dio **p95 14 ms y 0 % de errores**, en local: contra Railway la red sola suma
+~1,5 s por request. `tests/mediciones/medir.mjs` corre Lighthouse y axe en 7 pantallas y saca las
+capturas a 360, 768 y 1280 px: **Lighthouse 100 en todas** y axe sin violaciones tras corregir
+**DEF-011** (nombre accesible del selector de productora). Todo en `docs/evidencia/`. La app móvil
+quedó sin probar.
+
+**Documentación final (PAS-65, 29/11).** En `docs/entrega-final/`: `documento-tecnico.md`/`.pdf`
+(11 páginas, con un diagrama de secuencia por integración y la decisión que cambiaríamos: **el
+carrito en sesión**, que obliga a una sola instancia y choca con la rotación del `JSESSIONID`),
+`declaracion-ia.md`/`.pdf` (G8; faltan las partes de Simón, Juan y Federico) y
+`manual-de-usuario.pdf`. ADR nuevos: 010 (SOAP y XXE), 011 (outbox, reemplaza el `AFTER_COMMIT` de
+ADR-008), 012 (Resilience4j), 013 (gateway de IA) y 014 (429 en el login). `docs/integraciones.md`
+y el diagrama SOA quedaron al día. Las capturas del manual encontraron **DEF-012** (abierto): el mail
+de entradas muestra "evento 4" en vez del nombre.
+
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 
 1. ~~`ServicioDeEventos` — primer componente implementado~~ ✅ hecho
@@ -1488,14 +1564,19 @@ FlashPass (Figma Web 25 a 27). Sin portada, la tarjeta muestra el nombre sobre u
 
 ### Deuda técnica declarada
 
-- **`ddl-auto: update` → migrar a Flyway (o `validate`).** Al 14/11 sigue pendiente; ahora pesa
-  para el **build reproducible con un solo comando** (G1 a G9 del 07/12).
-  Hoy Hibernate crea y evoluciona las tablas al arrancar (`ddl-auto: update` en
-  `application.yml`). Sirve para el desarrollo diario, pero no versiona el esquema
-  ni sabe borrar columnas. El plan —declarado hasta ahora solo en comentarios de
-  `backend/src/main/resources/application.yml` y `docs/ddl-eventos.sql`— es pasar a
-  Flyway, o exportar el DDL y usar `ddl-auto: validate`, antes de la Obligatoria 2.
-  `docs/ddl-eventos.sql` es el punto de partida para esa migración.
+- ~~**`ddl-auto: update` → migrar a Flyway.**~~ **Saldada el 28/11 (PAS-48).** El esquema lo
+  crea Flyway desde `backend/src/main/resources/db/migration/` y Hibernate corre con
+  `ddl-auto: validate`.
+  - `V1__esquema_inicial.sql` es el `pg_dump --schema-only` de lo que generaba Hibernate, más el
+    índice único `lower(email)` de la migración del 18/10. Ese índice, en una base nueva, nunca
+    llegaba a crearse: el script corría antes de que existiera la tabla.
+  - Flyway administra los nueve esquemas (`spring.flyway.schemas`) y guarda su historial en
+    `eventos.flyway_schema_history`.
+  - Con `baseline-on-migrate`, una base vieja creada por Hibernate se marca como V1 sin volver a
+    correrlo.
+  - **Regla desde ahora:** cada tabla o columna nueva lleva su `V<n>__descripcion.sql`, y una
+    migración ya mergeada no se edita. Si falta, `validate` hace que el backend no arranque y
+    dice qué falta.
 - **Compensación del cobro, best-effort (PAS-8).** Si `ConfirmacionDeCompra.confirmar`
   falla después de que la pasarela aprobó el cobro, `VentaServiceImpl` llama a
   `PasarelaDePago.revertir` y relanza. Si *esa* llamada también fallara, el cobro

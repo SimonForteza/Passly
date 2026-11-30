@@ -196,7 +196,7 @@ export function ValidarPage() {
               autoCapitalize="off"
               spellCheck={false}
             />
-            <button
+            <button type="submit"
               className="validador-boton validador-boton-principal"
               disabled={!contenido.trim() || enviando || !!resultado}
             >

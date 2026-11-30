@@ -34,6 +34,12 @@
     </address-settings>
     <addresses>
       <address name="orden.pagada"><anycast><queue name="orden.pagada"><durable>true</durable></queue></anycast></address>
+      <address name="ticket.emitido">
+        <multicast>
+          <queue name="accesos.ticket.emitido"><durable>true</durable></queue>
+          <queue name="notificaciones.ticket.emitido"><durable>true</durable></queue>
+        </multicast>
+      </address>
       <address name="DLQ"><anycast><queue name="DLQ"><durable>true</durable></queue></anycast></address>
       <address name="ExpiryQueue"><anycast><queue name="ExpiryQueue"><durable>true</durable></queue></anycast></address>
     </addresses>

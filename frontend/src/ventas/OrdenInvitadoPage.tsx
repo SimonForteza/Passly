@@ -122,7 +122,7 @@ export function OrdenInvitadoPage() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
-          <button className="boton boton-primario" disabled={ocupado}>
+          <button type="submit" className="boton boton-primario" disabled={ocupado}>
             {ocupado ? 'Solicitando…' : 'Enviar nuevo enlace'}
           </button>
           {mensaje ? (

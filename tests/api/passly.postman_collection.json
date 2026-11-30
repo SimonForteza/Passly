@@ -1,0 +1,4173 @@
+{
+  "info": {
+    "name": "Passly API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Pruebas de API de Passly (PAS-63). Se corre entera y en orden, contra el perfil demo. Cada request se llama \"METODO /ruta · status descripción\"; verificar-cobertura.mjs exige un caso de éxito y uno de error por endpoint."
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (!pm.collectionVariables.get('corrida')) {",
+          "  pm.collectionVariables.set('corrida', Date.now().toString(36));",
+          "}"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "if (pm.response.code >= 400) {",
+          "  pm.test('el error es un ProblemDetail sin traza', () => {",
+          "    pm.expect(pm.response.headers.get('Content-Type')).to.include('application/problem+json');",
+          "    pm.expect(pm.response.json().status).to.eql(pm.response.code);",
+          "    pm.expect(pm.response.json()).to.not.have.property('trace');",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Preparación",
+      "item": [
+        {
+          "name": "POST /api/auth/login · 200 login de comprador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('token_comprador', c.token);",
+                  "pm.collectionVariables.set('id_comprador', c.usuario.id);",
+                  "pm.test('viene .token', () => pm.expect(pm.response.json().token).to.exist);",
+                  "pm.test('.tipo = Bearer', () => pm.expect(pm.response.json().tipo).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"comprador@passly.test\", \"password\": \"{{claveDemo}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login · 200 login de organizador2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('token_organizador2', c.token);",
+                  "pm.collectionVariables.set('id_organizador2', c.usuario.id);",
+                  "pm.test('viene .token', () => pm.expect(pm.response.json().token).to.exist);",
+                  "pm.test('.tipo = Bearer', () => pm.expect(pm.response.json().tipo).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"organizador2@passly.test\", \"password\": \"{{claveDemo}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login · 200 login de validador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('token_validador', c.token);",
+                  "pm.collectionVariables.set('id_validador', c.usuario.id);",
+                  "pm.test('viene .token', () => pm.expect(pm.response.json().token).to.exist);",
+                  "pm.test('.tipo = Bearer', () => pm.expect(pm.response.json().tipo).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"validador@passly.test\", \"password\": \"{{claveDemo}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login · 200 login de admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('token_admin', c.token);",
+                  "pm.collectionVariables.set('id_admin', c.usuario.id);",
+                  "pm.test('viene .token', () => pm.expect(pm.response.json().token).to.exist);",
+                  "pm.test('.tipo = Bearer', () => pm.expect(pm.response.json().tipo).to.eql('Bearer'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"admin@passly.test\", \"password\": \"{{claveDemo}}\" }"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "01 Salud",
+      "item": [
+        {
+          "name": "GET /actuator/health · 200 sistema arriba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.status = UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/health"
+          }
+        },
+        {
+          "name": "GET /actuator/modulith · 401 sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/actuator/modulith"
+          }
+        },
+        {
+          "name": "GET /actuator/modulith · 200 con sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/actuator/modulith"
+          }
+        },
+        {
+          "name": "GET /actuator/health · 401 token adulterado en ruta pública",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer no-es-un-token"
+              }
+            ],
+            "url": "{{baseUrl}}/actuator/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Usuarios y autenticación",
+      "item": [
+        {
+          "name": "POST /api/usuarios · 201 alta de comprador (duenio)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('email_duenio', 'duenio-' + pm.collectionVariables.get('corrida') + '@api.passly.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_duenio', c.id);",
+                  "pm.test('.rol = COMPRADOR', () => pm.expect(pm.response.json().rol).to.eql('COMPRADOR'));",
+                  "pm.test('no expone el hash', () => pm.expect(pm.response.json()).to.not.have.property('passwordHash'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_duenio}}\", \"nombre\": \"API duenio\", \"password\": \"{{claveDemo}}\", \"rol\": \"COMPRADOR\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login · 200 login de duenio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('token_duenio', c.token);",
+                  "pm.test('viene .expiraEn', () => pm.expect(pm.response.json().expiraEn).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_duenio}}\", \"password\": \"{{claveDemo}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/usuarios · 201 alta de comprador (cliente)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('email_cliente', 'cliente-' + pm.collectionVariables.get('corrida') + '@api.passly.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_cliente', c.id);",
+                  "pm.test('.rol = COMPRADOR', () => pm.expect(pm.response.json().rol).to.eql('COMPRADOR'));",
+                  "pm.test('no expone el hash', () => pm.expect(pm.response.json()).to.not.have.property('passwordHash'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_cliente}}\", \"nombre\": \"API cliente\", \"password\": \"{{claveDemo}}\", \"rol\": \"COMPRADOR\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login · 200 login de cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('token_cliente', c.token);",
+                  "pm.test('viene .expiraEn', () => pm.expect(pm.response.json().expiraEn).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_cliente}}\", \"password\": \"{{claveDemo}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/usuarios · 201 alta de comprador (invitado)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('email_invitado', 'invitado-' + pm.collectionVariables.get('corrida') + '@api.passly.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_invitado', c.id);",
+                  "pm.test('.rol = COMPRADOR', () => pm.expect(pm.response.json().rol).to.eql('COMPRADOR'));",
+                  "pm.test('no expone el hash', () => pm.expect(pm.response.json()).to.not.have.property('passwordHash'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_invitado}}\", \"nombre\": \"API invitado\", \"password\": \"{{claveDemo}}\", \"rol\": \"COMPRADOR\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login · 200 login de invitado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('token_invitado', c.token);",
+                  "pm.test('viene .expiraEn', () => pm.expect(pm.response.json().expiraEn).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_invitado}}\", \"password\": \"{{claveDemo}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/usuarios · 409 email repetido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_cliente}}\", \"nombre\": \"Otra\", \"password\": \"{{claveDemo}}\", \"rol\": \"COMPRADOR\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/usuarios · 400 datos inválidos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('viene .errores.email', () => pm.expect(pm.response.json().errores.email).to.exist);",
+                  "pm.test('viene .errores.password', () => pm.expect(pm.response.json().errores.password).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"no-es-email\",\n  \"nombre\": \"\",\n  \"password\": \"corta\",\n  \"rol\": \"COMPRADOR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/usuarios · 401 anónimo pide rol ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"colado-{{corrida}}@api.passly.test\", \"nombre\": \"Colado\", \"password\": \"{{claveDemo}}\", \"rol\": \"ADMIN\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login · 401 clave incorrecta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_cliente}}\", \"password\": \"no-es-la-clave\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login · 400 sin datos",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"\",\n  \"password\": \"\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/usuarios/me · 200 quién soy",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es el cliente', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('id_cliente'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios/me"
+          }
+        },
+        {
+          "name": "GET /api/usuarios/me · 401 token adulterado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}x"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios/me"
+          }
+        },
+        {
+          "name": "GET /api/usuarios/{id} · 200 perfil propio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('viene .email', () => pm.expect(pm.response.json().email).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios/{{id_cliente}}"
+          }
+        },
+        {
+          "name": "GET /api/usuarios/{id} · 403 perfil ajeno (BOLA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios/{{id_admin}}"
+          }
+        },
+        {
+          "name": "GET /api/usuarios/{id} · 404 no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios/999999999"
+          }
+        },
+        {
+          "name": "GET /api/usuarios · 200 listado como admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios"
+          }
+        },
+        {
+          "name": "GET /api/usuarios · 403 comprador (BFLA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Productoras",
+      "item": [
+        {
+          "name": "POST /api/productoras · 201 alta; quien la crea queda como dueño",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_productora', c.id);",
+                  "pm.test('viene .nombreComercial', () => pm.expect(pm.response.json().nombreComercial).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"nombreComercial\": \"API {{corrida}}\", \"descripcion\": \"Creada por las pruebas de API\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/productoras · 409 nombre repetido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"nombreComercial\": \"API {{corrida}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/productoras · 400 logo con javascript:",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('viene .errores.logoUrl', () => pm.expect(pm.response.json().errores.logoUrl).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreComercial\": \"Otra\",\n  \"logoUrl\": \"javascript:alert(1)\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/productoras · 200 listado público",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/productoras"
+          }
+        },
+        {
+          "name": "GET /api/productoras · 401 token adulterado en ruta pública",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer no-es-un-token"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras"
+          }
+        },
+        {
+          "name": "GET /api/productoras/mias · 200 las propias",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/mias"
+          }
+        },
+        {
+          "name": "GET /api/productoras/mias · 401 sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/productoras/mias"
+          }
+        },
+        {
+          "name": "GET /api/productoras/{id} · 200 detalle público",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('viene .nombreComercial', () => pm.expect(pm.response.json().nombreComercial).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}"
+          }
+        },
+        {
+          "name": "GET /api/productoras/{id} · 404 no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/productoras/999999999"
+          }
+        },
+        {
+          "name": "POST /api/productoras/{id}/miembros · 201 suma un validador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('.rolEnProductora = VALIDADOR', () => pm.expect(pm.response.json().rolEnProductora).to.eql('VALIDADOR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/miembros",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"validador@passly.test\",\n  \"rolEnProductora\": \"VALIDADOR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/productoras/{id}/miembros · 409 ya es miembro",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/miembros",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"validador@passly.test\",\n  \"rolEnProductora\": \"VALIDADOR\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/productoras/{id}/miembros · 403 productora ajena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizador2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/miembros",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"organizador2@passly.test\",\n  \"rolEnProductora\": \"STAFF\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/productoras/{id}/miembros · 200 padrón",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/miembros"
+          }
+        },
+        {
+          "name": "GET /api/productoras/{id}/miembros · 403 productora ajena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizador2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/miembros"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Invitaciones",
+      "item": [
+        {
+          "name": "POST /api/productoras/{id}/invitaciones · 200 invita staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_invitacion', c.id);",
+                  "pm.test('.estado = PENDIENTE', () => pm.expect(pm.response.json().estado).to.eql('PENDIENTE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_invitado}}\", \"rolEnProductora\": \"STAFF\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/productoras/{id}/invitaciones · 409 ya hay una pendiente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_invitado}}\", \"rolEnProductora\": \"STAFF\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/productoras/{id}/invitaciones · 400 no se invita como dueño",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"otro-{{corrida}}@api.passly.test\", \"rolEnProductora\": \"DUENIO\" }"
+            }
+          }
+        },
+        {
+          "name": "GET /api/productoras/{id}/invitaciones · 200 listado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones"
+          }
+        },
+        {
+          "name": "GET /api/productoras/{id}/invitaciones · 403 quien no es dueño",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizador2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones"
+          }
+        },
+        {
+          "name": "POST /api/productoras/{id}/invitaciones/{invitacion}/reenvio · 200 reenvía",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.estado = PENDIENTE', () => pm.expect(pm.response.json().estado).to.eql('PENDIENTE'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones/{{id_invitacion}}/reenvio"
+          }
+        },
+        {
+          "name": "POST /api/productoras/{id}/invitaciones/{invitacion}/reenvio · 404 no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones/999999999/reenvio"
+          }
+        },
+        {
+          "name": "GET /api/invitaciones · 200 consulta con el token del correo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const mailpit = pm.environment.get('mailpitUrl');",
+                  "const para = pm.collectionVariables.get('email_invitado');",
+                  "const esperar = (intentos) => pm.sendRequest(mailpit + '/api/v1/search?query=' + encodeURIComponent('to:' + para), (e, res) => {",
+                  "  const mensajes = e ? [] : res.json().messages;",
+                  "  if (mensajes.length < 2) {",
+                  "    if (intentos > 0) { setTimeout(() => esperar(intentos - 1), 1000); return; }",
+                  "    throw new Error('No llegaron los correos a ' + para);",
+                  "  }",
+                  "  const anterior = pm.collectionVariables.get('token_invitacion');",
+                  "  const leer = (i) => {",
+                  "    if (i >= mensajes.length) {",
+                  "      if (intentos > 0) { setTimeout(() => esperar(intentos - 1), 1000); }",
+                  "      else { throw new Error('No llegó el correo a ' + para); }",
+                  "      return;",
+                  "    }",
+                  "    pm.sendRequest(mailpit + '/api/v1/message/' + mensajes[i].ID, (e2, m) => {",
+                  "      const hallado = m.json().Text.match(/#([A-Za-z0-9_-]{20,})/);",
+                  "      if (hallado && hallado[1] !== anterior) { pm.collectionVariables.set('token_invitacion', hallado[1]); }",
+                  "      else { leer(i + 1); }",
+                  "    });",
+                  "  };",
+                  "  leer(0);",
+                  "});",
+                  "esperar(30);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('viene .productora', () => pm.expect(pm.response.json().productora).to.exist);",
+                  "pm.test('.rol = STAFF', () => pm.expect(pm.response.json().rol).to.eql('STAFF'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Invitacion-Token",
+                "value": "{{token_invitacion}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/invitaciones"
+          }
+        },
+        {
+          "name": "GET /api/invitaciones · 404 token inventado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Invitacion-Token",
+                "value": "token-que-no-existe"
+              }
+            ],
+            "url": "{{baseUrl}}/api/invitaciones"
+          }
+        },
+        {
+          "name": "POST /api/invitaciones/aceptacion · 403 otra cuenta con el enlace",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Invitacion-Token",
+                "value": "{{token_invitacion}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/invitaciones/aceptacion"
+          }
+        },
+        {
+          "name": "POST /api/invitaciones/aceptacion · 200 la persona invitada acepta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve la productora', () => pm.expect(pm.response.json()).to.eql(Number(pm.collectionVariables.get('id_productora'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Invitacion-Token",
+                "value": "{{token_invitacion}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_invitado}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/invitaciones/aceptacion"
+          }
+        },
+        {
+          "name": "POST /api/productoras/{id}/invitaciones · 200 segunda invitación, para revocar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_revocar', c.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"revocar-{{corrida}}@api.passly.test\", \"rolEnProductora\": \"VALIDADOR\" }"
+            }
+          }
+        },
+        {
+          "name": "DELETE /api/productoras/{id}/invitaciones/{invitacion} · 403 quien no es dueño",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizador2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones/{{id_revocar}}"
+          }
+        },
+        {
+          "name": "DELETE /api/productoras/{id}/invitaciones/{invitacion} · 204 revoca",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/invitaciones/{{id_revocar}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Eventos",
+      "item": [
+        {
+          "name": "POST /api/eventos · 201 crea el borrador (Principal)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('fecha', new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_evento', c.id);",
+                  "pm.collectionVariables.set('id_tipo', c.tiposEntrada[0].id);",
+                  "pm.test('.estado = BORRADOR', () => pm.expect(pm.response.json().estado).to.eql('BORRADOR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idProductora\": {{id_productora}}, \"nombre\": \"Principal {{corrida}}\", \"descripcion\": \"API\", \"fechaHora\": \"{{fecha}}\", \"lugar\": \"CABA\",\n  \"tiposEntrada\": [ { \"nombre\": \"General\", \"precio\": 1000, \"cupoTotal\": 50 } ] }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/eventos · 201 crea el borrador (Cancelable)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('fecha', new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_cancelable', c.id);",
+                  "pm.collectionVariables.set('id_tipo_cancelable', c.tiposEntrada[0].id);",
+                  "pm.test('.estado = BORRADOR', () => pm.expect(pm.response.json().estado).to.eql('BORRADOR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idProductora\": {{id_productora}}, \"nombre\": \"Cancelable {{corrida}}\", \"descripcion\": \"API\", \"fechaHora\": \"{{fecha}}\", \"lugar\": \"CABA\",\n  \"tiposEntrada\": [ { \"nombre\": \"General\", \"precio\": 1000, \"cupoTotal\": 50 } ] }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/eventos · 201 crea el borrador (Borrador)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('fecha', new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_borrador', c.id);",
+                  "pm.collectionVariables.set('id_tipo_borrador', c.tiposEntrada[0].id);",
+                  "pm.test('.estado = BORRADOR', () => pm.expect(pm.response.json().estado).to.eql('BORRADOR'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idProductora\": {{id_productora}}, \"nombre\": \"Borrador {{corrida}}\", \"descripcion\": \"API\", \"fechaHora\": \"{{fecha}}\", \"lugar\": \"CABA\",\n  \"tiposEntrada\": [ { \"nombre\": \"General\", \"precio\": 1000, \"cupoTotal\": 50 } ] }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/eventos · 400 fecha pasada y sin entradas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('viene .errores.fechaHora', () => pm.expect(pm.response.json().errores.fechaHora).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idProductora\": {{id_productora}}, \"nombre\": \"x\", \"fechaHora\": \"2020-01-01T00:00:00Z\", \"lugar\": \"x\", \"tiposEntrada\": [] }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/eventos · 403 productora ajena",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('fecha', new Date(Date.now() + 60 * 24 * 3600 * 1000).toISOString());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizador2}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idProductora\": {{id_productora}}, \"nombre\": \"Ajeno\", \"fechaHora\": \"{{fecha}}\", \"lugar\": \"x\", \"tiposEntrada\": [ { \"nombre\": \"G\", \"precio\": 1, \"cupoTotal\": 1 } ] }"
+            }
+          }
+        },
+        {
+          "name": "GET /api/eventos/{id} · 200 el dueño ve su borrador, con ETag",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('trae ETag', () => pm.response.to.have.header('ETag'));",
+                  "pm.collectionVariables.set('etag', pm.response.headers.get('ETag'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}"
+          }
+        },
+        {
+          "name": "GET /api/eventos/{id} · 304 If-None-Match igual",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 304', () => pm.response.to.have.status(304));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "If-None-Match",
+                "value": "{{etag}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}"
+          }
+        },
+        {
+          "name": "GET /api/eventos/{id} · 404 borrador pedido por un anónimo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}"
+          }
+        },
+        {
+          "name": "PUT /api/eventos/{id} · 200 edita el borrador con If-Match",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.lugar = Palermo', () => pm.expect(pm.response.json().lugar).to.eql('Palermo'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{etag}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"nombre\": \"Principal editado {{corrida}}\", \"descripcion\": \"API\", \"fechaHora\": \"{{fecha}}\", \"lugar\": \"Palermo\" }"
+            }
+          }
+        },
+        {
+          "name": "PUT /api/eventos/{id} · 412 If-Match viejo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 412', () => pm.response.to.have.status(412));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "If-Match",
+                "value": "{{etag}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"nombre\": \"Principal editado {{corrida}}\", \"descripcion\": \"API\", \"fechaHora\": \"{{fecha}}\", \"lugar\": \"Palermo\" }"
+            }
+          }
+        },
+        {
+          "name": "PUT /api/eventos/{id}/tipos-entrada/{idTipo} · 200 edita el tipo en borrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/tipos-entrada/{{id_tipo}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"General\",\n  \"precio\": 1200,\n  \"cupoTotal\": 50\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT /api/eventos/{id}/tipos-entrada/{idTipo} · 404 tipo que no es del evento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/tipos-entrada/999999999",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"X\",\n  \"precio\": 1,\n  \"cupoTotal\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT /api/eventos/{id}/portada · 200 sube la portada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('viene .portadaUrl', () => pm.expect(pm.response.json().portadaUrl).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/portada",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "fixtures/portada.png"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT /api/eventos/{id}/portada · 400 archivo que no es imagen",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/portada",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "archivo",
+                  "type": "file",
+                  "src": "fixtures/no-es-imagen.jpg"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /api/eventos/{id}/portada · 200 el dueño ve la portada del borrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('es PNG', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('image/png'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/portada"
+          }
+        },
+        {
+          "name": "GET /api/eventos/{id}/portada · 404 portada de un borrador pedida por un anónimo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/portada"
+          }
+        },
+        {
+          "name": "DELETE /api/eventos/{id}/portada · 403 productora ajena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizador2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/portada"
+          }
+        },
+        {
+          "name": "DELETE /api/eventos/{id}/portada · 200 quita la portada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/portada"
+          }
+        },
+        {
+          "name": "POST /api/eventos/{id}/publicacion · 200 publica",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.estado = PUBLICADO', () => pm.expect(pm.response.json().estado).to.eql('PUBLICADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/publicacion"
+          }
+        },
+        {
+          "name": "POST /api/eventos/{id}/publicacion · 409 ya publicado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/publicacion"
+          }
+        },
+        {
+          "name": "POST /api/eventos/{id}/tipos-entrada · 201 agrega una categoría",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/tipos-entrada",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"VIP\",\n  \"precio\": 3000,\n  \"cupoTotal\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/eventos/{id}/tipos-entrada · 409 nombre repetido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/tipos-entrada",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"vip\",\n  \"precio\": 3000,\n  \"cupoTotal\": 5\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/eventos/{id}/tipos-entrada/{idTipo}/ampliacion-de-cupo · 200 amplía el cupo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/tipos-entrada/{{id_tipo}}/ampliacion-de-cupo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": 10\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/eventos/{id}/tipos-entrada/{idTipo}/ampliacion-de-cupo · 400 cantidad cero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_evento}}/tipos-entrada/{{id_tipo}}/ampliacion-de-cupo",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cantidad\": 0\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/eventos/{id}/publicacion · 200 publica el evento que se va a cancelar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_cancelable}}/publicacion"
+          }
+        },
+        {
+          "name": "POST /api/eventos/{id}/cancelacion · 200 cancela",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.estado = CANCELADO', () => pm.expect(pm.response.json().estado).to.eql('CANCELADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_cancelable}}/cancelacion"
+          }
+        },
+        {
+          "name": "POST /api/eventos/{id}/cancelacion · 409 ya cancelado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/eventos/{{id_cancelable}}/cancelacion"
+          }
+        },
+        {
+          "name": "GET /api/eventos · 200 cartelera filtrada por productora",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('solo el publicado', () => pm.expect(pm.response.json().map(e => e.id)).to.eql([Number(pm.collectionVariables.get('id_evento'))]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos?productora={{id_productora}}"
+          }
+        },
+        {
+          "name": "GET /api/eventos · 400 filtro que no es un número",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/eventos?productora=abc"
+          }
+        },
+        {
+          "name": "GET /api/productoras/{idProductora}/eventos · 200 backoffice, con borradores",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('incluye los 3', () => pm.expect(pm.response.json()).to.have.lengthOf(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/eventos"
+          }
+        },
+        {
+          "name": "GET /api/productoras/{idProductora}/eventos · 403 productora ajena",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_organizador2}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/productoras/{{id_productora}}/eventos"
+          }
+        },
+        {
+          "name": "GET /api/tipos-entrada/{id}/disponibilidad · 200 disponibilidad",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.hayDisponibilidad = true', () => pm.expect(pm.response.json().hayDisponibilidad).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/tipos-entrada/{{id_tipo}}/disponibilidad"
+          }
+        },
+        {
+          "name": "GET /api/tipos-entrada/{id}/disponibilidad · 404 tipo que no existe",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/tipos-entrada/999999999/disponibilidad"
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Ventas",
+      "item": [
+        {
+          "name": "POST /api/ventas/carrito/items · 200 agrega dos entradas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.items[0].cantidad = 2', () => pm.expect(pm.response.json().items[0].cantidad).to.eql(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/carrito/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idTipoEntrada\": {{id_tipo}}, \"cantidad\": 2 }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/carrito/items · 409 entrada de un borrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/carrito/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idTipoEntrada\": {{id_tipo_borrador}}, \"cantidad\": 1 }"
+            }
+          }
+        },
+        {
+          "name": "GET /api/ventas/carrito · 200 ver el carrito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.expirado = false', () => pm.expect(pm.response.json().expirado).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/carrito"
+          }
+        },
+        {
+          "name": "GET /api/ventas/carrito · 401 sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/ventas/carrito"
+          }
+        },
+        {
+          "name": "POST /api/ventas/ordenes · 400 sin Idempotency-Key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/ordenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tarjeta\": {\n    \"numero\": \"4242424242424242\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/ordenes · 402 tarjeta rechazada",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clave_rechazo', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 402', () => pm.response.to.have.status(402));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{clave_rechazo}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/ordenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tarjeta\": {\n    \"numero\": \"4000000000000002\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/ordenes · 503 pasarela caída",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clave_caida', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 503', () => pm.response.to.have.status(503));",
+                  "pm.test('.carritoIntacto = true', () => pm.expect(pm.response.json().carritoIntacto).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{clave_caida}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/ordenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tarjeta\": {\n    \"numero\": \"4000000000000119\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/ordenes · 201 compra confirmada",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clave_compra', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_orden', c.id);",
+                  "pm.test('trae Location', () => pm.response.to.have.header('Location'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{clave_compra}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/ordenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tarjeta\": {\n    \"numero\": \"4242424242424242\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/ordenes · 201 la misma clave devuelve la misma orden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('misma orden', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('id_orden'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{clave_compra}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/ordenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tarjeta\": {\n    \"numero\": \"4242424242424242\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/ordenes · 409 la misma clave con otra tarjeta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{clave_compra}}"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/ordenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tarjeta\": {\n    \"numero\": \"5555555555554444\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/ventas/ordenes/{id} · 200 mi orden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('viene .items', () => pm.expect(pm.response.json().items).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/ordenes/{{id_orden}}"
+          }
+        },
+        {
+          "name": "GET /api/ventas/ordenes/{id} · 404 orden de otra persona",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_comprador}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/ordenes/{{id_orden}}"
+          }
+        },
+        {
+          "name": "GET /api/ventas/compradores/{idComprador}/ordenes · 200 mi historial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/compradores/{{id_cliente}}/ordenes"
+          }
+        },
+        {
+          "name": "GET /api/ventas/compradores/{idComprador}/ordenes · 403 historial ajeno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_comprador}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/compradores/{{id_cliente}}/ordenes"
+          }
+        },
+        {
+          "name": "DELETE /api/ventas/carrito · 200 abandona el carrito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/carrito"
+          }
+        },
+        {
+          "name": "DELETE /api/ventas/carrito · 401 sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/ventas/carrito"
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Tickets",
+      "item": [
+        {
+          "name": "GET /api/tickets/ordenes/{idOrden} · 200 un QR por entrada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.test('2 tickets', () => pm.expect(c).to.have.lengthOf(2));",
+                  "pm.collectionVariables.set('qr', c[0].contenidoQr);",
+                  "pm.test('viene [0].qrBase64', () => pm.expect(pm.response.json()[0].qrBase64).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/tickets/ordenes/{{id_orden}}"
+          }
+        },
+        {
+          "name": "GET /api/tickets/ordenes/{idOrden} · 401 sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tickets/ordenes/{{id_orden}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Accesos",
+      "item": [
+        {
+          "name": "POST /api/accesos/validaciones · 403 un comprador no valida",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/accesos/validaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idEvento\": {{id_evento}}, \"contenidoQr\": \"{{qr}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/accesos/validaciones · 200 ingreso válido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.resultado = VALIDO', () => pm.expect(pm.response.json().resultado).to.eql('VALIDO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_validador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/accesos/validaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idEvento\": {{id_evento}}, \"contenidoQr\": \"{{qr}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/accesos/validaciones · 200 segundo intento: ya usado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.resultado = YA_USADO', () => pm.expect(pm.response.json().resultado).to.eql('YA_USADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_validador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/accesos/validaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idEvento\": {{id_evento}}, \"contenidoQr\": \"{{qr}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/accesos/validaciones · 400 solicitud vacía",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_validador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/accesos/validaciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Compra como invitado",
+      "item": [
+        {
+          "name": "POST /api/ventas/invitados/carrito/items · 200 agrega sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.items[0].cantidad = 1', () => pm.expect(pm.response.json().items[0].cantidad).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/carrito/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idTipoEntrada\": {{id_tipo}}, \"cantidad\": 1 }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/carrito/items · 404 entrada de un borrador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/carrito/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idTipoEntrada\": {{id_tipo_borrador}}, \"cantidad\": 1 }"
+            }
+          }
+        },
+        {
+          "name": "GET /api/ventas/invitados/carrito · 200 ver el carrito invitado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('viene .items', () => pm.expect(pm.response.json().items).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/ventas/invitados/carrito"
+          }
+        },
+        {
+          "name": "GET /api/ventas/invitados/carrito · 401 token adulterado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer no-es-un-token"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/carrito"
+          }
+        },
+        {
+          "name": "DELETE /api/ventas/invitados/carrito · 403 pedido desde otro sitio",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Sec-Fetch-Site",
+                "value": "cross-site"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/carrito"
+          }
+        },
+        {
+          "name": "DELETE /api/ventas/invitados/carrito · 204 vacía el carrito",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/ventas/invitados/carrito"
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/carrito/items · 200 agrega para transferir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/carrito/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idTipoEntrada\": {{id_tipo}}, \"cantidad\": 1 }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/transferencia · 401 sin sesión",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/ventas/invitados/transferencia"
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/transferencia · 200 pasa la selección a la cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.items[0].cantidad = 1', () => pm.expect(pm.response.json().items[0].cantidad).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/transferencia"
+          }
+        },
+        {
+          "name": "DELETE /api/ventas/carrito · 200 cierra el carrito de la cuenta",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/carrito"
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/carrito/items · 200 agrega para comprar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/carrito/items",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"idTipoEntrada\": {{id_tipo}}, \"cantidad\": 1 }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/ordenes · 400 clave que no es UUID",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('email_orden', 'orden-' + pm.collectionVariables.get('corrida') + '@api.passly.test');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "no-es-un-uuid"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/ordenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Invitada API\",\n  \"email\": \"{{email_orden}}\",\n  \"tarjeta\": {\n    \"numero\": \"4242424242424242\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/ordenes · 402 tarjeta rechazada",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clave_inv_rechazo', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 402', () => pm.response.to.have.status(402));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{clave_inv_rechazo}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/ordenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Invitada API\",\n  \"email\": \"{{email_orden}}\",\n  \"tarjeta\": {\n    \"numero\": \"4000000000000002\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/ordenes · 200 compra sin cuenta",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('clave_inv', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_orden_invitada', c.detalle.orden.id);",
+                  "pm.collectionVariables.set('token_orden', c.token);",
+                  "pm.test('un ticket', () => pm.expect(pm.response.json().detalle.tickets).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{clave_inv}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/ordenes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Invitada API\",\n  \"email\": \"{{email_orden}}\",\n  \"tarjeta\": {\n    \"numero\": \"4242424242424242\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/ventas/invitados/orden · 200 con el token privado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('viene .orden.id', () => pm.expect(pm.response.json().orden.id).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Orden-Token",
+                "value": "{{token_orden}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/orden"
+          }
+        },
+        {
+          "name": "GET /api/ventas/invitados/orden · 404 token inventado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Orden-Token",
+                "value": "token-que-no-existe"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/orden"
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/recuperacion · 202 pide un enlace nuevo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 202', () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/recuperacion",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"orden\": {{id_orden_invitada}}, \"email\": \"{{email_orden}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/ventas/invitados/recuperacion · 400 email inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/recuperacion",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orden\": 1,\n  \"email\": \"no\"\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /api/ventas/invitados/orden · 200 con el enlace nuevo del correo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('token_orden_nuevo', pm.collectionVariables.get('token_orden'));",
+                  "const mailpit = pm.environment.get('mailpitUrl');",
+                  "const para = pm.collectionVariables.get('email_orden');",
+                  "const esperar = (intentos) => pm.sendRequest(mailpit + '/api/v1/search?query=' + encodeURIComponent('to:' + para), (e, res) => {",
+                  "  const mensajes = e ? [] : res.json().messages;",
+                  "  if (mensajes.length < 2) {",
+                  "    if (intentos > 0) { setTimeout(() => esperar(intentos - 1), 1000); return; }",
+                  "    throw new Error('No llegaron los correos a ' + para);",
+                  "  }",
+                  "  const anterior = pm.collectionVariables.get('token_orden_nuevo');",
+                  "  const leer = (i) => {",
+                  "    if (i >= mensajes.length) {",
+                  "      if (intentos > 0) { setTimeout(() => esperar(intentos - 1), 1000); }",
+                  "      else { throw new Error('No llegó el correo a ' + para); }",
+                  "      return;",
+                  "    }",
+                  "    pm.sendRequest(mailpit + '/api/v1/message/' + mensajes[i].ID, (e2, m) => {",
+                  "      const hallado = m.json().Text.match(/#([A-Za-z0-9_-]{20,})/);",
+                  "      if (hallado && hallado[1] !== anterior) { pm.collectionVariables.set('token_orden_nuevo', hallado[1]); }",
+                  "      else { leer(i + 1); }",
+                  "    });",
+                  "  };",
+                  "  leer(0);",
+                  "});",
+                  "esperar(30);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Orden-Token",
+                "value": "{{token_orden_nuevo}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/orden"
+          }
+        },
+        {
+          "name": "GET /api/ventas/invitados/orden · 404 el enlace anterior dejó de servir",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Orden-Token",
+                "value": "{{token_orden}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/ventas/invitados/orden"
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 Pagos (solo ADMIN)",
+      "item": [
+        {
+          "name": "POST /api/pagos · 201 cobro aprobado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 201', () => pm.response.to.have.status(201));",
+                  "const c = pm.response.json();",
+                  "pm.collectionVariables.set('id_pago', c.idPago);",
+                  "pm.test('.estado = APROBADO', () => pm.expect(pm.response.json().estado).to.eql('APROBADO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 100,\n  \"moneda\": \"ARS\",\n  \"referencia\": \"api-{{corrida}}\",\n  \"tarjeta\": {\n    \"numero\": \"4242424242424242\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/pagos · 402 cobro rechazado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 402', () => pm.response.to.have.status(402));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 100,\n  \"moneda\": \"ARS\",\n  \"referencia\": \"api-{{corrida}}\",\n  \"tarjeta\": {\n    \"numero\": \"4000000000000002\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/pagos · 403 comprador (BFLA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monto\": 100,\n  \"moneda\": \"ARS\",\n  \"referencia\": \"api-{{corrida}}\",\n  \"tarjeta\": {\n    \"numero\": \"4242424242424242\",\n    \"titular\": \"Prueba de API\",\n    \"vencimiento\": \"12/30\",\n    \"codigoSeguridad\": \"123\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/pagos/{idPago}/reversion · 403 pago ajeno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos/{{id_pago}}/reversion"
+          }
+        },
+        {
+          "name": "POST /api/pagos/{idPago}/reversion · 200 revierte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('.estado = REVERTIDO', () => pm.expect(pm.response.json().estado).to.eql('REVERTIDO'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos/{{id_pago}}/reversion"
+          }
+        },
+        {
+          "name": "POST /api/pagos/{idPago}/reversion · 409 ya revertido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 409', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/pagos/{{id_pago}}/reversion"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Asistente de IA",
+      "item": [
+        {
+          "name": "POST /api/asistente/descripciones · 200 sugerencia (proveedor simulado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('viene .descripcion', () => pm.expect(pm.response.json().descripcion).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/asistente/descripciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Jazz\",\n  \"lugar\": \"CABA\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/asistente/descripciones · 400 sin nombre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));",
+                  "pm.test('viene .errores.nombre', () => pm.expect(pm.response.json().errores.nombre).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_duenio}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/asistente/descripciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"  \"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /api/asistente/descripciones · 403 comprador",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_comprador}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/asistente/descripciones",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Jazz\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Límite de intentos de login",
+      "item": [
+        {
+          "name": "POST /api/auth/login · 429 sexto intento fallido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('email_ataque', 'fuerza-' + pm.collectionVariables.get('corrida') + '@api.passly.test');",
+                  "const intento = (n) => { if (n === 0) return; pm.sendRequest({ url: pm.environment.get('baseUrl') + '/api/auth/login', method: 'POST',",
+                  "  header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: JSON.stringify({ email: pm.collectionVariables.get('email_ataque'), password: 'mala' }) } },",
+                  "  () => intento(n - 1)); };",
+                  "intento(5);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 429', () => pm.response.to.have.status(429));",
+                  "pm.test('trae Retry-After', () => pm.response.to.have.header('Retry-After'));",
+                  "pm.test('viene .reintentarEnSegundos', () => pm.expect(pm.response.json().reintentarEnSegundos).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"{{email_ataque}}\", \"password\": \"mala\" }"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

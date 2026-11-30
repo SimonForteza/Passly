@@ -82,7 +82,7 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 | **QA designado** en el tablero | ❌ | Simón Forteza propuesto en PAS-39. Falta confirmación y designación en el tablero oficial. |
 | **Pipeline de CI** con reporte de cobertura parcial | ✅ `ci.yml`: suite completa contra Postgres + JaCoCo como artefacto + lint/build del front (PAS-38) | Falta fijar el umbral que rompe el build |
 | Plan de pruebas (1.ª versión) | ❌ | |
-| Matriz de trazabilidad (1.ª versión) | 🟡 | [Historias → issues](trazabilidad.md). Completar casos de prueba y resultados. |
+| Matriz de trazabilidad (1.ª versión) | ✅ 16 historias en Gherkin con MoSCoW, 95 criterios y casos (74 % negativos o de borde) y matriz completa (PAS-55) | [funcional.md](funcional.md), [testing.md](entrega-final/testing.md) partes 2 y 3; [historias → issues](trazabilidad.md) |
 | Registro de defectos (1.ª versión) | ✅ [`docs/defectos.md`](defectos.md) con DEF-001 (PAS-37) | Seguir registrando cada defecto apenas se detecta |
 | Manual de usuario (1.ª versión) | ✅ `docs/manual-de-usuario.md` | Actualizar con JWT, cancelación e IA |
 | **Ensayo de G1 a G9** | ❌ | Mostrar cómo se va a cumplir cada una y qué falta |
@@ -101,7 +101,7 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 | G | **Jira** al día | ❓ (PAS-39) |
 | G | **Sin secretos** en el historial | ✅ revisión rápida sin hallazgos. Correr `gitleaks` antes del final |
 | G | **Demo en vivo** | — |
-| G | **Declaración de uso de IA** | ❌ para esta etapa |
+| G | **Declaración de uso de IA** | 🟡 [`declaracion-ia.md`](entrega-final/declaracion-ia.md) (PAS-65): parte de Lucio y plan de IA completos; Simón, Juan y Federico completan la suya |
 | G | **Informe honesto** | ❌ |
 
 > La numeración exacta G1 a G9 está en el PDF de Criterios de Testing: completar esta tabla con
@@ -111,18 +111,18 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 
 | Eje | Peso | Qué se mide (ejemplos del mensaje) | Estado hoy |
 |---|---|---|---|
-| A — Historias de usuario y documentación | 25 % | Documentación completa | 🟡 |
-| B — Código y tests | 25 % | Cobertura de negocio **≥ 80 % líneas / ≥ 70 % ramas**, **mutation ≥ 60 %**, **Quality Gate de Sonar** | 🟡 JaCoCo listo (PAS-38). Cobertura de negocio al 15/11: **suite completa 94,8 % líneas / 80,8 % ramas**; **solo unitarios 32,9 % / 31,2 %** (lo demás lo cubren los tests de integración). Faltan PIT y Sonar |
-| C — Integración | 20 % | SOAP, REST y mensajería con resiliencia; **carga p95 < 500 ms** | 🟡 / ❌ sin prueba de carga |
+| A — Historias de usuario y documentación | 25 % | Documentación completa | ✅ HU en Gherkin y trazabilidad (PAS-55), [documento técnico](entrega-final/documento-tecnico.pdf), ADR 001 a 014, manual actualizado e integraciones al día (PAS-65). Falta la prueba del manual con alguien de afuera |
+| B — Código y tests | 25 % | Cobertura de negocio **≥ 80 % líneas / ≥ 70 % ramas**, **mutation ≥ 60 %**, **Quality Gate de Sonar** | 🟡 JaCoCo listo (PAS-38). Cobertura de negocio al 15/11: **suite completa 94,8 % líneas / 80,8 % ramas**; **solo unitarios 32,9 % / 31,2 %** (lo demás lo cubren los tests de integración). Faltan PIT y Sonar. **Colección de API:** ✅ 51 endpoints con éxito y error, Newman en CI ([PAS-63](https://linear.app/passly/issue/PAS-63), [tabla](pruebas-de-api.md)) |
+| C — Integración | 20 % | SOAP, REST y mensajería con resiliencia; **carga p95 < 500 ms** | 🟡 / ✅ k6 con 50 usuarios: p95 14 ms y 0 % de errores, en local ([PAS-64](https://linear.app/passly/issue/PAS-64), [evidencia](evidencia/README.md)) |
 | D — Seguridad | 20 % | BOLA/IDOR, BFLA, **JWT inválidos**, inyecciones, **429 ante fuerza bruta**, **ZAP sin alertas High** | 🟡 IDOR de órdenes ya responde 404; ❌ sin 429 en login ni ZAP |
 | E — IA | 10 % | Testing de la funcionalidad de IA | ❌ |
-| Transversal | — | Responsive y **Lighthouse accesibilidad ≥ 90** | ❓ responsive comprobado a 320 y 390 px; Lighthouse sin medir |
+| Transversal | — | Responsive y **Lighthouse accesibilidad ≥ 90** | ✅ Lighthouse 100 en 7 pantallas, axe sin violaciones y capturas a 360/768/1280 px ([evidencia](evidencia/README.md)). App móvil sin probar |
 | Transversal | — | **Ningún defecto Bloqueante ni Crítico abierto**, máximo 3 Mayores con workaround | ❓ |
 
 ### Otros pendientes del producto (si están entre las historias comprometidas)
 
 - App móvil del validador (React Native). Hoy es la pantalla web `/validar`.
-- Reintegros y aviso a compradores al cancelar un evento (HU-14, después de PAS-35).
+- Reintegros al cancelar un evento (HU-14). El aviso a los compradores ya está (PAS-54).
 - Mail con entradas para compradores con cuenta (HU-13, llega con el tópico).
 
 ### Deuda técnica que conviene cerrar antes del 07/12

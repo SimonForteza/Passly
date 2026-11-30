@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { EstadoError } from '../layout/EstadoError';
 import { EstadoCarga } from '../layout/EstadoCarga';
 import { useCambiosSinGuardar } from '../lib/useCambiosSinGuardar';
+import SugerirDescripcion from '../asistente/SugerirDescripcion';
 import { useProductoraActual } from '../productoras/GestionLayout';
 import {
   agregarTipoEntrada,
@@ -123,7 +124,7 @@ function FilaTipoEntrada({
           />
         </label>
         {!soloAmpliar ? (
-          <button
+          <button type="submit"
             className="boton boton-secundario"
             disabled={ocupado || !editado}
           >
@@ -150,7 +151,7 @@ function FilaTipoEntrada({
               onChange={(e) => setSumar(Number(e.target.value))}
             />
           </label>
-          <button
+          <button type="submit"
             className="boton boton-secundario"
             disabled={ocupado || sumar <= 0}
           >
@@ -238,7 +239,7 @@ export function EditarEventoPage() {
         descripcion: descripcion.trim(),
         lugar: lugar.trim(),
         fechaHora: new Date(fecha + 'T' + hora).toISOString(),
-      });
+      }, evento?.revision);
       setEvento(v);
       setMensaje('Datos del evento guardados.');
     } catch (causa) {
@@ -316,6 +317,17 @@ export function EditarEventoPage() {
                 onChange={(e) => setDescripcion(e.target.value)}
               />
             </label>
+            {borrador ? (
+              <SugerirDescripcion
+                nombre={nombre}
+                lugar={lugar}
+                fecha={fecha}
+                hora={hora}
+                descripcionActual={descripcion}
+                deshabilitado={ocupado}
+                onUsar={setDescripcion}
+              />
+            ) : null}
             <label>
               Fecha
               <input
@@ -347,7 +359,7 @@ export function EditarEventoPage() {
               />
             </label>
             {borrador ? (
-              <button
+              <button type="submit"
                 className="boton boton-primario"
                 disabled={ocupado || !datosModificados}
               >
@@ -413,7 +425,7 @@ export function EditarEventoPage() {
                   }
                 />
               </label>
-              <button className="boton boton-primario" disabled={ocupado}>
+              <button type="submit" className="boton boton-primario" disabled={ocupado}>
                 {ocupado ? 'Agregando…' : 'Agregar categoría'}
               </button>
             </form>

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth/AuthContext';
 import { MenuDeCuenta } from './MenuDeCuenta';
+import { SelectorDeTema } from './SelectorDeTema';
 import { useSalir } from './useSalir';
 import { useOrganizaciones } from '../productoras/OrganizacionContext';
 import { useCantidadCarrito } from '../ventas/carritoEstado';
@@ -9,6 +10,7 @@ import { useCantidadCarrito } from '../ventas/carritoEstado';
 export function Header() {
   const { usuario, estaAutenticado } = useAuth();
   const { organizaciones } = useOrganizaciones();
+  const location = useLocation();
   const cantidad = useCantidadCarrito();
   const [menu, setMenu] = useState(false);
   const { salir, saliendo } = useSalir(() => setMenu(false));
@@ -45,10 +47,22 @@ export function Header() {
       </nav>
       {/* Fuera del nav: en el celular el avatar se ve sin abrir el menú hamburguesa. */}
       <div className="cabecera-acciones">
+        <SelectorDeTema />
         {usuario ? (
           <MenuDeCuenta usuario={usuario} saliendo={saliendo} onSalir={salir} />
         ) : (
-          <Link className="boton boton-primario" to="/login">
+          // DEF-006: se manda la pantalla actual para volver a ella después de ingresar o
+          // registrarse, igual que RutaPrivada. En el propio login o registro se conserva el
+          // origen que ya venía.
+          <Link
+            className="boton boton-primario"
+            to="/login"
+            state={
+              ['/login', '/registro'].includes(location.pathname)
+                ? location.state
+                : { from: location }
+            }
+          >
             Ingresar
           </Link>
         )}
