@@ -83,7 +83,7 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 | **Pipeline de CI** con reporte de cobertura parcial | ✅ `ci.yml`: suite completa contra Postgres + JaCoCo como artefacto + lint/build del front (PAS-38) | Falta fijar el umbral que rompe el build |
 | Plan de pruebas (1.ª versión) | ❌ | |
 | Matriz de trazabilidad (1.ª versión) | ✅ 16 historias en Gherkin con MoSCoW, 95 criterios y casos (74 % negativos o de borde) y matriz completa (PAS-55) | [funcional.md](funcional.md), [testing.md](entrega-final/testing.md) partes 2 y 3; [historias → issues](trazabilidad.md) |
-| Registro de defectos (1.ª versión) | ✅ [`docs/defectos.md`](defectos.md) con DEF-001 a DEF-014, cada uno con su issue `Bug` en Linear (PAS-66). Abiertos: 3 Menores con workaround | Seguir registrando cada defecto apenas se detecta, en el `.md` y en Linear |
+| Registro de defectos (1.ª versión) | ✅ [`docs/defectos.md`](defectos.md) con DEF-001 a DEF-015, cada uno con su issue `Bug` en Linear (PAS-66). Abiertos: 3 Menores con workaround | Seguir registrando cada defecto apenas se detecta, en el `.md` y en Linear |
 | Manual de usuario (1.ª versión) | ✅ `docs/manual-de-usuario.md` | Actualizar con JWT, cancelación e IA |
 | **Ensayo de G1 a G9** | ❌ | Mostrar cómo se va a cumplir cada una y qué falta |
 

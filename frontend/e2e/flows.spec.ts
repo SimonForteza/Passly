@@ -48,6 +48,39 @@ test('comprador inicia sesión, compra una entrada y ve su QR', async ({ page })
   await expect(page.getByRole('img', { name: `QR de tu entrada para ${eventName}` })).toBeVisible();
 });
 
+test('con entradas de dos eventos en una compra, cada detalle muestra solo su evento (DEF-015)', async ({ page }) => {
+  const otroEvento = 'Conferencia Tech 2027';
+  const qrDe = (evento: string) => page.getByRole('img', { name: `QR de tu entrada para ${evento}` });
+  await login(page, 'comprador@passly.test');
+  await openEvent(page);
+  await page.getByRole('button', { name: 'Continuar al pago' }).click();
+  await expect(page.getByRole('heading', { name: 'Tus datos' })).toBeVisible();
+  // Se vuelve a la cartelera dentro de la web: recargar puede vaciar el carrito (DEF-013).
+  await page.getByRole('link', { name: 'Eventos', exact: true }).click();
+  await page.getByRole('link', { name: new RegExp(otroEvento) }).click();
+  await expect(page.getByRole('heading', { name: otroEvento })).toBeVisible();
+  await page.getByRole('button', { name: 'Sumar una entrada General' }).click();
+  await page.getByRole('button', { name: 'Continuar al pago' }).click();
+  await fillCard(page);
+  await page.getByRole('button', { name: /^Pagar/ }).click();
+  await expect(page.getByRole('heading', { name: 'Compra confirmada' })).toBeVisible();
+  // Recién comprada se ve la orden entera.
+  await expect(qrDe(eventName)).toHaveCount(1);
+  await expect(qrDe(otroEvento)).toHaveCount(1);
+  const orden = (await page.getByText(/^Orden #\d+$/).textContent())!.trim();
+
+  await page.goto('/mis-ordenes');
+  await page.locator('.tarjeta-orden', { hasText: eventName })
+    .filter({ has: page.getByText(orden, { exact: true }) })
+    .getByRole('link', { name: 'Ver detalle' }).click();
+  await expect(qrDe(eventName)).toHaveCount(1);
+  await expect(qrDe(otroEvento)).toHaveCount(0);
+
+  await page.getByRole('link', { name: otroEvento }).click();
+  await expect(qrDe(otroEvento)).toHaveCount(1);
+  await expect(qrDe(eventName)).toHaveCount(0);
+});
+
 test('invitado compra y recupera su orden con el enlace privado', async ({ page }) => {
   const email = `invitado-${Date.now()}@passly.test`;
   await buyAsGuest(page, email);

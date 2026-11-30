@@ -1,14 +1,26 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import {
+  Link,
+  useLocation,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { EstadoCarga } from '../layout/EstadoCarga';
 import { EstadoError } from '../layout/EstadoError';
 import { obtenerOrden, obtenerTicketsDeOrden } from './api';
 import { formatearFechaOrden, formatearPrecio } from './formato';
 import { EntradasDeOrden } from './EntradasDeOrden';
 import type { OrdenDTO, TicketDTO } from './types';
+import { nombreDeEvento, useEventos } from './useEventos';
+
+// DEF-015: una orden puede tener entradas de varios eventos, y "Mis entradas" muestra una tarjeta
+// por evento. Desde esa tarjeta se llega con ?evento=<id> y el detalle muestra solo ese evento.
+// Sin el parámetro (por ejemplo, al confirmar la compra) o con un evento que no está en la orden,
+// se ve la orden entera.
 export function DetalleOrdenPage() {
   const { id } = useParams();
   const location = useLocation();
+  const [parametros] = useSearchParams();
   const recienConfirmada = (
     location.state as { recienConfirmada?: boolean } | null
   )?.recienConfirmada;
@@ -17,6 +29,9 @@ export function DetalleOrdenPage() {
     tickets: TicketDTO[];
   } | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const eventos = useEventos(
+    datos ? datos.orden.items.map((item) => item.idEvento) : [],
+  );
   useEffect(() => {
     let vigente = true;
     Promise.all([obtenerOrden(Number(id)), obtenerTicketsDeOrden(Number(id))])
@@ -38,13 +53,30 @@ export function DetalleOrdenPage() {
       </section>
     );
   if (!datos) return <EstadoCarga mensaje="Cargando tus entradas…" />;
+
+  const { orden } = datos;
+  const idsDeEventos = [...new Set(orden.items.map((item) => item.idEvento))];
+  const pedido = Number(parametros.get('evento'));
+  const idEvento = idsDeEventos.includes(pedido) ? pedido : null;
+  const tickets =
+    idEvento === null
+      ? datos.tickets
+      : datos.tickets.filter((ticket) => ticket.idEvento === idEvento);
+  const importe =
+    idEvento === null
+      ? orden.total
+      : orden.items
+          .filter((item) => item.idEvento === idEvento)
+          .reduce((suma, item) => suma + item.precioUnitario * item.cantidad, 0);
+  const otrosEventos = idsDeEventos.filter((otro) => otro !== idEvento);
+
   return (
     <section className="stack-grande">
       <Link className="volver" to="/mis-ordenes">
         ← Mis entradas
       </Link>
       <div>
-        <p className="eyebrow">Orden #{datos.orden.id}</p>
+        <p className="eyebrow">Orden #{orden.id}</p>
         <h2>{recienConfirmada ? 'Compra confirmada' : 'Tus entradas'}</h2>
       </div>
       {recienConfirmada ? (
@@ -53,14 +85,29 @@ export function DetalleOrdenPage() {
         </p>
       ) : null}
       <p>
-        A nombre de {datos.orden.comprador.nombre} ·{' '}
-        {datos.orden.comprador.email}
+        A nombre de {orden.comprador.nombre} · {orden.comprador.email}
       </p>
       <p>
-        {formatearFechaOrden(datos.orden.creadaEn)} · Total{' '}
-        {formatearPrecio(datos.orden.total)}
+        {formatearFechaOrden(orden.creadaEn)} ·{' '}
+        {idEvento !== null && otrosEventos.length
+          ? `Subtotal de ${nombreDeEvento(eventos, idEvento)} ${formatearPrecio(importe)} (total de la orden ${formatearPrecio(orden.total)})`
+          : `Total ${formatearPrecio(importe)}`}
       </p>
-      <EntradasDeOrden orden={datos.orden} tickets={datos.tickets} />
+      <EntradasDeOrden orden={orden} tickets={tickets} />
+      {idEvento !== null && otrosEventos.length ? (
+        <p className="aviso-informativo">
+          En esta orden también compraste entradas para{' '}
+          {otrosEventos.map((otro, i) => (
+            <span key={otro}>
+              {i > 0 ? ', ' : null}
+              <Link to={`/mis-ordenes/${orden.id}?evento=${otro}`}>
+                {nombreDeEvento(eventos, otro)}
+              </Link>
+            </span>
+          ))}
+          .
+        </p>
+      ) : null}
       <div className="acciones">
         <Link className="boton boton-secundario" to="/">
           Ver otros eventos
