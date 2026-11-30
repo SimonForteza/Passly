@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../lib/auth/AuthContext';
+import { BotonCarrito } from './BotonCarrito';
 import { MenuDeCuenta } from './MenuDeCuenta';
 import { SelectorDeTema } from './SelectorDeTema';
 import { useSalir } from './useSalir';
 import { useOrganizaciones } from '../productoras/OrganizacionContext';
-import { useCantidadCarrito } from '../ventas/carritoEstado';
 
 export function Header() {
   const { usuario, estaAutenticado } = useAuth();
   const { organizaciones } = useOrganizaciones();
   const location = useLocation();
-  const cantidad = useCantidadCarrito();
   const [menu, setMenu] = useState(false);
   const { salir, saliendo } = useSalir(() => setMenu(false));
   return (
@@ -33,9 +32,6 @@ export function Header() {
         <NavLink to={estaAutenticado ? '/mis-ordenes' : '/orden-invitado'}>
           Mis entradas
         </NavLink>
-        <NavLink to="/carrito">
-          Carrito{cantidad > 0 ? ' (' + cantidad + ')' : ''}
-        </NavLink>
         {organizaciones.length ? (
           <>
             <NavLink to="/productoras">Panel de organización</NavLink>
@@ -48,6 +44,7 @@ export function Header() {
       {/* Fuera del nav: en el celular el avatar se ve sin abrir el menú hamburguesa. */}
       <div className="cabecera-acciones">
         <SelectorDeTema />
+        <BotonCarrito />
         {usuario ? (
           <MenuDeCuenta usuario={usuario} saliendo={saliendo} onSalir={salir} />
         ) : (

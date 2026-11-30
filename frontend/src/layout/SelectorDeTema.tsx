@@ -8,16 +8,6 @@ const OPCIONES: { tema: Tema; nombre: string; icono: ReactNode }[] = [
     icono: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" />,
   },
   {
-    tema: 'normal',
-    nombre: 'Tema normal',
-    icono: (
-      <>
-        <circle cx="12" cy="12" r="8" />
-        <path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" />
-      </>
-    ),
-  },
-  {
     tema: 'claro',
     nombre: 'Tema claro',
     icono: (
@@ -29,7 +19,7 @@ const OPCIONES: { tema: Tema; nombre: string; icono: ReactNode }[] = [
   },
 ];
 
-/** Cambia entre los tres temas en el momento, sin recargar la página. */
+/** Cambia entre Oscuro y Claro en el momento, sin recargar la página. */
 export function SelectorDeTema() {
   const [activo, setActivo] = useState<Tema>(temaActivo);
 

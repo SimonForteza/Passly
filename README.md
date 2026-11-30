@@ -12,7 +12,7 @@ lo marca como usado. El detalle de los cinco recorridos y qué falta para cada u
 CLAUDE.md §1 ("Visión de producto").
 
 > **Qué falta para aprobar:** [docs/plan-entregas.md](docs/plan-entregas.md). Tiene los
-> requisitos de la 2.ª entrega (**16/11**), el 3er checkpoint (**30/11**) y la final (**07/12**),
+> requisitos de la 2.ª entrega (**16/11**) y de la entrega final, única (**30/11**, tag `v1.0-final`),
 > el estado de cada uno y su issue en Linear (PAS-33 a PAS-40 para el 16/11).
 
 ## Estado actual
@@ -325,7 +325,7 @@ Flyway crea las tablas al arrancar; en una base vieja creada por Hibernate marca
 - [Web de demostración en Railway](https://web-production-1548baed.up.railway.app)
 - [API de demostración · cartelera](https://web-production-1548baed.up.railway.app/api/eventos)
 
-En el campo **Servidor** de la app validadora, usar el origen HTTPS de la web, sin agregar `/api`.
+La app validadora se conecta sola a ese origen HTTPS: solo pide email y contraseña.
 
 **Alcance del despliegue:** web, backend, Artemis, mock de AFIP y SMTP de prueba en Railway; base en
 Supabase. Detalle en la [guía de despliegue](docs/despliegue.md).

@@ -52,7 +52,7 @@ entre el usuario, Railway y Supabase.
 
 Script: [`tests/mediciones/medir.mjs`](../../tests/mediciones/medir.mjs). Inicia sesión cuando hace
 falta y, en cada pantalla, corre Lighthouse (solo la categoría accesibilidad, con su emulación de
-celular) y axe con las reglas WCAG 2.1 A y AA a 1280 px. Tema Normal.
+celular) y axe con las reglas WCAG 2.1 A y AA a 1280 px. Tema Oscuro (el de Figma, que entonces se llamaba Normal).
 
 | Pantalla | Usuario | Lighthouse | axe | Informe |
 |---|---|---|---|---|
@@ -76,18 +76,26 @@ cd tests/mediciones && npm ci && WEB_URL=http://localhost:4173 CHROME_PATH=/ruta
 
 Las mismas 7 pantallas a **360, 768 y 1280 px**, de página completa, en [`responsive/`](responsive/)
 (`<pantalla>-<ancho>.png`). El script además mide si hay scroll horizontal: ninguna lo tiene. Las
-pantallas a 320 px y en los tres temas se revisaron en PAS-56.
+pantallas a 320 px y en los temas se revisaron en PAS-56 (entonces eran tres; el 30/11 quedaron Oscuro y Claro).
 
-## 4. App móvil del validador: **No ejecutado**
+## 4. App móvil del validador: **Ejecutado** (30/11)
 
-No se pudo probar en esta máquina (no hay Android SDK ni celular conectado). Queda para otro
-integrante. Pasos: instalar el APK (ver [`app-validador/README.md`](../../app-validador/README.md)),
-apuntar el campo **Servidor** al backend, ingresar con `validador@passly.test`, elegir el evento y
-validar una entrada dos veces (VÁLIDO y YA USADO). Guardar las capturas en `docs/evidencia/movil/`.
+APK de release compilado el 30/11 e instalado por USB en un celular Android de 6,7" (1080 × 2400). La
+app se conecta sola a Railway por HTTPS: sin campo de servidor, solo email y contraseña.
+
+| Paso | Resultado | Captura |
+|---|---|---|
+| Pantalla de ingreso, con el host de Railway | PASÓ | [01-login-railway.png](movil/01-login-railway.png) |
+| Ingreso con `validador@passly.test` contra Railway | PASÓ ("Hola, Vera Validadora") | [02-eventos-railway.png](movil/02-eventos-railway.png) |
+| Lista de eventos publicados de su productora | PASÓ (2 eventos) | [02-eventos-railway.png](movil/02-eventos-railway.png) |
+| Escanear con la cámara una entrada comprada en Railway, dos veces | PASÓ: VÁLIDO y después YA USADO (lo ejecutó Simón; sin captura) | — |
+
+Pasos para repetirlo: comprar una entrada en la web de Railway, abrir el QR en la notebook, ingresar
+en la app con `validador@passly.test`, elegir el evento y escanearlo dos veces.
 
 | Dispositivo | Vertical | Horizontal |
 |---|---|---|
 | Celular chico (≤ 5,5") | No ejecutado | No ejecutado |
-| Celular grande (≥ 6,5") | No ejecutado | No ejecutado |
+| Celular grande (≥ 6,5") | PASÓ (ingreso, eventos y escaneo) | No ejecutado (la app está fijada en vertical: `orientation: portrait`) |
 
 Si algo se rompe, corregirlo o registrarlo en [`docs/defectos.md`](../defectos.md).

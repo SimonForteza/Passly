@@ -3121,6 +3121,85 @@
       ]
     },
     {
+      "name": "07b Facturación",
+      "description": "DEF-019: el resultado del SOAP con AFIP llega al comprador. La factura se emite en segundo plano (cola orden.pagada), así que el caso de éxito espera hasta que AFIP la autorice.",
+      "item": [
+        {
+          "name": "GET /api/facturas/ordenes/{idOrden} · 200 factura autorizada por AFIP",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// La factura sale por la cola orden.pagada y el SOAP con AFIP: se espera hasta 6 s.",
+                  "const pedido = {",
+                  "  url: pm.variables.replaceIn('{{baseUrl}}/api/facturas/ordenes/{{id_orden}}'),",
+                  "  header: { Authorization: pm.variables.replaceIn('Bearer {{token_cliente}}') },",
+                  "};",
+                  "function esperar(intentos) {",
+                  "  pm.sendRequest(pedido, (error, respuesta) => {",
+                  "    const lista = !error && respuesta.code === 200 && respuesta.json().estado === 'AUTORIZADA';",
+                  "    if (!lista && intentos > 0) setTimeout(() => esperar(intentos - 1), 500);",
+                  "  });",
+                  "}",
+                  "esperar(12);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 200', () => pm.response.to.have.status(200));",
+                  "const f = pm.response.json();",
+                  "pm.test('AFIP la autorizó por SOAP', () => pm.expect(f.estado).to.eql('AUTORIZADA'));",
+                  "pm.test('CAE de 14 dígitos', () => pm.expect(f.cae).to.match(/^\\d{14}$/));",
+                  "pm.test('es la orden pedida', () => pm.expect(String(f.idOrden)).to.eql(String(pm.collectionVariables.get('id_orden'))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/facturas/ordenes/{{id_orden}}"
+          }
+        },
+        {
+          "name": "GET /api/facturas/ordenes/{idOrden} · 404 factura de otra persona",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 404', () => pm.response.to.have.status(404));",
+                  "pm.test('no muestra el CAE ajeno', () => pm.expect(pm.response.text()).to.not.match(/\\d{14}/));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_comprador}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/facturas/ordenes/{{id_orden}}"
+          }
+        }
+      ]
+    },
+    {
       "name": "08 Accesos",
       "item": [
         {

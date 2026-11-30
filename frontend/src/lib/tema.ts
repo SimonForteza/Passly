@@ -1,20 +1,19 @@
-// Temas visuales (PAS-56). El tema activo es el atributo data-tema de <html>; Normal es la
-// ausencia del atributo. localStorage solo recuerda la elección: es una comodidad de este
-// navegador, y si falla la app funciona igual.
-export type Tema = 'normal' | 'oscuro' | 'claro';
+// Temas visuales (PAS-56): Oscuro (el diseño de Figma, por defecto) y Claro. El tema activo es el
+// atributo data-tema de <html>; Oscuro es la ausencia del atributo. localStorage solo recuerda la
+// elección: es una comodidad de este navegador, y si falla la app funciona igual.
+export type Tema = 'oscuro' | 'claro';
 
 const CLAVE = 'passly.tema';
 
 export function temaActivo(): Tema {
-  const tema = document.documentElement.dataset.tema;
-  return tema === 'claro' || tema === 'oscuro' ? tema : 'normal';
+  return document.documentElement.dataset.tema === 'claro' ? 'claro' : 'oscuro';
 }
 
 export function aplicarTema(tema: Tema): void {
-  if (tema === 'normal') {
-    delete document.documentElement.dataset.tema;
+  if (tema === 'claro') {
+    document.documentElement.dataset.tema = 'claro';
   } else {
-    document.documentElement.dataset.tema = tema;
+    delete document.documentElement.dataset.tema;
   }
   try {
     window.localStorage.setItem(CLAVE, tema);

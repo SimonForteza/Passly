@@ -61,8 +61,9 @@ del servicio que los consume.
 ## Vercel y validador móvil
 
 Crear un proyecto Vite con directorio raíz `frontend`. Configurar `VITE_API_BASE_URL` con el
-origen HTTPS del backend, sin barra final, y desplegar. En el APK, ingresar esa misma URL en
-el campo **Servidor**. La app la recuerda para los siguientes inicios.
+origen HTTPS del backend, sin barra final, y desplegar. El APK no pide servidor: se
+compila apuntando a Railway por HTTPS (`app-validador/src/config.ts`). Para otro backend, definir
+`EXPO_PUBLIC_PASSLY_API_URL` antes de compilar (ver `app-validador/.env.example`).
 
 Para que el carrito funcione en navegadores que bloquean cookies de terceros, asignar a la web
 y a la API dos subdominios HTTPS del mismo dominio registrable, por ejemplo

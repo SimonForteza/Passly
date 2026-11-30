@@ -7,6 +7,7 @@ import com.passly.tickets.TicketService;
 import com.passly.tickets.dto.EmitirTicketsRequest;
 import com.passly.tickets.dto.LineaDeEmisionDTO;
 import com.passly.ventas.dto.ItemDeCarritoDTO;
+import com.passly.ventas.dto.CompradorDeOrdenDTO;
 import com.passly.ventas.internal.datos.ItemOrden;
 import com.passly.ventas.internal.datos.Orden;
 import com.passly.ventas.internal.datos.OrdenRepository;
@@ -88,9 +89,10 @@ class ConfirmacionDeCompra {
      * orden en esta misma transaccion: o se registran los dos, o ninguno.
      */
     @Transactional
-    Orden confirmar(Long idComprador,String claveIdempotencia,List<ItemDeCarritoDTO> items,BigDecimal total,
+    Orden confirmar(CompradorDeOrdenDTO comprador,String claveIdempotencia,List<ItemDeCarritoDTO> items,BigDecimal total,
             String comprobanteCobro,OffsetDateTime cobradaEn) {
-        Orden orden=confirmarInterno(idComprador,null,null,null,null,items,total,comprobanteCobro,cobradaEn);
+        Orden orden=confirmarInterno(comprador.id(),comprador.nombre(),comprador.email(),null,null,
+                items,total,comprobanteCobro,cobradaEn);
         var intento=intentos.findById(claveIdempotencia).orElseThrow();
         intento.ordenId=orden.getId(); intento.estado="CONFIRMADO";
         return orden;
@@ -141,8 +143,7 @@ class ConfirmacionDeCompra {
                         .toList()));
 
         outbox.registrar(Outbox.Destino.ORDEN_PAGADA, orden.getId(),
-                new OrdenPagada(orden.getId(), idComprador, total, cobradaEn,
-                orden.getCompradorNombre(),orden.getCompradorEmail()));
+                new OrdenPagada(orden.getId(), idComprador, total, cobradaEn, nombre, email));
         return orden;
     }
 

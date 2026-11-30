@@ -50,6 +50,15 @@ function endpointsDe(codigo) {
   });
 }
 
+// "/api/eventos/{id}" contra "/api/eventos/7": segmento por segmento; un {parametro} acepta
+// cualquier valor no vacio sin "/". Sin regex armada en tiempo de ejecucion (S8786).
+function coincideConLaPlantilla(plantilla, ruta) {
+  const esperados = plantilla.split('/');
+  const recibidos = ruta.split('/');
+  return esperados.length === recibidos.length && esperados.every((segmento, i) =>
+    segmento.startsWith('{') && segmento.endsWith('}') ? recibidos[i] !== '' : segmento === recibidos[i]);
+}
+
 // "METODO /ruta · status descripcion", sin regex de grupos con .+ (S8786).
 const METODOS = new Set(['GET', 'POST', 'PUT', 'DELETE', 'PATCH']);
 function partesDelNombre(nombre) {
@@ -86,8 +95,7 @@ for (const carpeta of coleccion.item) {
     const [, metodo, plantilla, status, descripcion] = partes;
     const clave = `${metodo} ${plantilla}`;
     const pedida = item.request.url.replace('{{baseUrl}}', '').split('?')[0];
-    const forma = new RegExp(`^${plantilla.replace(/\{[^}]+\}/g, '[^/]+')}$`);
-    if (item.request.method !== metodo || !forma.test(pedida)) {
+    if (item.request.method !== metodo || !coincideConLaPlantilla(plantilla, pedida)) {
       errores.push(`${item.name}: pide ${item.request.method} ${pedida}`);
     }
     const script = item.event.find((e) => e.listen === 'test').script.exec.join('\n');

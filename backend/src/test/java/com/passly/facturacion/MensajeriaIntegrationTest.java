@@ -39,6 +39,7 @@ import java.time.Duration;
     "spring.artemis.broker-url=tcp://127.0.0.1:61618",
     "spring.artemis.user=", "spring.artemis.password=",
     "passly.facturacion.consumidor-activo=true",
+    "passly.correo.activo=false",
     "passly.mensajeria.consumidores-ticket-activos=false",
     "passly.mensajeria.intervalo-ms=100"
 })
@@ -137,6 +138,7 @@ class MensajeriaIntegrationTest {
     @Autowired com.passly.productoras.ProductoraService productoras;
     @Autowired com.passly.eventos.EventoService eventos;
     @Autowired com.passly.facturacion.internal.negocio.ClienteAfip clienteAfip;
+    @Autowired com.passly.facturacion.FacturacionService facturacion;
 
     /**
      * DEF-008: el circuit breaker de AFIP es uno solo para todo el contexto. Las fallas que
@@ -189,6 +191,19 @@ class MensajeriaIntegrationTest {
             await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                     assertThat(jdbc.queryForList("select cae from facturacion.factura where orden_id=? and estado='AUTORIZADA'",
                             String.class, orden)).containsExactly(CAE));
+            var adjunto = jdbc.queryForMap("""
+                    SELECT a.tipo_mime, a.png_base64, a.nombre, c.destinatario
+                    FROM notificaciones.correo c JOIN notificaciones.correo_adjunto a ON a.correo_id = c.id
+                    WHERE c.asunto = ?
+                    """, "Tu comprobante de Passly · orden " + orden);
+            assertThat(adjunto).containsEntry("tipo_mime", "application/pdf")
+                    .containsEntry("nombre", "comprobante-demo-orden-" + orden + ".pdf")
+                    .containsEntry("destinatario", comprador.email());
+            byte[] pdf = java.util.Base64.getDecoder().decode((String) adjunto.get("png_base64"));
+            try (var documento = org.apache.pdfbox.Loader.loadPDF(pdf)) {
+                assertThat(new org.apache.pdfbox.text.PDFTextStripper().getText(documento))
+                        .contains("SIN VALIDEZ FISCAL", CAE, "Orden #" + orden, "10,00");
+            }
         } finally {
             listener.start();
         }
@@ -211,13 +226,18 @@ class MensajeriaIntegrationTest {
     @Test
     void mensajeDuplicadoGeneraUnaSolaFactura() {
         long orden = Math.abs(UUID.randomUUID().getMostSignificantBits() >>> 1);
-        String mensaje = "{\"idOrden\":" + orden + ",\"idComprador\":1,\"total\":10,\"cobradaEn\":\"2026-10-18T20:00:00Z\"}";
+        String mensaje = """
+                {"idOrden":%d,"idComprador":1,"total":10,"cobradaEn":"2026-10-18T20:00:00Z",
+                 "compradorEmail":"prueba-comprobante@passly.test"}
+                """.formatted(orden);
         jms.convertAndSend("orden.pagada", mensaje);
         jms.convertAndSend("orden.pagada", mensaje);
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
                 assertThat(jdbc.queryForObject("select count(*) from facturacion.factura where orden_id=?", Long.class, orden)).isEqualTo(1));
         await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
                 assertThat(jdbc.queryForObject("select count(*) from facturacion.factura where orden_id=? and estado='AUTORIZADA' and cae='12345678901234'", Long.class, orden)).isEqualTo(1));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notificaciones.correo WHERE asunto = ?",
+                Long.class, "Tu comprobante de Passly · orden " + orden)).isEqualTo(1);
     }
 
     @Test
@@ -233,6 +253,12 @@ class MensajeriaIntegrationTest {
                         String.class, orden)).containsExactly("CUIT inválido"));
         await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
                 assertThat(SOLICITUDES.get(orden)).isEqualTo(1));
+        // DEF-019: el comprador ve el Fault de negocio mapeado a un rechazo con un motivo limpio,
+        // nunca el faultstring de AFIP.
+        var vista = facturacion.consultarFacturaDeOrden(orden, 1L);
+        assertThat(vista.estado()).isEqualTo(com.passly.facturacion.dto.FacturaDTO.Estado.RECHAZADA);
+        assertThat(vista.motivoRechazo()).isEqualTo("CUIT inválido").doesNotContain("Detalle interno");
+        assertThat(vista.cae()).isNull();
     }
 
     @Test

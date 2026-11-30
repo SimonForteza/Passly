@@ -156,9 +156,11 @@ class VentaServiceImpl implements VentaService {
         }
 
         Orden orden;
+        CompradorDeOrdenDTO comprador;
         try {
+            comprador = resolverComprador(idComprador);
             orden = confirmacionDeCompra.confirmar(
-                    idComprador, clave, items, total, comprobante.id(), comprobante.autorizadoEn());
+                    comprador, clave, items, total, comprobante.id(), comprobante.autorizadoEn());
         } catch (RuntimeException fallaLaConfirmacion) {
             // El mismo problema de doble escritura que en la Obligatoria 2 resuelve la cola con
             // reintento (CLAUDE.md 2): el cobro ya se aprobo y la orden no se pudo registrar. Se
@@ -179,7 +181,7 @@ class VentaServiceImpl implements VentaService {
 
         // Ya hay orden confirmada: nada de aca en adelante puede disparar la compensacion.
         carrito.vaciar(idComprador);
-        return mapper.aDTO(orden, resolverComprador(idComprador));
+        return mapper.aDTO(orden, comprador);
     }
 
     private static String validarClave(String clave) {

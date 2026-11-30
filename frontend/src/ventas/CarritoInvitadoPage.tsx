@@ -218,11 +218,6 @@ export function CarritoInvitadoPage() {
               </label>
               <p>Revisá el email: ahí vas a recibir el acceso a tus entradas.</p>
               <h3>Medio de pago</h3>
-              <p className="opcion-pago-detalle">
-                Pasarela de prueba: <strong>4242 4242 4242 4242</strong> aprueba,{' '}
-                <strong>4000 0000 0000 0002</strong> rechaza, <strong>4000 0000 0000 0119</strong>{' '}
-                simula que la pasarela no responde.
-              </p>
               <FormularioTarjeta
                 tarjeta={tarjeta}
                 onCambio={cambiarTarjeta}

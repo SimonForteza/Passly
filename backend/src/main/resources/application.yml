@@ -113,6 +113,12 @@ passly:
     remitente: ${PASSLY_CORREO_REMITENTE:entradas@passly.test}
     activo: ${PASSLY_CORREO_ACTIVO:true}
     intervalo-ms: ${PASSLY_CORREO_INTERVALO_MS:10000}
+    brevo:
+      activo: ${PASSLY_BREVO_ACTIVO:false}
+      api-key: ${PASSLY_BREVO_API_KEY:}
+      remitente: ${PASSLY_BREVO_REMITENTE:}
+      destinatario-piloto: ${PASSLY_BREVO_DESTINATARIO:}
+      despues-de-id: ${PASSLY_BREVO_DESPUES_DE_ID:-1}
   facturacion:
     consumidor-activo: ${PASSLY_FACTURACION_CONSUMIDOR_ACTIVO:true}
     afip-url: ${PASSLY_AFIP_URL:https://127.0.0.1:8088/afip}
@@ -166,8 +172,9 @@ passly:
       base-url: ${PASSLY_MERCADOPAGO_URL:https://api.mercadopago.com}
       access-token: ${PASSLY_MERCADOPAGO_ACCESS_TOKEN:}
       public-key: ${PASSLY_MERCADOPAGO_PUBLIC_KEY:}
-      # Pagador y documento del titular de prueba que pide el sandbox.
-      email-del-pagador: ${PASSLY_MERCADOPAGO_EMAIL_PAGADOR:comprador@testuser.com}
+      # Pagador y documento del titular de prueba que pide el sandbox. El email tiene que ser comun:
+      # un @testuser.com que no es cuenta de prueba de la aplicacion da "Invalid users involved" (DEF-021).
+      email-del-pagador: ${PASSLY_MERCADOPAGO_EMAIL_PAGADOR:passly-comprador-prueba@example.com}
       documento-del-titular: ${PASSLY_MERCADOPAGO_DOCUMENTO:12345678}
     pasarela:
       # URL de la pasarela de pago externa. Hoy apunta al mock que corre en este mismo proceso

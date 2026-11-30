@@ -6,6 +6,9 @@ import com.passly.pagos.internal.ProveedorDePago.Cobro;
 import com.passly.pagos.internal.ProveedorDePago.Reversion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -50,7 +53,7 @@ class ProveedorMercadoPagoTest {
         RestClient.Builder builder = RestClient.builder();
         mercadoPago = MockRestServiceServer.bindTo(builder).build();
         RestClient api = ProveedorMercadoPago.cliente(builder, API, "TEST-token-secreto", "TEST-clave-publica");
-        proveedor = new ProveedorMercadoPago(api, "TEST-clave-publica", "comprador@testuser.com", "12345678");
+        proveedor = new ProveedorMercadoPago(api, "TEST-clave-publica", ProveedorMercadoPago.EMAIL_DEL_PAGADOR, "12345678");
     }
 
     @Test
@@ -66,7 +69,7 @@ class ProveedorMercadoPagoTest {
                 .andExpect(jsonPath("$.installments").value(1))
                 .andExpect(jsonPath("$.binary_mode").value(true))
                 .andExpect(jsonPath("$.external_reference").value(REFERENCIA))
-                .andExpect(jsonPath("$.payer.email").value("comprador@testuser.com"))
+                .andExpect(jsonPath("$.payer.email").value("passly-comprador-prueba@example.com"))
                 .andExpect(jsonPath("$.payer.identification.number").value("12345678"))
                 .andRespond(pago("""
                         {"id": 123456789, "status": "approved", "status_detail": "accredited",
@@ -109,6 +112,37 @@ class ProveedorMercadoPagoTest {
         assertThat(cobro.aprobado()).isFalse();
         assertThat(cobro.idTransaccion()).isEqualTo("mp-datos-invalidos");
         mercadoPago.verify();
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void unPagadorInvalidoEsRechazoYElLogDiceLoQueContestoMercadoPago(CapturedOutput log) {
+        // DEF-021: con el pagador viejo (@testuser.com) el sandbox respondia esto a todo pago.
+        esperarToken();
+        mercadoPago.expect(requestTo(API + "/v1/payments"))
+                .andRespond(withBadRequest().contentType(MediaType.APPLICATION_JSON).body("""
+                        {"message": "Invalid users involved", "error": "bad_request", "status": 400,
+                         "cause": [{"code": 2034, "description": "Invalid users involved"}]}"""));
+
+        Cobro cobro = proveedor.cobrar(solicitud(MASTERCARD_DE_PRUEBA, "APRO"));
+
+        assertThat(cobro.aprobado()).isFalse();
+        assertThat(cobro.idTransaccion()).isEqualTo("mp-datos-invalidos");
+        assertThat(log).contains("Invalid users involved [2034]")
+                .doesNotContain(MASTERCARD_DE_PRUEBA).doesNotContain("TEST-token-secreto");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    void unCuerpoDeErrorIlegibleNoRompeElRechazo(CapturedOutput log) {
+        esperarToken();
+        mercadoPago.expect(requestTo(API + "/v1/payments"))
+                .andRespond(withBadRequest().contentType(MediaType.TEXT_PLAIN).body("no es json"));
+
+        Cobro cobro = proveedor.cobrar(solicitud(MASTERCARD_DE_PRUEBA, "APRO"));
+
+        assertThat(cobro.aprobado()).isFalse();
+        assertThat(log).contains("respondio 400 (sin detalle)");
     }
 
     @Test

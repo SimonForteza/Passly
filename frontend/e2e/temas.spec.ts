@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// PAS-56: tres temas que se cambian en vivo, se recuerdan y conservan el contraste.
+// PAS-56: dos temas, Oscuro (por defecto) y Claro, que se cambian en vivo, se recuerdan y conservan
+// el contraste.
 const temas = [
-  { boton: 'Tema normal', atributo: null, fondo: 'rgb(8, 8, 10)' },
-  { boton: 'Tema oscuro', atributo: 'oscuro', fondo: 'rgb(0, 0, 0)' },
+  { boton: 'Tema oscuro', atributo: null, fondo: 'rgb(8, 8, 10)' },
   { boton: 'Tema claro', atributo: 'claro', fondo: 'rgb(247, 247, 248)' },
 ] as const;
 
@@ -49,13 +49,13 @@ const contrastes = (page: Page) =>
     return resultados;
   }, pares);
 
-test('los tres temas se cambian en vivo y mantienen el contraste', async ({ page }) => {
+test('los dos temas se cambian en vivo y mantienen el contraste', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Tema normal' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Tema oscuro' })).toHaveAttribute('aria-pressed', 'true');
   // Si la página se recargara, esta marca desaparecería.
   await page.evaluate(() => Object.assign(window, { sinRecargar: true }));
 
-  for (const tema of [temas[2], temas[1], temas[0]]) {
+  for (const tema of [temas[1], temas[0]]) {
     await page.getByRole('button', { name: tema.boton }).click();
     await expect(page.getByRole('button', { name: tema.boton })).toHaveAttribute('aria-pressed', 'true');
     expect(await page.locator('html').getAttribute('data-tema')).toBe(tema.atributo);
@@ -73,5 +73,5 @@ test('el tema elegido se recuerda al recargar', async ({ page }) => {
   await page.getByRole('button', { name: 'Tema claro' }).click();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Tema claro' })).toHaveAttribute('aria-pressed', 'true');
-  expect(await fondoDeLaPagina(page)).toBe(temas[2].fondo);
+  expect(await fondoDeLaPagina(page)).toBe(temas[1].fondo);
 });

@@ -13,12 +13,11 @@
 | Entrega | Fecha | Carácter |
 |---|---|---|
 | 2.ª Entrega Parcial | **16/11** | El núcleo funcionando, en vivo |
-| 3er Checkpoint | **30/11** | Integración completa + ensayo de testing (G1 a G9) |
-| Entrega final | **07/12** | Prueba del sistema completo. G1 a G9 **eliminatorias** |
+| **Entrega final (única)** | **30/11** | Integración completa y prueba del sistema. G1 a G9 **eliminatorias**, tag `v1.0-final` |
 | Recuperatorio | a confirmar | Mostrar qué se corrigió y dónde |
 
-Horarios: el 16/11 y el 07/12 van de G1 (13:30) a G13 (16:30), cada 15 minutos. El 30/11 el
-orden se invierte. Se pueden intercambiar turnos entre grupos avisando por Teams antes. **Llegar
+Horarios: el 16/11 va de G1 (13:30) a G13 (16:30), cada 15 minutos. El 30/11 el
+orden se invierte. **No existe una entrega el 07/12:** la del 30/11 es la única y la última. Se pueden intercambiar turnos entre grupos avisando por Teams antes. **Llegar
 antes**: si el equipo no está en su horario, queda *Ausente*.
 
 Reglas generales: cada entrega se construye sobre la anterior, **todo se muestra funcionando en
@@ -60,7 +59,7 @@ Después de exponer el 16/11, registrar el resultado y las observaciones para el
 
 ---
 
-## 2. 3er Checkpoint — 30/11
+## 2. Entrega final — 30/11: integración completa
 
 | Requisito | Estado | Dónde |
 |---|---|---|
@@ -75,13 +74,13 @@ Después de exponer el 16/11, registrar el resultado y las observaciones para el
 | **Funcionalidad de IA** con gateway | ✅ asistente de descripción vía `ia-gateway` (Node). Sin API key responde el fallback | PAS-57, ADR-013, [ia.md](ia.md) |
 | **QA designado** | ✅ Simón Forteza | PAS-67 |
 | **CI** con cobertura, mutación y análisis estático | ✅ JaCoCo 80/70 y PIT 60 rompen el build; SonarCloud, gitleaks, Trivy, Newman, Schemathesis, Playwright y ZAP | PAS-49, PAS-59, PAS-61, PAS-63 |
-| Plan de pruebas, trazabilidad, casos y defectos | ✅ [testing.md](entrega-final/testing.md): 16 HU, 97 criterios con su caso (74 % negativos o de borde), DEF-001 a DEF-018 en Linear | PAS-55, PAS-66, PAS-67 |
+| Plan de pruebas, trazabilidad, casos y defectos | ✅ [testing.md](entrega-final/testing.md): 16 HU, 98 criterios con su caso (74 % negativos o de borde), DEF-001 a DEF-021 en Linear | PAS-55, PAS-66, PAS-67 |
 | Manual de usuario | ✅ [manual](manual-de-usuario.md) y PDF, con JWT, cancelación, portada, IA y app móvil | PAS-65 |
 | **Ensayo de G1 a G9** | 🟡 chequeo hecho el 30/11 (tabla de abajo); falta el ensayo con todo el equipo | PAS-68 |
 
 ---
 
-## 3. Entrega final — 07/12
+## 3. Entrega final — 30/11 (G1 a G9)
 
 ### Condiciones G1 a G9 (eliminatorias: con una sola que falle, se desaprueba)
 
@@ -90,14 +89,14 @@ Numeración de `Criterios_Testing_TPO_Clase15.pdf`, sección 2.
 | | Condición | Estado al 30/11 |
 |---|---|---|
 | G1 | Build reproducible desde cero con **un solo comando**, en ≤ 15 min | ✅ clon limpio + `docker compose up`: 7 contenedores sanos en 2 min 45 s; compra, factura AUTORIZADA y mail en Mailpit |
-| G2 | **Tag** de release en `main` antes del turno | 🟡 se crea al cerrar el ensayo (PAS-68): `v1.0-testing` para el 30/11 y `v1.0-final` para el 07/12 |
+| G2 | **Tag** de release en `main` antes del turno | ✅ `v1.0-final` en `main` (el mensaje de la cátedra), y `v1.0-testing` (el PDF de criterios) sobre el mismo commit, con el CI en verde |
 | G3 | CI que compila, corre todas las pruebas y el análisis estático, **en verde sobre el tag** | ✅ 9 jobs verdes en `develop`; Quality Gate de SonarCloud aprobado (0 bugs, 0 vulnerabilidades, 0 hotspots) |
 | G4 | Plan, trazabilidad, informe de ejecución y defectos **en Teams** | 🟡 [testing.md](entrega-final/testing.md) completo salvo número de grupo y captura del Quality Gate; falta exportar el PDF y subirlo |
 | G5 | Tablero con cada caso y cada defecto con estado, responsable y HU | ✅ Linear (aceptado por la cátedra): etiquetas `HU-XX`, `Caso de prueba`, `Bug` y severidad (PAS-66) |
 | G6 | Sin secretos en ningún commit | ✅ gitleaks sobre todo el historial en cada corrida del CI |
 | G7 | Demo en vivo de punta a punta | ✅ en local (Compose) y en Railway, con factura y mail (verificado el 30/11) |
 | G8 | Declaración de uso de IA completa | 🟡 [declaracion-ia.md](entrega-final/declaracion-ia.md): faltan las partes de Simón, Juan y Federico |
-| G9 | Informe honesto: ningún defecto conocido omitido | ✅ DEF-001 a DEF-018 en `defectos.md`, `testing.md` y Linear; abierto solo DEF-014 (Menor) |
+| G9 | Informe honesto: ningún defecto conocido omitido | ✅ DEF-001 a DEF-021 en `defectos.md`, `testing.md` y Linear; abierto solo DEF-014 (Menor) |
 
 ### Ejes A a E (mínimo 4 en **cada** eje)
 

@@ -17,6 +17,10 @@ Mercado Pago es el segundo proveedor de pago. Sirve para mostrar el Port `Provee
 
 Si falta alguna de las dos credenciales, el backend **no arranca** y dice cuál falta. Las credenciales nunca se loguean.
 
+Al crear la aplicación en el panel, elegir **Checkout API** y, como tipo de API, **API de Payments**: es la que usa el adapter (`/v1/payments`).
+
+**Pagador.** El sandbox pide un email de pagador. Por defecto es `passly-comprador-prueba@example.com` y se cambia con `PASSLY_MERCADOPAGO_EMAIL_PAGADOR`. Tiene que ser un email común: un `@testuser.com` que no es cuenta de prueba de la aplicación hace que **todo** pago falle con "Invalid users involved" (DEF-021).
+
 ## Tarjetas de prueba
 
 Son las del sandbox de Mercado Pago Argentina. Todas vencen `11/30`.
@@ -45,6 +49,15 @@ Passly manda el pago con `binary_mode: true`, así que no existe el estado "pend
 - Si Mercado Pago no contesta o da 5xx, la API responde **503** con el mismo fallback que el mock (PAS-52): timeout de 5 s, circuit breaker y carrito intacto.
 - Sin `PASSLY_PAGOS_PROVEEDOR`, todo vuelve a usar el mock.
 
+## Verificado en el sandbox (30/11)
+
+Con credenciales de prueba de una aplicación nueva y la Mastercard de prueba, desde la web (perfil `demo`):
+
+| Titular | Passly | Mercado Pago |
+|---|---|---|
+| `APRO` | "Compra confirmada", orden creada | pago 1356394955, `approved` / `accredited` |
+| `OTHE` | 402 "pago rechazado", el carrito queda intacto | pago 1328956226, `rejected` / `cc_rejected_other_reason` |
+
 ## Cómo funciona
 
 `ProveedorMercadoPago` hace tres llamadas por cobro, todas dentro de la misma resiliencia:
@@ -53,5 +66,17 @@ Passly manda el pago con `binary_mode: true`, así que no existe el estado "pend
 3. `POST /v1/payments`, con `X-Idempotency-Key` = la referencia del cobro. Un reintento no cobra dos veces.
 
 Si la confirmación de la compra falla después de cobrar, la compensación de Ventas hace `POST /v1/payments/{id}/refunds` (devolución total).
+
+**Timeout.** El cobro tiene el mismo límite que con el mock: 5 s, después 503 con el carrito intacto (PAS-52). El sandbox de Mercado Pago a veces tarda más: el 30/11, el mismo pago aprobado tardó entre 1,5 s y **17,5 s**. Con 5 s, una parte de los pagos aprobados termina en 503. Para una demo con Mercado Pago conviene subirlo en el `.env`:
+
+```bash
+PASSLY_PASARELA_TIMEOUT=20s
+```
+
+Cambia el límite de la resiliencia y el de cada llamada HTTP a Mercado Pago. El mock y el CI siguen con 5 s.
+
+**Límite conocido: pago aprobado después del timeout.** Si Mercado Pago aprueba un pago después de que Passly cortó por timeout, el pago queda aprobado en Mercado Pago sin una orden en Passly: el comprador ve el 503 y no se emiten entradas. En el sandbox no hay plata real. En producción haría falta conciliar (buscar el pago por `external_reference` y devolverlo o completar la orden); no está implementado.
+
+**Límite conocido: API de Payments.** El panel de Mercado Pago avisa que la API de Payments "será descontinuada pronto" en favor de la API de Orders. Hoy funciona; migrar es cambiar el adapter `ProveedorMercadoPago`, sin tocar Ventas.
 
 **Límite conocido:** en producción, la tarjeta se tokenizaría en el navegador con MercadoPago.js y el número no pasaría por el backend. Para el sandbox alcanza tokenizarla en el servidor, sin cambiar el front.
