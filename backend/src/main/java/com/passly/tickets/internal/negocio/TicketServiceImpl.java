@@ -49,9 +49,15 @@ class TicketServiceImpl implements TicketService {
                         generadorDeQr.crearContenido(codigo)));
             }
         }
+        java.util.Map<Long, String> descripciones = new java.util.HashMap<>();
+        for (var linea : solicitud.lineas()) {
+            if (linea.evento() != null) {
+                descripciones.putIfAbsent(linea.idEvento(), linea.evento());
+            }
+        }
         var emitidos = repository.saveAll(nuevos).stream()
                 .map(ticket -> new TicketEmitido.Entrada(ticket.getId(), ticket.getEventoId(),
-                        TicketEmitido.huella(ticket.getContenidoQr())))
+                        TicketEmitido.huella(ticket.getContenidoQr()), descripciones.get(ticket.getEventoId())))
                 .toList();
         outbox.registrar(Outbox.Destino.TICKET_EMITIDO, solicitud.idOrden(),
                 new TicketEmitido(solicitud.idOrden(), solicitud.idComprador(), emitidos));

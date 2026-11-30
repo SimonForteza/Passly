@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node src/server.mjs",
-    "test": "node --test \"test/**/*.test.mjs\""
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "evaluar": "node evaluacion/evaluar.mjs --guardar ../docs/evidencia/ia-evaluacion.json"
   }
 }

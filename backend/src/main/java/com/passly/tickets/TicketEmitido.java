@@ -17,7 +17,12 @@ public record TicketEmitido(Long idOrden, Long idComprador, List<Entrada> entrad
         }
     }
 
-    public record Entrada(Long idTicket, Long idEvento, String huellaQr) {
+    /** {@code evento}: descripcion legible para el mail de entradas; puede faltar (mensajes viejos). */
+    public record Entrada(Long idTicket, Long idEvento, String huellaQr, String evento) {
+        public Entrada(Long idTicket, Long idEvento, String huellaQr) {
+            this(idTicket, idEvento, huellaQr, null);
+        }
+
         public Entrada {
             Objects.requireNonNull(idTicket);
             Objects.requireNonNull(idEvento);

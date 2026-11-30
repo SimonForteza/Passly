@@ -36,12 +36,19 @@ export class SesionVencidaError extends Error {}
 
 const TIMEOUT_MS = 8000;
 
+/** "http://ip:8080///" -> "http://ip:8080". Sin regex: SonarCloud S8786. */
+function sinBarraFinal(url: string): string {
+  let fin = url.length;
+  while (fin > 0 && url[fin - 1] === '/') fin--;
+  return url.slice(0, fin);
+}
+
 async function pedir<T>(servidor: string, ruta: string, opciones: RequestInit = {}, token?: string): Promise<T> {
   const controlador = new AbortController();
   const temporizador = setTimeout(() => controlador.abort(), TIMEOUT_MS);
   let respuesta: Response;
   try {
-    respuesta = await fetch(servidor.replace(/\/+$/, '') + ruta, {
+    respuesta = await fetch(sinBarraFinal(servidor) + ruta, {
       ...opciones,
       signal: controlador.signal,
       headers: {

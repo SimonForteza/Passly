@@ -37,6 +37,11 @@ class ManejadorDeErroresDeProductoras {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
 
+    @ExceptionHandler(com.passly.productoras.CuitYaRegistradoException.class)
+    ProblemDetail cuitDuplicado(com.passly.productoras.CuitYaRegistradoException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
     @ExceptionHandler(YaEsMiembroDeLaProductoraException.class)
     ProblemDetail miembroDuplicado(YaEsMiembroDeLaProductoraException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());

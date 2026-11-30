@@ -56,6 +56,9 @@ class ProductoraServiceImpl implements ProductoraService {
         if (productoraRepository.existsByNombreComercial(solicitud.nombreComercial())) {
             throw new NombreComercialYaRegistradoException(solicitud.nombreComercial());
         }
+        if (solicitud.cuit() != null && productoraRepository.existsByCuit(solicitud.cuit())) {
+            throw new com.passly.productoras.CuitYaRegistradoException(solicitud.cuit());
+        }
 
         // Lanza "usuario no encontrado" (404) si el id no existe, antes de crear nada.
         UsuarioDTO creador = usuarioService.consultarUsuario(idUsuarioCreador);

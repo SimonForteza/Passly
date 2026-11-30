@@ -20,18 +20,21 @@
             </xs:element>
             <xs:element name="CuitInvalido" type="xs:string"/>
             <xs:element name="ServicioNoDisponible" type="xs:string"/>
+            <xs:element name="SolicitudInvalida" type="xs:string"/>
         </xs:schema>
     </wsdl:types>
     <wsdl:message name="AutorizarRequest"><wsdl:part name="body" element="afip:AutorizarRequest"/></wsdl:message>
     <wsdl:message name="AutorizarResponse"><wsdl:part name="body" element="afip:AutorizarResponse"/></wsdl:message>
     <wsdl:message name="CuitInvalido"><wsdl:part name="fault" element="afip:CuitInvalido"/></wsdl:message>
     <wsdl:message name="ServicioNoDisponible"><wsdl:part name="fault" element="afip:ServicioNoDisponible"/></wsdl:message>
+    <wsdl:message name="SolicitudInvalida"><wsdl:part name="fault" element="afip:SolicitudInvalida"/></wsdl:message>
     <wsdl:portType name="AfipPortType">
         <wsdl:operation name="Autorizar">
             <wsdl:input message="afip:AutorizarRequest"/>
             <wsdl:output message="afip:AutorizarResponse"/>
             <wsdl:fault name="CuitInvalido" message="afip:CuitInvalido"/>
             <wsdl:fault name="ServicioNoDisponible" message="afip:ServicioNoDisponible"/>
+            <wsdl:fault name="SolicitudInvalida" message="afip:SolicitudInvalida"/>
         </wsdl:operation>
     </wsdl:portType>
     <wsdl:binding name="AfipSoapBinding" type="afip:AfipPortType">
@@ -42,6 +45,7 @@
             <wsdl:output><soap:body use="literal"/></wsdl:output>
             <wsdl:fault name="CuitInvalido"><soap:fault name="CuitInvalido" use="literal"/></wsdl:fault>
             <wsdl:fault name="ServicioNoDisponible"><soap:fault name="ServicioNoDisponible" use="literal"/></wsdl:fault>
+            <wsdl:fault name="SolicitudInvalida"><soap:fault name="SolicitudInvalida" use="literal"/></wsdl:fault>
         </wsdl:operation>
     </wsdl:binding>
     <wsdl:service name="AfipMock">

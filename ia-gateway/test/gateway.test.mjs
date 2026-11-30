@@ -166,7 +166,7 @@ describe('proveedor Anthropic', () => {
     let pedido;
     const fetchFalso = async (url, opciones) => {
       pedido = { url, ...opciones, cuerpo: JSON.parse(opciones.body) };
-      return { ok: true, json: async () => ({ content: [{ type: 'text', text: 'Hola ' }, { type: 'text', text: 'mundo' }] }) };
+      return { ok: true, json: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hola ' }, { type: 'text', text: 'mundo' }] }) };
     };
     const texto = await proveedorAnthropic({ apiKey: 'k-123', modelo: 'm', fetchImpl: fetchFalso })
       .generar({ sistema: 'S', usuario: 'U', signal: undefined });
@@ -174,7 +174,23 @@ describe('proveedor Anthropic', () => {
     assert.equal(pedido.headers['x-api-key'], 'k-123');
     assert.equal(pedido.cuerpo.system, 'S');
     assert.deepEqual(pedido.cuerpo.messages, [{ role: 'user', content: 'U' }]);
+    // Sin pensamiento extendido: no consume max_tokens de una descripcion corta.
+    assert.deepEqual(pedido.cuerpo.thinking, { type: 'disabled' });
+    assert.ok(pedido.cuerpo.max_tokens >= 1024);
   });
+
+  for (const motivo of ['max_tokens', 'refusal']) {
+    test(`una respuesta con stop_reason ${motivo} es una falla, no una descripcion a medias`, async () => {
+      const fetchFalso = async () => ({
+        ok: true,
+        json: async () => ({ stop_reason: motivo, content: [{ type: 'text', text: 'Una noche de jazz con' }] }),
+      });
+      await assert.rejects(
+        proveedorAnthropic({ apiKey: 'k', modelo: 'm', fetchImpl: fetchFalso }).generar({ sistema: '', usuario: '' }),
+        { message: `respuesta incompleta del proveedor: ${motivo}` },
+      );
+    });
+  }
 
   test('un error del proveedor no expone su cuerpo', async () => {
     const fetchFalso = async () => ({ ok: false, status: 401, json: async () => ({ secreto: 'x' }) });

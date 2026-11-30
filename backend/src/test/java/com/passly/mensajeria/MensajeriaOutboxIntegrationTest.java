@@ -189,6 +189,11 @@ class MensajeriaOutboxIntegrationTest {
             esperar(() -> assertThat(estadoCorreo(correo)).isEqualTo("ENVIADO"));
             assertThat(jdbc.queryForObject("SELECT intentos FROM notificaciones.correo WHERE id = ?",
                     Integer.class, correo)).isEqualTo(2);
+            // DEF-012: el mail nombra el evento con fecha y lugar, no con su numero interno.
+            String texto = jdbc.queryForObject("SELECT cuerpo FROM notificaciones.correo WHERE id = ?",
+                    String.class, correo);
+            assertThat(texto).contains("Prueba outbox, ").contains(" a las ").contains(", Puerta 1 · General")
+                    .doesNotContain("(evento ");
 
             MimeMultipart mime = (MimeMultipart) entregado.get().getContent();
             assertThat(mime.getCount()).isEqualTo(3);

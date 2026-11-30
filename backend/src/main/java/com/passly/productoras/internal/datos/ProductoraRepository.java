@@ -20,6 +20,8 @@ public interface ProductoraRepository extends JpaRepository<Productora, Long> {
     /** Guard de unicidad del alta: dos productoras no pueden compartir nombre comercial. */
     boolean existsByNombreComercial(String nombreComercial);
 
+    boolean existsByCuit(String cuit);
+
     /** Listado estable para la cartelera publica: por nombre comercial ascendente. */
     List<Productora> findAllByOrderByNombreComercialAsc();
 

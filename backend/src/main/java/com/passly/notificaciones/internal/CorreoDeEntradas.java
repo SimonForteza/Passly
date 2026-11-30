@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -50,9 +52,22 @@ class CorreoDeEntradas {
         if (entradas.isEmpty()) {
             throw new IllegalStateException("Sin entradas para la orden " + emision.idOrden());
         }
+        // DEF-012: el evento por su nombre, fecha y lugar, no por su numero interno. La descripcion
+        // viaja en el mensaje (Notificaciones no consulta a Eventos). Un mensaje viejo sin ella
+        // muestra solo el tipo de entrada.
+        Map<Long, String> eventoPorTicket = new HashMap<>();
+        for (var entrada : emision.entradas()) {
+            if (entrada.evento() != null) {
+                eventoPorTicket.put(entrada.idTicket(), entrada.evento());
+            }
+        }
         String detalle = IntStream.range(0, entradas.size())
-                .mapToObj(i -> (i + 1) + ". " + entradas.get(i).nombreTipoEntrada() + " (evento "
-                        + entradas.get(i).idEvento() + ", entrada " + entradas.get(i).id() + ")")
+                .mapToObj(i -> {
+                    var entrada = entradas.get(i);
+                    String evento = eventoPorTicket.get(entrada.id());
+                    return (i + 1) + ". " + (evento == null ? "" : evento + " · ")
+                            + entrada.nombreTipoEntrada() + " (entrada N.º " + entrada.id() + ")";
+                })
                 .collect(Collectors.joining("\n"));
         var correo = new Correo(comprador.email(), "Tus entradas de Passly · orden " + emision.idOrden(),
                 "Tu compra fue confirmada. Adjuntamos los QR que podés mostrar al ingresar.\n\n" + detalle);

@@ -205,7 +205,7 @@ jobs:
           if-no-files-found: ignore
 
   api:
-    name: Pruebas de API (Postman + Newman)
+    name: Pruebas de API (Newman + contrato OpenAPI con Schemathesis)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -244,6 +244,36 @@ jobs:
       - name: Newman
         working-directory: tests/api
         run: npm test
+
+      # Pruebas de contrato SOAP, lado proveedor: cada respuesta real del mock de AFIP (exito y
+      # los dos Faults) cumple el esquema del WSDL publicado, y el mock rechaza el XXE.
+      - name: Contrato WSDL (mock de AFIP)
+        run: |
+          pip install --quiet lxml==6.1.3
+          docker compose cp afip-mock:/run/afip-trust/afip.pem /tmp/afip.pem
+          python3 tests/contrato/contrato_wsdl.py --url https://localhost:8088/afip \
+            --ca /tmp/afip.pem --wsdl backend/src/main/resources/afip/afip.wsdl
+
+      # Pruebas de contrato (eje B): Schemathesis genera pedidos desde el OpenAPI publicado
+      # (/v3/api-docs) y valida cada respuesta contra ese mismo contrato: sin 5xx, codigos y
+      # Content-Type declarados, cuerpos que cumplen su esquema (los errores, ProblemDetail).
+      # El token se pide antes: el fuzzing del login termina en 429 para esta IP, a proposito.
+      - name: Contrato OpenAPI (Schemathesis)
+        run: |
+          mkdir -p tests/api/reportes/schemathesis
+          TOKEN=$(curl -sf -X POST http://localhost:8080/api/auth/login \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"organizador@passly.test","password":"passly1234"}' | jq -r .token)
+          echo "::add-mask::$TOKEN"
+          docker run --rm --network host \
+            -v "$PWD/tests/api/reportes/schemathesis:/reportes" \
+            schemathesis/schemathesis:4.33.4 run http://localhost:8080/v3/api-docs \
+            -H "Authorization: Bearer $TOKEN" \
+            --checks not_a_server_error,status_code_conformance,response_schema_conformance,content_type_conformance \
+            --phases examples,coverage,fuzzing \
+            --max-examples 20 \
+            --report junit --report-dir /reportes \
+            --no-color
 
       - name: Logs del backend si falla
         if: failure()

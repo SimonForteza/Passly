@@ -20,7 +20,12 @@ export function proveedorAnthropic({ apiKey, modelo, fetchImpl = fetch }) {
         },
         body: JSON.stringify({
           model: modelo,
-          max_tokens: 400,
+          // Haiku 5.5 piensa por defecto y ese pensamiento consume max_tokens: con 400 la
+          // descripcion podia salir cortada. Para un parrafo corto no hace falta pensar, y
+          // apagarlo (permitido con el esfuerzo por defecto) baja la latencia frente al corte
+          // de 4,5 s. El margen de max_tokens cubre una descripcion de 800 caracteres.
+          max_tokens: 1024,
+          thinking: { type: 'disabled' },
           system: sistema,
           messages: [{ role: 'user', content: usuario }],
         }),
@@ -30,6 +35,11 @@ export function proveedorAnthropic({ apiKey, modelo, fetchImpl = fetch }) {
         throw new Error(`proveedor respondio ${respuesta.status}`);
       }
       const cuerpo = await respuesta.json();
+      // Solo un texto terminado sirve: "max_tokens" es una descripcion cortada a la mitad y
+      // "refusal" es el modelo declinando. Los dos se tratan como falla (fallback amable).
+      if (cuerpo.stop_reason !== 'end_turn') {
+        throw new Error(`respuesta incompleta del proveedor: ${cuerpo.stop_reason}`);
+      }
       const texto = (cuerpo.content ?? [])
         .filter((parte) => parte.type === 'text')
         .map((parte) => parte.text)

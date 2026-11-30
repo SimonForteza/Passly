@@ -29,9 +29,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>Que cuente solo fallas evita bloquear a quien entra bien muchas veces (el E2E, un aula con la
  * misma IP publica). En memoria y por instancia: alcanza para una sola instancia del backend; con
- * varias haria falta un store compartido (Redis). La IP sale de {@code getRemoteAddr()}, que en
- * produccion es la del cliente porque {@code forward-headers-strategy: framework} lee el
- * {@code X-Forwarded-For} del proxy; un cliente directo no puede falsificarla.
+ * varias haria falta un store compartido (Redis). La IP sale de {@code getRemoteAddr()}, que detras
+ * del nginx de la web es la del cliente porque {@code forward-headers-strategy: native}
+ * (RemoteIpValve) lee el {@code X-Forwarded-For} desde la derecha y solo si llega de un proxy
+ * interno: lo que el cliente escribe en ese header queda a la izquierda y no cuenta.
  */
 @Component
 class LimitadorDeLogin {

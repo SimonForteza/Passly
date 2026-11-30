@@ -154,6 +154,36 @@ class PruebasDeSeguridadTest {
         login("otra-mas@test.passly", "mal", desde).andExpect(status().isTooManyRequests());
     }
 
+    /**
+     * El limite por IP no se saltea inventando un X-Forwarded-For. Servidor real (la IP la resuelve
+     * RemoteIpValve de Tomcat, que MockMvc no corre): el pedido llega como de un proxy interno
+     * (127.0.0.1) que agrego la IP real del cliente al final; el valor de la izquierda, el que
+     * escribe el atacante, cambia en cada intento y no le sirve.
+     */
+    @Test
+    void unXForwardedForInventadoNoSalteaElLimitePorIp() throws Exception {
+        String ipReal = "203.0.113." + IP.incrementAndGet();
+        HttpClient cliente = HttpClient.newHttpClient();
+        java.util.function.IntFunction<HttpResponse<String>> intento = i -> {
+            try {
+                return cliente.send(HttpRequest.newBuilder(URI.create("http://localhost:18087/api/auth/login"))
+                                .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                                .header("X-Forwarded-For", "198.51.100." + (i % 250) + ", " + ipReal)
+                                .POST(HttpRequest.BodyPublishers.ofString(
+                                        "{\"email\":\"xff-" + i + "-" + UUID.randomUUID() + "@test.passly\",\"password\":\"mal\"}"))
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        };
+
+        for (int i = 0; i < 30; i++) {
+            assertThat(intento.apply(i).statusCode()).isEqualTo(401);
+        }
+        assertThat(intento.apply(30).statusCode()).isEqualTo(429);
+    }
+
     // ------------------------------------------------------------- headers y cookie
 
     @Test
@@ -189,6 +219,49 @@ class PruebasDeSeguridadTest {
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("No hubo Set-Cookie de JSESSIONID: " + respuesta.headers()));
         assertThat(cookie).contains("HttpOnly").contains("Secure").containsIgnoringCase("SameSite=Lax");
+    }
+
+    /**
+     * DEF-013: Spring Security cambiaba el id de sesion en cada request autenticado. Si el navegador
+     * perdia una respuesta (F5 con un request en vuelo), volvia con la cookie anterior, Tomcat ya la
+     * habia descartado y el carrito aparecia vacio. Con el id estable, la cookie vieja sigue sirviendo.
+     */
+    @Test
+    void elIdDeSesionNoRotaYUnaCookieAnteriorSigueViendoElCarrito() throws Exception {
+        UsuarioDTO comprador = registrar(Rol.COMPRADOR);
+        Long idTipo = eventoPublicado().tiposEntrada().get(0).id();
+        String jwt = JsonPath.read(login(comprador.email(), CLAVE, desdeOtraIp()).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(), "$.token");
+        HttpClient cliente = HttpClient.newHttpClient();
+        String base = "http://localhost:18087/api/ventas/carrito";
+
+        HttpResponse<String> alta = cliente.send(HttpRequest.newBuilder(URI.create(base + "/items"))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
+                        .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                        .POST(HttpRequest.BodyPublishers.ofString("{\"idTipoEntrada\":" + idTipo + ",\"cantidad\":1}"))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(alta.statusCode()).isEqualTo(200);
+        String cookie = alta.headers().allValues(HttpHeaders.SET_COOKIE).stream()
+                .filter(c -> c.startsWith("JSESSIONID="))
+                .map(c -> c.substring(0, c.indexOf(';')))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("No hubo Set-Cookie de JSESSIONID"));
+
+        for (int vez = 1; vez <= 2; vez++) {
+            HttpResponse<String> consulta = cliente.send(HttpRequest.newBuilder(URI.create(base))
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwt)
+                            .header(HttpHeaders.COOKIE, cookie)
+                            .GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(consulta.statusCode()).isEqualTo(200);
+            assertThat(consulta.headers().allValues(HttpHeaders.SET_COOKIE))
+                    .as("el id de sesion no tiene que cambiar en la consulta %d", vez)
+                    .noneMatch(c -> c.startsWith("JSESSIONID="));
+            assertThat(JsonPath.<List<Object>>read(consulta.body(), "$.items"))
+                    .as("la cookie original sigue viendo el carrito en la consulta %d", vez)
+                    .hasSize(1);
+        }
     }
 
     @Test
