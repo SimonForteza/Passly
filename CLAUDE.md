@@ -1508,6 +1508,18 @@ ADR-008), 012 (Resilience4j), 013 (gateway de IA) y 014 (429 en el login). `docs
 y el diagrama SOA quedaron al día. Las capturas del manual encontraron **DEF-012** (abierto): el mail
 de entradas muestra "evento 4" en vez del nombre.
 
+**Casos y defectos en Linear (PAS-66, 29/11; G5 y G9).** La cátedra acepta Linear como tablero. Los
+**casos de prueba** siguen siendo documentación (`docs/entrega-final/testing.md`, con su evidencia): en Linear
+no hay un issue por caso. Cada historia tiene un ticket de implementación con la etiqueta `Caso de prueba` y un
+comentario con la tabla de sus casos y su resultado real. Todos los tickets de la historia llevan `HU-XX`. Los
+**defectos** sí son trabajo: DEF-001 es PAS-37 y DEF-002 a DEF-014 son PAS-69 a PAS-81, cada uno con `Bug`,
+una severidad del grupo `Severidad` (`Crítica`, `Mayor` o `Menor`), su `HU-XX` y la relación con su ticket.
+Quedan **3 abiertos, todos Menores y con workaround**: DEF-012 (mail con "evento 4"), DEF-013 (el F5 con un
+request en vuelo, que estaba en §10 sin registrar) y DEF-014 (dos tests fallan con Java 25). El mapa
+historia → ticket → defectos y los pasos para guardar la vista "Trazabilidad por HU" están en
+`docs/trazabilidad.md`. **Regla:** un defecto nuevo se carga en `docs/defectos.md` **y** como issue `Bug` en
+Linear; un caso nuevo, en `testing.md` y en el comentario de su ticket.
+
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 
 1. ~~`ServicioDeEventos` — primer componente implementado~~ ✅ hecho
@@ -1560,7 +1572,8 @@ de entradas muestra "evento 4" en vez del nombre.
 - **Rotación de `JSESSIONID`** (`sessionFixation().none()`, ver PAS-18 en §9): con JWT **sigue
   rotando** en cada request autenticado (verificado en PAS-33; el carrito conserva los datos).
   PAS-34 mantuvo la cola serial del frontend. Desactivar la rotación resolvería el caso del F5
-  con un request en vuelo, pero es un cambio del backend: decisión pendiente del equipo.
+  con un request en vuelo, pero es un cambio del backend: decisión pendiente del equipo. Ese caso
+  está registrado como **DEF-013** ([PAS-80](https://linear.app/passly/issue/PAS-80), Menor, abierto).
 
 ### Deuda técnica declarada
 

@@ -40,14 +40,14 @@ diseño**.
 | Mensajería funcionando en al menos un proceso | ✅ cola `orden.pagada` (PAS-32) | — | — |
 | Primeros tests unitarios | ✅ 4 clases nuevas de unitarios puros de negocio (Ventas, Productoras, Accesos, Invitaciones; 47 casos), 11 unitarias en total; CI con la suite completa | [PAS-38](https://linear.app/passly/issue/PAS-38) | Simón |
 | Sin defectos conocidos sin registrar | ✅ ~~se pueden comprar entradas de un **borrador**~~ corregido y registrado como DEF-001 | [PAS-37](https://linear.app/passly/issue/PAS-37) | Simón |
-| **Jira** al día | ❓ Linear es el tablero operativo. Pendiente confirmación de la cátedra y acceso de lectura | [PAS-39](https://linear.app/passly/issue/PAS-39) | Fede |
+| **Jira** al día | ✅ La cátedra acepta Linear como tablero. Casos y defectos vinculados a cada HU desde PAS-66 | [PAS-39](https://linear.app/passly/issue/PAS-39), [PAS-66](https://linear.app/passly/issue/PAS-66) | Fede, Lucio |
 | Feedback del diseño incorporado | ❓ Registro preparado. Pendiente relevar devoluciones de O1, C2 y Teams | [PAS-39](https://linear.app/passly/issue/PAS-39) | Fede |
 | Demo en vivo + documentación + declaración de IA | 🟡 guion e informe listos para revisión. Ensayo y presentación pendientes | [PAS-40](https://linear.app/passly/issue/PAS-40) | Fede |
 
 **Tablero:** [PAS-33 a PAS-40 con responsables y estados](trazabilidad.md#tablero-del-1611).
-Falta confirmar por Teams si la cátedra acepta Linear con acceso de lectura. Si exige Jira, migrar
-los issues y acordar con el equipo el cambio de tablero antes de dar acceso al docente. Registrar
-aquí la respuesta y cuándo se verificó el acceso. Para QA al 30/11 se propone a **Simón Forteza**,
+La cátedra acepta Linear como tablero, así que no hay migración a Jira. Desde PAS-66 cada historia
+tiene sus casos de prueba y sus defectos en Linear: ver
+[trazabilidad.md](trazabilidad.md#casos-de-prueba-y-defectos-en-linear-pas-66). Para QA al 30/11 se propone a **Simón Forteza**,
 responsable de PAS-38. La designación queda pendiente de confirmación del equipo en el tablero oficial.
 
 **Diseño:** [matriz de historias](trazabilidad.md) y [registro de feedback](feedback-diseno.md).
@@ -83,7 +83,7 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 | **Pipeline de CI** con reporte de cobertura parcial | ✅ `ci.yml`: suite completa contra Postgres + JaCoCo como artefacto + lint/build del front (PAS-38) | Falta fijar el umbral que rompe el build |
 | Plan de pruebas (1.ª versión) | ❌ | |
 | Matriz de trazabilidad (1.ª versión) | ✅ 16 historias en Gherkin con MoSCoW, 95 criterios y casos (74 % negativos o de borde) y matriz completa (PAS-55) | [funcional.md](funcional.md), [testing.md](entrega-final/testing.md) partes 2 y 3; [historias → issues](trazabilidad.md) |
-| Registro de defectos (1.ª versión) | ✅ [`docs/defectos.md`](defectos.md) con DEF-001 (PAS-37) | Seguir registrando cada defecto apenas se detecta |
+| Registro de defectos (1.ª versión) | ✅ [`docs/defectos.md`](defectos.md) con DEF-001 a DEF-014, cada uno con su issue `Bug` en Linear (PAS-66). Abiertos: 3 Menores con workaround | Seguir registrando cada defecto apenas se detecta, en el `.md` y en Linear |
 | Manual de usuario (1.ª versión) | ✅ `docs/manual-de-usuario.md` | Actualizar con JWT, cancelación e IA |
 | **Ensayo de G1 a G9** | ❌ | Mostrar cómo se va a cumplir cada una y qué falta |
 
@@ -98,7 +98,7 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 | G | Build reproducible con **un solo comando** | ❌ hoy son tres pasos (compose, backend, frontend) |
 | G | Tag **`v1.0-final`** en `main` antes del turno | ❌ no hay tags |
 | G | Pipeline de **CI en verde** | ✅ `ci.yml` (PAS-38) |
-| G | **Jira** al día | ❓ (PAS-39) |
+| G | **Jira** al día (tablero con casos y defectos por HU) | ✅ Linear, aceptado por la cátedra. Casos y defectos vinculados a cada HU (PAS-66). Falta guardar la vista "Trazabilidad por HU" |
 | G | **Sin secretos** en el historial | ✅ revisión rápida sin hallazgos. Correr `gitleaks` antes del final |
 | G | **Demo en vivo** | — |
 | G | **Declaración de uso de IA** | 🟡 [`declaracion-ia.md`](entrega-final/declaracion-ia.md) (PAS-65): parte de Lucio y plan de IA completos; Simón, Juan y Federico completan la suya |
