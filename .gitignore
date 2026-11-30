@@ -170,3 +170,6 @@ output/playwright/
 # Playwright E2E output
 frontend/test-results/
 frontend/playwright-report/
+
+# Resumen de trabajo personal del 28/11 (historico, no es parte de la entrega)
+docs/entrega-final/pendientes-30-11.*
