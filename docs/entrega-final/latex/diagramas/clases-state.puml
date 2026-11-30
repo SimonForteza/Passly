@@ -1,0 +1,50 @@
+@startuml clases-state
+!include _estilo.iuml
+title State: cada estado del evento decide qué operaciones admite
+
+enum EstadoEvento <<contrato, columna STRING>> {
+  BORRADOR
+  PUBLICADO
+  CANCELADO
+}
+
+class Evento <<entidad JPA>> {
+  -estado: EstadoEvento
+  +publicar()
+  +cancelar()
+  +editarDatos(...)
+  +ampliarCupo(...)
+  +admiteVentas(): boolean
+  ~pasarA(EstadoEvento)
+  ~aplicarDatos(...)
+}
+
+interface EstadoDeEvento <<sealed>> {
+  +{static} de(EstadoEvento): EstadoDeEvento
+  +publicar(Evento)
+  +cancelar(Evento)
+  +editarDatos(Evento, ...)
+  +agregarTipoEntrada(Evento, ...)
+  +editarTipoEntrada(Evento, ...)
+  +ampliarCupo(Evento, idTipo, cantidad)
+  +cambiarPortada(Evento, fecha)
+  +admiteVentas(): boolean
+}
+class Borrador <<final>>
+class Publicado <<final>>
+class Cancelado <<final>>
+
+Evento --> EstadoEvento
+Evento ..> EstadoDeEvento : delega en\nEstadoDeEvento.de(estado)
+EstadoDeEvento <|.. Borrador
+EstadoDeEvento <|.. Publicado
+EstadoDeEvento <|.. Cancelado
+
+note bottom of Cancelado
+  Lo que un estado no admite lanza
+  TransicionDeEstadoInvalidaException o
+  EdicionDeEventoInvalidaException → 409.
+  switch exhaustivo sin default: un estado
+  nuevo no compila sin su clase.
+end note
+@enduml

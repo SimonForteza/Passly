@@ -1,0 +1,87 @@
+\chapter{Arquitectura}
+
+\section{Monolito modular: un artefacto, doce módulos con fronteras verificadas}
+
+El backend se despliega como \textbf{un solo artefacto}, pero está dividido en \textbf{doce módulos}: diez de negocio,
+\cod{mensajeria} (outbox) y \cod{seguridad} (ADR-001). Lo que lo distingue de un monolito no es el proceso sino
+dónde están las fronteras y qué las hace cumplir:
+\begin{itemize}
+  \item Cada módulo publica una \textbf{interfaz} (\cod{EventoService}, \cod{VentaService}\ldots) y sus DTO; todo lo
+        demás vive en \cod{internal/} y no se puede usar desde afuera.
+  \item Cada \cod{package-info.java} declara de qué módulos puede depender (\cod{@ApplicationModule(allowedDependencies = \ldots)}).
+  \item \textbf{Spring Modulith} verifica las dos reglas en cada build (\cod{EstructuraDeModulosTest}). Si un módulo
+        toca los internos de otro, o aparece una dependencia no declarada o un ciclo, \textbf{el build falla}.
+\end{itemize}
+
+\textbf{Por qué no microservicios.} El flujo crítico (descontar cupo, registrar la orden y emitir los tickets) tiene
+que ser transaccional. Repartido en procesos, habría que reemplazar la transacción por una saga con compensaciones:
+el costo de una arquitectura distribuida sin ninguno de sus beneficios, porque igual se despliega como una unidad.
+
+\figura[0.62]{arquitectura-modulos.png}{Los 12 módulos y las dependencias que declara cada \cod{package-info.java}. En
+verde, las raíces (sin dependencias salientes). La cola y el tópico no son aristas de módulo.}
+
+\begin{nota}
+La frontera no es una convención del equipo, es una condición de compilación. Cuando Eventos pasó a necesitar
+Productoras, el build falló con \cod{Module 'eventos' depends on \ldots\ Allowed targets: none} hasta declararlo.
+\end{nota}
+
+\section{Los componentes y sus interfaces}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}p{3.4cm}Lp{1.6cm}@{}}\toprule
+\cab{Componente} & \cab{Interfaz} & \cab{Responsabilidad} & \cab{Estado} \\\midrule
+ServicioDeUsuarios & \cod{UsuarioService} & Cuentas, roles, credenciales (BCrypt), verificación por mail & stateless \\
+ServicioDeProductoras & \cod{ProductoraService} & Identidad comercial, padrón de miembros, invitaciones & stateless \\
+ServicioDeEventos & \cod{EventoService} & Eventos, tipos de entrada, cupo, portada y ciclo de vida (State) & stateless \\
+\textbf{ServicioDeVentas} & \cod{VentaService} & Carrito y compra (Facade), compra como invitado & \textbf{stateful} \\
+ServicioDePagos & \cod{PagoService} & Adapter REST hacia la pasarela (mock o Mercado Pago) & stateless \\
+ServicioDeTickets & \cod{TicketService} & Un QR firmado (HMAC-SHA256) por entrada y su uso único & stateless \\
+ServicioDeAccesos & \cod{AccesoService} & Validación en puerta y auditoría de intentos & stateless \\
+ServicioDeNotificaciones & cola de correo & Mails con reintentos; suscriptor de \cod{ticket.emitido} & stateless \\
+ServicioDeFacturación & \cod{FacturacionService} & Factura cada orden pagada ante AFIP (SOAP) & stateless \\
+ServicioDeAsistente & \cod{AsistenteService} & Sugerencia de descripción con IA vía gateway & stateless \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Capas dentro de cada componente}
+
+Cada módulo repite la misma estructura: \cod{internal/web} (controllers y manejo de errores, sin lógica de dominio),
+\cod{internal/negocio} (reglas y límites transaccionales) e \cod{internal/datos} (entidades JPA y repositorios). Las
+entidades \textbf{nunca} salen del módulo: las fronteras se cruzan con DTO.
+
+\section{Persistencia: una base, un esquema por componente}
+
+Una sola base PostgreSQL con un esquema por módulo (\cod{usuarios}, \cod{eventos}, \cod{ventas}\ldots, ADR-002). No hay
+joins ni claves foráneas entre esquemas: un módulo referencia a otro por id y la integridad la impone el negocio.
+Mantener una sola base permite que la compra sea \textbf{una transacción local}: \cod{descontarCupo} de Eventos se
+une a la transacción de Ventas por propagación \cod{REQUIRED}, y un solo commit cubre los dos esquemas. Una base por
+módulo habría obligado a una saga (el antipatrón ``monolito distribuido''). Pasar de Postgres local a Supabase es
+cambiar tres variables de entorno.
+
+\section{Stateful y stateless}
+
+\textbf{\cod{CarritoDeCompra} es el componente stateful}: un bean \cod{@SessionScope}, una instancia por sesión HTTP que
+crea y destruye el contenedor, con \cod{@PostConstruct} y \cod{@PreDestroy} (ADR-007). Guarda la selección 5 minutos,
+no reserva cupo y recuerda a su dueño para que una cookie ajena no dé acceso a un carrito ajeno (409).
+\textbf{Todo lo demás es stateless}: persistir datos no vuelve stateful a un componente; lo que cuenta es el estado
+conversacional en memoria. \cod{ServicioDeFacturación} guarda miles de facturas y sigue siendo stateless.
+
+\section{Transacción declarativa del flujo crítico}
+
+La compra separa lo que se puede deshacer de lo que no:
+\begin{enumerate}
+  \item \cod{VentaServiceImpl}, \textbf{sin} \cod{@Transactional} de clase, \textbf{cobra primero}, fuera de cualquier
+        transacción: una llamada HTTP lenta dentro de una transacción mantiene filas bloqueadas, y un cobro no se
+        deshace con un \cod{ROLLBACK}.
+  \item \cod{ConfirmacionDeCompra.confirmar} (\cod{@Transactional}) descuenta el cupo, registra la orden, emite los
+        tickets y deja los eventos en el outbox. O todo, o nada.
+  \item Si la confirmación falla después de cobrar, se \textbf{compensa} revirtiendo el cobro.
+\end{enumerate}
+El límite está en un bean aparte por una razón técnica: \cod{this.metodo()} no pasa por el proxy de Spring y la
+anotación no se aplicaría (ADR-009). \cod{ConfirmarCompraTest} prueba el rollback central: un carrito de dos líneas
+donde la segunda excede el cupo revierte también la primera y compensa el cobro.
+
+\section{Despliegue}
+
+\figura[0.98]{despliegue.png}{Despliegue. En local, \cod{docker compose up} levanta los mismos servicios más Mailpit y el
+gateway de IA.}

@@ -1,0 +1,58 @@
+\chapter{Seguridad}
+
+\section{Autenticación con JWT}
+
+\cod{POST /api/auth/login} canjea email y contraseña por un \textbf{JWT HS256} de 2 horas (emisor \cod{passly}, clave
+\cod{PASSLY\_JWT\_SECRET} de al menos 32 bytes). Todo lo demás viaja con \cod{Authorization: Bearer} y el
+\emph{resource server} de Spring Security valida firma, algoritmo (\cod{alg: none} u otro da 401), emisor y vencimiento
+antes de llegar a un controller. La contraseña se guarda con \textbf{BCrypt}; si el email no existe se compara igual
+contra un hash de relleno, así el tiempo de respuesta no revela qué cuentas existen. La sesión de Spring Security es
+\cod{STATELESS}; el frontend guarda solo el token (nunca la contraseña) y ante un 401 vuelve al login.
+
+\textbf{Por qué HS256 y no RS256:} el mismo proceso firma y valida; un par de claves solo se justifica si un tercero
+tiene que verificar tokens sin poder emitirlos.
+
+\section{Autorización declarativa en dos ejes}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3.4cm}p{5cm}L@{}}\toprule
+\cab{Eje} & \cab{Pregunta} & \cab{Dónde} \\\midrule
+Rol global & ¿Qué tipo de cosas puede hacer? & \cod{@PreAuthorize("hasRole('ORGANIZADOR')")} en los controllers \\
+Membresía en la productora & ¿Sobre los eventos de quién? & \cod{ProductoraService.puedeGestionarEventos} / \cod{puedeValidarEntradas} \\\bottomrule
+\end{tabularx}
+\end{center}
+
+Operaciones sensibles protegidas (la consigna pide dos): crear, editar, publicar y cancelar eventos (\cod{ORGANIZADOR}
++ membresía), validar entradas (\cod{VALIDADOR}/\cod{ORGANIZADOR} + membresía), dar de alta cuentas con rol privilegiado y
+listar usuarios (\cod{ADMIN}), y ver órdenes solo propias. Tres decisiones para el oral:
+\begin{itemize}
+  \item \textbf{El rol se lee vigente en cada request}, no del claim del token: crear una productora habilita
+        \cod{ORGANIZADOR} sin volver a iniciar sesión.
+  \item \textbf{404 y no 403} para una orden ajena o un borrador ajeno: un 403 confirmaría que existe. La productora,
+        que es pública, sí da 403.
+  \item \textbf{Anónimo denegado = 401; autenticado sin permiso = 403.}
+\end{itemize}
+
+\section{Pruebas de seguridad (eje D)}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}Lp{2.6cm}@{}}\toprule
+\cab{Ataque o control} & \cab{Resultado y evidencia} & \cab{Estado} \\\midrule
+BOLA / IDOR & Orden, tickets o historial ajenos: 404 (\cod{PruebasDeSeguridadTest}); verificado en vivo en Railway & \ok \\
+BFLA & Un comprador en 9 operaciones de organizador y admin: 403; en vivo en Railway, crear evento: 403 & \ok \\
+JWT inválido & Payload modificado, otra firma, \cod{alg: none}, vencido, otro emisor, cuenta borrada: 401 (\cod{AutenticacionJwtTest}, 12 tests) & \ok \\
+Inyección SQL y XSS & Solo consultas parametrizadas; la entrada se guarda como texto y sale como JSON; ZAP activo sin SQLi ni XSS & \ok \\
+XXE & DTD y entidades externas rechazadas en la respuesta SOAP & \ok \\
+Fuerza bruta & 5 intentos fallidos: 429 con \cod{Retry-After}, por cuenta y por IP; un \cod{X-Forwarded-For} inventado no lo saltea & \ok \\
+Mass assignment & \cod{rol}, \cod{estado}, \cod{id} o \cod{passwordHash} de más se ignoran o dan 400 & \ok \\
+Headers, CORS, cookie & CSP, HSTS, \cod{nosniff}, \cod{X-Frame-Options}; CORS de un solo origen; cookie \cod{HttpOnly}, \cod{Secure}, \cod{SameSite} & \ok \\
+OWASP ZAP & Baseline y activo autenticado: \textbf{0 alertas High} (\cod{infra/zap/reportes/}) & \ok \\
+Dependencias & Trivy sobre el jar, las imágenes y los lockfiles; DEF-005 subió Spring Boot por 4 CVE críticas & \ok \\
+Secretos & gitleaks sobre \textbf{todo el historial} en cada corrida del CI: 0 hallazgos & \ok \\
+TLS & Railway con TLS 1.3, HTTP a HTTPS con 301 y HSTS; la app móvil de release solo acepta HTTPS & \ok \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Manejo de secretos.} Todas las variables están documentadas y comentadas en \cod{.env.example}; \cod{.env} está en
+\cod{.gitignore}; si falta una variable obligatoria, Compose no arranca y dice cuál. Las credenciales no se imprimen
+en logs (\cod{losLogsNoTienenContraseniasTokensNiTarjetas}). Los datos de tarjeta no se persisten en ningún lado.

@@ -1,0 +1,30 @@
+@startuml secuencia-afip
+!include _estilo.iuml
+title Cola orden.pagada + SOAP con AFIP
+autonumber
+participant ConfirmacionDeCompra as T
+database "Outbox\n(base)" as O
+participant DespachadorDeEventos as D
+queue "cola\norden.pagada" as Q
+participant "Facturación" as F
+participant "AFIP (SOAP/WSDL)" as A
+T -> O : INSERT evento (misma transacción que la compra)
+note over T, O : COMMIT: la compra y el evento, o ninguno
+loop cada 2 s
+  D -> O : SELECT pendientes FOR UPDATE SKIP LOCKED
+  D -> Q : enviar (sesión JMS transaccional)
+  D -> O : marcar publicado
+end
+Q -> F : entregar mensaje
+F -> F : INSERT factura ON CONFLICT (idempotente)
+F -> A : AutorizarRequest (timeout 5 s, sin DTD)
+alt autorizada
+  A --> F : CAE
+  F -> F : factura AUTORIZADA, ACK\n(publica FacturaAutorizada → mail con PDF)
+else Fault de negocio (CuitInvalido)
+  A --> F : SOAP Fault
+  F -> F : factura RECHAZADA con motivo, ACK
+else Fault técnico, timeout o XML con DTD (XXE)
+  F --> Q : ROLLBACK → reentrega x3, después DLQ
+end
+@enduml

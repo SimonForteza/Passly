@@ -1,0 +1,52 @@
+@startuml clases-adapter
+!include _estilo.iuml
+title Adapter / Port: una interfaz propia por cada proveedor externo
+
+package "Pago (REST) — ventas → pagos" {
+  interface PasarelaDePago <<Port (ventas)>> {
+    +cobrar(importe, referencia, tarjeta): ComprobanteDeCobroDTO
+    +revertir(idComprobante)
+  }
+  class PasarelaDePagoReal <<Adapter>>
+  interface PagoService <<contrato de pagos>> {
+    +cobrar(SolicitudDeCobroDTO): ResultadoDeCobroDTO
+    +revertir(idPago): ResultadoDeReversionDTO
+  }
+  class PagoServiceImpl
+  class ResilienciaDePasarela <<timeout 5 s · circuit breaker>>
+  interface ProveedorDePago <<Strategy>> {
+    +cobrar(solicitud): Cobro
+    +revertir(idTransaccion, referencia): Reversion
+    +nombre(): String
+  }
+  class ProveedorMock <<REST, por defecto>>
+  class ProveedorMercadoPago <<REST, sandbox>>
+}
+PasarelaDePago <|.. PasarelaDePagoReal
+PasarelaDePagoReal --> PagoService
+PagoService <|.. PagoServiceImpl
+PagoServiceImpl --> ResilienciaDePasarela
+PagoServiceImpl --> ProveedorDePago
+ProveedorDePago <|.. ProveedorMock
+ProveedorDePago <|.. ProveedorMercadoPago
+
+package "AFIP (SOAP) — facturacion" {
+  interface ClienteAfip <<Port>> {
+    +solicitarFacturacion(idOrden, total): String CAE
+  }
+  class ClienteAfipSoap <<Adapter · WSDL + JAXB, sin DTD>>
+  class FacturacionServiceImpl
+}
+FacturacionServiceImpl --> ClienteAfip
+ClienteAfip <|.. ClienteAfipSoap
+
+package "IA (HTTP) — asistente" {
+  interface ModeloDeLenguaje <<Port>> {
+    +redactarDescripcion(datos, idUsuario): String
+  }
+  class GatewayDeIa <<Adapter · ia-gateway en Node>>
+  class AsistenteServiceImpl
+}
+AsistenteServiceImpl --> ModeloDeLenguaje
+ModeloDeLenguaje <|.. GatewayDeIa
+@enduml
