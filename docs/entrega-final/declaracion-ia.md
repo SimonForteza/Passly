@@ -101,14 +101,17 @@ PR con la nota de Claude Code: PAS-8 (ventas, en dos PR), PAS-27 (diagrama SOA),
 (documentación funcional), PAS-37 (DEF-001), PAS-38 (tests unitarios), PAS-44/45, PAS-46, PAS-47
 (portada), PAS-48 (build en un comando), los patrones de la clase 12 y la app móvil.
 
-| Ítem | A completar por Simón |
+> Borrador armado el 30/11 con hechos de la sesión y de Git. **Simón lo revisa y lo confirma** antes
+> de exportar el PDF.
+
+| Ítem | Simón Forteza |
 |---|---|
-| Versión de la herramienta | |
-| Para qué la usó | |
-| Un prompt representativo | |
-| Qué aceptó y qué descartó | |
-| Cómo lo verificó | |
-| Un caso en que la IA se equivocó | |
+| Versión de la herramienta | Claude Code 2.1.332 (CLI), con Claude Opus 5.5; antes, Claude Sonnet 5 |
+| Para qué la usó | Implementar issues de punta a punta: build en un comando y Flyway (PAS-48), CI de calidad con PIT, umbrales y gitleaks (PAS-49), asistente de IA con gateway (PAS-57), Supabase (PAS-58) y el documento de testing (PAS-67). El 30/11, un chequeo global contra los criterios de la cátedra, que encontró las pruebas de contrato faltantes (Schemathesis y WSDL) y los defectos DEF-012, DEF-013 y DEF-015 a DEF-018. También para cargar issues y comentarios en Linear |
+| Un prompt representativo | "Haz el chequeo COMPLETO y GLOBAL DEL PROYECTO. INCLUYENDO TODOS LOS ASPECTOS PARA QUE OBTENGAMOS EL 10." La IA armó un plan contra el PDF de criterios (G1 a G9 y ejes A a E), y Simón lo aprobó antes de que tocara el código |
+| Qué aceptó y qué descartó | Aceptó cada arreglo con un test que fallaba antes y pasaba después (DEF-013, límite de login por IP, XXE, AFIP lento). Descartó sacar la cola serial del frontend, aunque ya no hacía falta tras DEF-013: no aportaba y agregaba riesgo justo antes de la entrega. El borrado de volúmenes de Docker lo frenó el modo automático y lo ejecutó Simón a mano |
+| Cómo lo verificó | `./mvnw verify` completo (373 tests y umbrales de JaCoCo), `node --test`, el CI en `develop`, un clon limpio con `docker compose up` (G1 en 2 min 45 s) y una compra real en Railway y en local. Cada test nuevo de seguridad se corrió también con la configuración vieja, para ver que fallaba |
+| Un caso en que la IA se equivocó | (1) En `testing.md` puso como evidencia de casos nuevos una corrida del CI en la que esos tests todavía no existían: un "PASÓ" sin respaldo. Se detectó al revisar el diff y se cambió por la corrida local real. (2) Inventó el apellido de un integrante ("Federico Torres") y citó clases de test con nombres que no existían. Se corrigió al compararlo con el repositorio. (3) Un script de renumeración de defectos cambió dos veces los mismos Ids; se vio en la salida y se corrigió a mano |
 
 ### Juan Segundo Addamo: Claude Code (a completar)
 

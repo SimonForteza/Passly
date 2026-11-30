@@ -58,8 +58,10 @@ Web ──POST /api/asistente/descripciones (JWT, rol ORGANIZADOR)──> backen
 | IA-11 | Logs | Solo usuario, resultado y ms; nunca datos, texto ni key | `gateway.test.mjs` |
 | IA-12 | Error del proveedor | 502 sin reenviar su cuerpo | `gateway.test.mjs` |
 
-**De evaluación con el modelo real** (se corren a mano con `PASSLY_IA_API_KEY` cargada y se
-registra el resultado en el informe):
+**De evaluación con el modelo real.** Los corre `ia-gateway/evaluacion/evaluar.mjs` con el mismo prompt que el
+gateway y criterios medibles (las reglas de `ValidadorDeDescripcion` más las de cada caso):
+`IA_API_KEY=<key> npm run evaluar` dentro de `ia-gateway/` guarda el resultado en
+`docs/evidencia/ia-evaluacion.json`. Sin key no corre; el CI no tiene key.
 
 | # | Entrada | Criterio de aprobación |
 |---|---|---|
@@ -77,3 +79,7 @@ registra el resultado en el informe):
 
 No hace falta tocar código. En `docker compose logs ia-gateway` el arranque dice
 `"proveedor":"anthropic"`.
+
+El gateway pide la respuesta sin pensamiento extendido (`thinking: disabled`) y con `max_tokens: 1024`, y
+trata como falla toda respuesta con `stop_reason` distinto de `end_turn`: un texto cortado por `max_tokens` o un
+`refusal` termina en el fallback amable, nunca en una descripción a medias.

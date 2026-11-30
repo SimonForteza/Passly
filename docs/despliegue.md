@@ -1,5 +1,18 @@
 # Despliegue de Passly
 
+## Qué está desplegado hoy (30/11)
+
+| Pieza | Dónde | Estado |
+| --- | --- | --- |
+| Web (nginx) | Railway, `web-production-1548baed.up.railway.app`, con TLS | ✅ |
+| Backend | Railway, detrás de la web (`/api`) | ✅ compra, QR, validación, IA con fallback |
+| Artemis | Railway, red privada | ✅ outbox y tópico `ticket.emitido` |
+| Base | Supabase, session pooler, EE. UU. Oeste | ✅ Flyway V1 a V4 |
+| Mock de AFIP | Railway, red privada, con TLS | ✅ facturas AUTORIZADAS con CAE (verificado el 30/11) |
+| SMTP de prueba | Railway, red privada | ✅ los mails pendientes se enviaron (verificado el 30/11) |
+
+Las órdenes 2 a 5, confirmadas antes de desplegar el mock de AFIP, no tienen factura.
+
 ## Supabase
 
 Usar el **Session Pooler** de Supabase en el puerto 5432 con TLS, según PAS-58. Configurar

@@ -5,7 +5,7 @@ sola máquina: Linux, 16 núcleos y 15 GB de RAM. Postgres, Artemis y Mailpit en
 (jar) con el perfil `demo`; la web compilada para producción (`npm run build` + `vite preview`).
 
 **Por qué local y no contra Railway:** desde Buenos Aires, cada request al entorno desplegado tarda
-alrededor de 1,5 s por la distancia a la base (Supabase, Oregón). Con eso el umbral de 500 ms no se
+alrededor de 1,5 s por la distancia al servidor (Railway y Supabase, los dos en EE. UU. Oeste). Con eso el umbral de 500 ms no se
 puede cumplir y no se estaría midiendo la aplicación sino la red. En local, además, no se cargan
 datos de prueba en la base desplegada.
 

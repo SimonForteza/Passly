@@ -72,7 +72,7 @@ Eventos guarda `productora_id`, pero consulta y autoriza a traves de `Productora
 
 ## Evolucion prevista
 
-Durante el desarrollo se utiliza `ddl-auto: update`. Antes de la Obligatoria 2 debe evaluarse Flyway o `ddl-auto: validate` para versionar los cambios de cada esquema de manera reproducible.
+Durante el desarrollo se utilizó `ddl-auto: update`. **Desde el 28/11 (PAS-48)** el esquema lo versiona Flyway (`db/migration/V1` a `V4`, historial en `eventos.flyway_schema_history`) y Hibernate corre con `ddl-auto: validate`.
 
 ## Criterio de revision
 
