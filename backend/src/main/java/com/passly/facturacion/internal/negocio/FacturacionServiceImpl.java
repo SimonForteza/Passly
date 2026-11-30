@@ -1,10 +1,12 @@
 package com.passly.facturacion.internal.negocio;
 
 import com.passly.facturacion.FacturaNoEncontradaException;
+import com.passly.facturacion.FacturaAutorizada;
 import com.passly.facturacion.FacturacionService;
 import com.passly.facturacion.dto.FacturaDTO;
 import com.passly.facturacion.internal.datos.FacturaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -13,9 +15,11 @@ import java.time.OffsetDateTime;
 class FacturacionServiceImpl implements FacturacionService {
     private final FacturaRepository repository;
     private final ClienteAfip afip;
-    FacturacionServiceImpl(FacturaRepository repository, ClienteAfip afip) {
+    private final ApplicationEventPublisher eventos;
+    FacturacionServiceImpl(FacturaRepository repository, ClienteAfip afip, ApplicationEventPublisher eventos) {
         this.repository = repository;
         this.afip = afip;
+        this.eventos = eventos;
     }
     @Transactional
     public void registrarOrdenPagada(Long idOrden,Long idComprador,BigDecimal total,OffsetDateTime cobradaEn) {
@@ -39,6 +43,7 @@ class FacturacionServiceImpl implements FacturacionService {
         try {
             String cae = afip.solicitarFacturacion(idOrden, total);
             repository.registrarAutorizacion(idOrden, cae);
+            eventos.publishEvent(new FacturaAutorizada(idOrden, compradorEmail, total, cobradaEn, cae));
         } catch (ClienteAfip.Rechazo rechazo) {
             repository.registrarRechazo(idOrden, rechazo.getMessage());
         }

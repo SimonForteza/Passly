@@ -25,6 +25,11 @@
 
 	<dependencies>
         <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-mail</artifactId></dependency>
+		<dependency>
+			<groupId>org.apache.pdfbox</groupId>
+			<artifactId>pdfbox</artifactId>
+			<version>3.0.8</version>
+		</dependency>
 		<!-- ============ Capa de presentacion ============ -->
 		<!-- OJO: en Spring Boot 4 el starter web pasa a llamarse 'webmvc'. -->
 		<dependency>

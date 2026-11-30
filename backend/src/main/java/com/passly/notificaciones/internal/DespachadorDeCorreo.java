@@ -60,8 +60,9 @@ class DespachadorDeCorreo {
         helper.setSubject(correo.asunto);
         helper.setText(correo.cuerpo);
         for (var adjunto : correo.adjuntos.entrySet()) {
-            byte[] png = Base64.getDecoder().decode(adjunto.getValue());
-            helper.addAttachment(adjunto.getKey(), new ByteArrayResource(png), "image/png");
+            var archivo = adjunto.getValue();
+            byte[] contenido = Base64.getDecoder().decode(archivo.contenidoBase64());
+            helper.addAttachment(adjunto.getKey(), new ByteArrayResource(contenido), archivo.tipoMime());
         }
         sender.send(mensaje);
     }
