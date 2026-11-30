@@ -1,0 +1,96 @@
+% Estilo común del informe final y del manual de usuario de Passly.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{passly}[2026/11/30 Estilo Passly]
+
+\RequirePackage[T1]{fontenc}
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[spanish,es-noquoting,es-tabla]{babel}
+\RequirePackage[default]{sourcesanspro}
+\RequirePackage[scale=0.88]{sourcecodepro}
+\RequirePackage{microtype}
+\RequirePackage[a4paper,top=2.0cm,bottom=2.0cm,left=2.0cm,right=2.0cm,headheight=15pt]{geometry}
+\RequirePackage{xcolor}
+\RequirePackage{graphicx}
+\RequirePackage{float}
+\RequirePackage{array,booktabs,tabularx,longtable,multirow,colortbl}
+\RequirePackage{enumitem}
+\RequirePackage{needspace}
+\RequirePackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\RequirePackage{scrlayer-scrpage}
+\RequirePackage{caption}
+\RequirePackage[hidelinks,pdfusetitle,bookmarksnumbered]{hyperref}
+\RequirePackage{url}
+
+% Colores (tokens del tema de la app web)
+\definecolor{passly}{HTML}{C8102E}
+\definecolor{passlyoscuro}{HTML}{36040B}
+\definecolor{tinte}{HTML}{FBE9EC}
+\definecolor{gristexto}{HTML}{3A3A42}
+\definecolor{grissuave}{HTML}{8B8B95}
+\definecolor{fondotabla}{HTML}{F7F7F8}
+\definecolor{exito}{HTML}{1A7F42}
+\definecolor{aviso}{HTML}{B26B00}
+
+\hypersetup{colorlinks=true,linkcolor=passlyoscuro,urlcolor=passly,citecolor=passly}
+
+% Títulos (KOMA-Script)
+\addtokomafont{disposition}{\color{passlyoscuro}}
+\addtokomafont{chapter}{\Huge\bfseries}
+\addtokomafont{section}{\Large\bfseries}
+\addtokomafont{subsection}{\large\bfseries}
+\RedeclareSectionCommand[style=section,indent=0pt,beforeskip=-2.2ex plus -.6ex,afterskip=1ex,tocstyle=chapter]{chapter}
+\RedeclareSectionCommand[beforeskip=-1.4ex plus -.4ex,afterskip=.6ex]{section}
+\RedeclareSectionCommand[beforeskip=-1.1ex plus -.3ex,afterskip=.4ex]{subsection}
+\renewcommand*{\chapterformat}{\textcolor{passly}{\thechapter}\enskip}
+
+% Encabezado y pie
+\pagestyle{scrheadings}
+\clearpairofpagestyles
+\ihead{\small\color{grissuave}\textbf{Passly}\enskip·\enskip\@passlydoc}
+\ohead{\small\color{grissuave}Grupo 2 · Desarrollo de Aplicaciones II}
+\ofoot*{\small\color{grissuave}\pagemark}
+\setkomafont{pageheadfoot}{\normalfont}
+\renewcommand*{\chapterpagestyle}{scrheadings}
+\newcommand{\@passlydoc}{}
+\newcommand{\documentopassly}[1]{\renewcommand{\@passlydoc}{#1}}
+
+% Párrafos y listas
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.15em,topsep=0.25em,parsep=0.1em}
+\linespread{1.06}
+
+% Tablas
+\renewcommand{\arraystretch}{1.28}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcommand{\cab}[1]{\textbf{\color{passlyoscuro}#1}}
+\captionsetup{font=small,labelfont={bf,color=passlyoscuro},skip=4pt}
+\captionsetup[table]{position=top}
+
+% Código en línea y nombres de clases
+\newcommand{\cod}[1]{\texttt{\small #1}}
+
+% Recuadros
+\newtcolorbox{nota}[1][Para el oral]{enhanced,breakable,colback=tinte,colframe=passly,
+  boxrule=0pt,leftrule=3pt,arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+  fonttitle=\bfseries\color{passlyoscuro},coltitle=passlyoscuro,colbacktitle=tinte,
+  title={#1},attach title to upper={\enskip}}
+\newtcolorbox{consejo}[1][Consejo]{enhanced,breakable,colback=fondotabla,colframe=grissuave,
+  boxrule=0pt,leftrule=3pt,arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+  fonttitle=\bfseries,coltitle=gristexto,attach title to upper={\enskip},title={#1}}
+\newtcolorbox{atencion}[1][Atención]{enhanced,breakable,colback=white,colframe=aviso,
+  boxrule=0.6pt,leftrule=3pt,arc=0pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+  fonttitle=\bfseries\color{aviso},coltitle=aviso,attach title to upper={\enskip},title={#1}}
+
+% Figura de ancho controlado
+\newlength{\altofigura}
+\setlength{\altofigura}{0.33\textheight}
+\newcommand{\figura}[3][0.95]{%
+  \begin{figure}[htbp]\centering
+  \includegraphics[width=#1\linewidth,height=\altofigura,keepaspectratio]{#2}
+  \caption{#3}\end{figure}}
+
+\newcommand{\ok}{\textcolor{exito}{\textbf{Cumple}}}
+\endinput

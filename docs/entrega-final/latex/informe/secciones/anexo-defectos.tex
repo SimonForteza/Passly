@@ -1,0 +1,28 @@
+\section{Registro de defectos}\label{anx:defectos}
+El detalle (pasos, esperado y obtenido, evidencia y causa raíz) está en \cod{docs/defectos.md} y en cada issue \cod{Bug} de Linear. Escala de severidad: Bloqueante, Crítica, Mayor y Menor.
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}p{1.3cm}p{1.2cm}p{1.2cm}p{1.8cm}>{\raggedright\arraybackslash}p{7.2cm}p{1.9cm}@{}}\toprule
+\cab{Id} & \cab{Linear} & \cab{Sev.} & \cab{HU} & \cab{Defecto} & \cab{Estado} \\\midrule\endhead
+DEF-001 & PAS-37 & Crítica & HU-03, HU-14 & Se podía comprar un evento en borrador o cancelado & Cerrado \\
+DEF-002 & PAS-69 & Menor & — & Tests de QR inestables (\cod{NotFoundException}) & Cerrado \\
+DEF-003 & PAS-70 & Mayor & HU-05, HU-12 & El índice único \cod{lower(email)} no se creaba en bases nuevas & Cerrado \\
+DEF-004 & PAS-71 & Mayor & HU-08 & Los tests del patrón State no verificaban el efecto de cada operación & Cerrado \\
+DEF-005 & PAS-72 & Crítica & — & Tomcat 11.0.24 (4 CVE críticas) y Jackson 3.1.5 (5 altas) & Cerrado \\
+DEF-006 & PAS-73 & Menor & HU-05 & Desde "Ingresar" en el encabezado, el alta no volvía al evento & Cerrado \\
+DEF-007 & PAS-74 & Menor & — & Test de logs inestable & Cerrado \\
+DEF-008 & PAS-75 & Menor & HU-15 & Test de facturación inestable & Cerrado \\
+DEF-009 & PAS-76 & Menor & HU-14 & El diálogo de cancelación decía que no se avisa a los compradores & Cerrado \\
+DEF-010 & PAS-77 & Menor & HU-07 & \cod{GET /api/productoras/mias} sin sesión daba 500 & Cerrado \\
+DEF-011 & PAS-78 & Menor & HU-07, HU-08 & El selector de productora tenía un nombre accesible distinto del texto visible & Cerrado \\
+DEF-012 & PAS-79 & Menor & HU-13 & El mail de entradas mostraba "evento 4" en vez del nombre del evento & Cerrado (30/11) \\
+DEF-013 & PAS-80 & Menor & HU-03 & Recargar la página con un pedido en curso perdía el carrito & Cerrado (30/11) \\
+DEF-014 & PAS-81 & Menor & — & Con Java 25 fallan dos tests de \cod{MensajeriaOutboxIntegrationTest} & Abierto \\
+DEF-015 & PAS-82 & Menor & — & Un pedido mal formado respondía 500 & Cerrado (30/11) \\
+DEF-016 & PAS-83 & Mayor & HU-07 & Una productora con un CUIT repetido daba 500 & Cerrado (30/11) \\
+DEF-017 & PAS-84 & Menor & — & El contrato OpenAPI no admitía \cod{null} en campos opcionales ni declaraba los errores & Cerrado (30/11) \\
+DEF-018 & PAS-85 & Menor & HU-15 & El mock de AFIP respondía un Fault que el WSDL no declaraba & Cerrado (30/11) \\
+DEF-019 & PAS-88 & Mayor & HU-15 & El comprador no veía el resultado de su factura de AFIP & Cerrado (30/11) \\
+DEF-020 & PAS-86 & Menor & HU-06 & "Ver detalle" de un evento en Mis entradas mostraba las entradas de toda la orden & Cerrado (30/11) \\
+DEF-021 & PAS-87 & Menor & HU-03 & Con Mercado Pago activo, todo pago daba 402 & Cerrado (30/11) \\
+DEF-022 & PAS-89 & Menor & HU-03 & Un pago rechazado no tenía pantalla propia y durante el cobro no había indicador de espera & Cerrado (30/11) \\
+\bottomrule\end{longtable}}

@@ -173,3 +173,13 @@ frontend/playwright-report/
 
 # Resumen de trabajo personal del 28/11 (historico, no es parte de la entrega)
 docs/entrega-final/pendientes-30-11.*
+
+# LaTeX (docs/entrega-final/latex): auxiliares y PDF intermedios. Los PDF finales se copian a docs/entrega-final/.
+docs/entrega-final/latex/**/*.aux
+docs/entrega-final/latex/**/*.log
+docs/entrega-final/latex/**/*.toc
+docs/entrega-final/latex/**/*.out
+docs/entrega-final/latex/**/*.fls
+docs/entrega-final/latex/**/*.fdb_latexmk
+docs/entrega-final/latex/informe/informe.pdf
+docs/entrega-final/latex/manual/manual.pdf

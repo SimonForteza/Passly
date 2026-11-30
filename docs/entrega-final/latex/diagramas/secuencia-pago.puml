@@ -1,0 +1,32 @@
+@startuml secuencia-pago
+!include _estilo.iuml
+title REST: compra con la pasarela de pago
+autonumber
+actor Comprador as C
+participant "Ventas\n(VentaServiceImpl)" as V
+participant "Resiliencia\n(Resilience4j)" as R
+participant "Pasarela\n(mock o Mercado Pago)" as P
+participant "ConfirmacionDeCompra\n(@Transactional)" as T
+C -> V : POST /api/ventas/ordenes (Idempotency-Key)
+V -> R : cobrar(referencia, tarjeta)
+R -> P : POST cobro (timeout 5 s, circuit breaker)
+alt aprobado
+  P --> R : APPROVED
+  R --> V : comprobante
+  V -> T : confirmar (cupo, orden, tickets, outbox)
+  alt la confirmación falla (sin cupo)
+    T --> V : excepción y ROLLBACK
+    V -> P : revertir(cobro)  <i>compensación</i>
+    V --> C : 409, carrito intacto
+  else confirmada
+    T --> V : orden (COMMIT)
+    V --> C : 201 con la orden
+  end
+else rechazado
+  P --> V : DECLINED
+  V --> C : 402 ProblemDetail, carrito intacto
+else lenta, caída o circuito abierto
+  R --> V : PasarelaDePagoNoDisponible
+  V --> C : 503 con Retry-After, carrito intacto
+end
+@enduml

@@ -1,0 +1,79 @@
+\chapter{Testing y calidad}
+
+El plan de pruebas sigue la estructura de ISO/IEC/IEEE 29119-3 y está completo en
+\cod{docs/entrega-final/testing.md}: plan, matriz de trazabilidad, especificación de casos, informe de ejecución,
+defectos, seguridad, IA y lecciones aprendidas. \textbf{QA designado: Simón Forteza.} Cada criterio de aceptación
+(\cod{HU-XX.Cn}) tiene su caso (\cod{CP-XX-NN}) y el test que lo ejecuta: 98 casos, \textbf{74,5 \%} negativos o de
+borde (el mínimo es 40 \%).
+
+\section{Resultados de la corrida del tag}
+
+Todos los números salen del CI sobre el commit del tag \cod{v1.0-final}
+(\href{https://github.com/SimonForteza/Passly/actions/runs/46464693543}{run 46464693543}, 30/11): los 7 jobs en verde.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{4.8cm}Lp{3.2cm}@{}}\toprule
+\cab{Nivel} & \cab{Qué prueba} & \cab{Resultado} \\\midrule
+Backend: unitarios, integración y arquitectura & JUnit 5 + Mockito; integración contra Postgres real y Artemis embebido; fronteras de Modulith & \textbf{388} / 0 fallas \\
+Gateway de IA & \cod{node --test} & 18 / 0 fallas \\
+API (Postman + Newman) & Los 53 endpoints, un caso de éxito y uno de error cada uno & 161 pedidos, 289 aserciones \\
+Contrato OpenAPI (Schemathesis) & Cada respuesta real contra el contrato publicado & 51/51 operaciones, 2.345 casos \\
+Contrato WSDL & Respuestas del mock de AFIP contra el esquema del WSDL & 21 verificaciones \\
+E2E (Playwright) & 11 recorridos en el navegador, 3 corridas sobre Compose limpios & 11 × 3, 0 inestables \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Umbrales de la cátedra}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}Lp{2.6cm}p{3.2cm}p{1.6cm}@{}}\toprule
+\cab{Métrica} & \cab{Umbral} & \cab{Resultado} & \cab{Estado} \\\midrule
+Cobertura de líneas, capa de negocio (JaCoCo) & $\geq$ 80 \% & \textbf{96,8 \%} (962/994) & \ok \\
+Cobertura de ramas, capa de negocio & $\geq$ 70 \% & \textbf{85,8 \%} (279/325) & \ok \\
+Mutation score (PIT) & $\geq$ 60 \% & \textbf{64 \%} (337/530) & \ok \\
+Quality Gate de SonarCloud & aprobado & \textbf{OK}, 0 issues abiertos & \ok \\
+Carga (k6, 50 usuarios, 5 min) & p95 < 500 ms & \textbf{14 ms}, 0 \% errores & \ok \\
+Accesibilidad (Lighthouse) & $\geq$ 90 & \textbf{100} en 7 pantallas, axe sin violaciones & \ok \\
+ZAP & 0 High & \textbf{0 High} & \ok \\
+Defectos abiertos & 0 Bloq./Crít., $\leq$ 3 Mayores & 1 Menor abierto (DEF-014) & \ok \\
+Tiempo del pipeline & $\leq$ 15 min & alrededor de 7 min (jobs en paralelo) & \ok \\\bottomrule
+\end{tabularx}
+\end{center}
+
+Los umbrales de cobertura y de mutación \textbf{rompen el build}: \cod{jacoco:check} en \cod{./mvnw verify} y el job de PIT.
+La prueba de carga se corrió en local: contra Railway la red sola suma alrededor de 1,5 s por pedido y mediría la
+distancia, no el sistema. Responsive verificado a 360, 768 y 1280 px sin scroll horizontal.
+
+\section{Defectos}
+
+Se registraron \textbf{22 defectos} (DEF-001 a DEF-022) en \cod{docs/defectos.md} y como issues \cod{Bug} en Linear, con
+severidad, historia, pasos, esperado y obtenido, evidencia y causa raíz. \textbf{Abierto: 1}, Menor y con workaround
+(DEF-014: dos tests fallan con un JDK 25; el producto, la imagen y el CI usan Java 21). \textbf{Bloqueantes, Críticos o
+Mayores abiertos: 0.} Los dos Críticos (DEF-001, comprar un borrador; DEF-005, CVE en Tomcat y Jackson) están cerrados.
+Las pruebas de contrato agregadas el 30/11 encontraron cuatro (DEF-015 a DEF-018) en su primera corrida. El listado
+completo está en el anexo~\ref{anx:defectos}.
+
+\section{Testing de la IA}
+
+31 tests en el backend (unitarios, el Adapter contra un servidor HTTP real con timeout de verdad e integración con el
+gateway caído) y 18 en el gateway: límite de uso (429), prompt injection en los datos, salida insegura, proveedor
+lento (504 antes de los 5 s) y fallback sin key. La evaluación con el modelo real (EV-01 a EV-05, \cod{npm run evaluar})
+está escrita con criterios medibles pero \textbf{no se ejecutó}, porque requiere una API key paga que el entorno no
+tiene; se declara así en el documento de testing.
+
+\section{Condiciones G1 a G9}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{0.8cm}p{4.6cm}L@{}}\toprule
+\cab{} & \cab{Condición} & \cab{Cómo se cumple} \\\midrule
+G1 & Build reproducible, un comando & Clon limpio + \cod{docker compose up --build}: 7 contenedores sanos en 2 min 45 s \\
+G2 & Tag en \cod{main} & \cod{v1.0-final} (y \cod{v1.0-testing}, el nombre del PDF de criterios) sobre el mismo commit \\
+G3 & CI en verde & 7 jobs + Modulith + SonarCloud sobre el tag \\
+G4 & Documentación en Teams & Este informe, el manual, el documento de testing y la declaración de IA \\
+G5 & Tablero al día & Linear (aceptado por la cátedra): cada HU con sus casos y defectos, QA designado \\
+G6 & Sin secretos en el historial & gitleaks en cada corrida \\
+G7 & Demo en vivo & Local (Compose) y Railway, incluida la app móvil validando contra Railway \\
+G8 & Declaración de IA & \cod{docs/entrega-final/declaracion-ia.md} \\
+G9 & Informe honesto & Todo defecto conocido registrado; lo que no se hizo se declara (EV-01 a EV-05, escalado horizontal) \\\bottomrule
+\end{tabularx}
+\end{center}

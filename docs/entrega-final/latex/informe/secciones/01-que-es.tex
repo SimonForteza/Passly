@@ -1,0 +1,86 @@
+\chapter{Qué es Passly}
+
+\textbf{Passly es una plataforma de venta y validación de entradas para eventos.} Una productora publica su
+evento y comparte el link; el comprador paga con tarjeta a través de una pasarela externa y recibe
+\textbf{una entrada con un QR firmado criptográficamente por cada lugar}; en la puerta, un validador escanea el QR
+desde una app móvil y el sistema lo marca como usado, sin que se pueda usar dos veces.
+
+\section{El problema y los actores}
+
+Las productoras chicas venden por transferencia y controlan el ingreso con listas en papel: no saben cuánto
+vendieron hasta el final, no pueden cortar la venta cuando se agota el cupo y no tienen cómo detectar una entrada
+copiada. Passly resuelve los tres problemas con un mismo recorrido.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3.2cm}L@{}}\toprule
+\cab{Actor} & \cab{Qué hace en Passly} \\\midrule
+Comprador & Navega la cartelera o llega por un link, compra (con cuenta o como invitado), recibe sus QR por mail y en ``Mis entradas'', y ve el estado de su factura. \\
+Organizador & Crea su productora, carga eventos con tipos de entrada, cupo y portada, los publica, comparte el link, invita a su equipo y cancela si hace falta. \\
+Validador & Escanea los QR en la puerta con la app móvil (o la web \cod{/validar}) y ve al instante si la entrada es válida, ya usada o de otro evento. \\
+Administrador & Da de alta cuentas con permisos especiales. \\
+Sistemas externos & Pasarela de pago (REST), AFIP (SOAP, legado), servidor de correo y un modelo de lenguaje (IA). \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Descripción del proyecto y alcance}
+
+El producto se definió con \textbf{cinco recorridos} y los cinco funcionan de punta a punta, en vivo:
+\begin{enumerate}
+  \item La productora crea y publica eventos y obtiene un \textbf{link compartible}.
+  \item Quien llega por ese link compra ahí mismo; si se registra, \textbf{vuelve al mismo evento}.
+  \item Quien entra sin link elige desde la \textbf{cartelera} de todas las productoras.
+  \item La compra cobra con la \textbf{pasarela integrada} y emite un \textbf{QR firmado por entrada}.
+  \item El validador escanea el QR: se verifica la firma, que sea de un evento de su productora y que no se haya usado.
+\end{enumerate}
+
+Alrededor de ese núcleo hay facturación ante AFIP con aviso al comprador, correos (entradas, comprobante,
+verificación de cuenta, invitaciones y cancelación), un asistente de IA que sugiere la descripción del evento y
+una app móvil para validar.
+
+El alcance se escribió como \textbf{16 historias de usuario} con prioridad MoSCoW y \textbf{98 criterios de
+aceptación} en formato Dado/Cuando/Entonces (\cod{docs/funcional.md}). Las 16 están implementadas.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{1.2cm}Lp{1.5cm}p{1.6cm}@{}}\toprule
+\cab{HU} & \cab{Historia} & \cab{MoSCoW} & \cab{Criterios} \\\midrule
+01 & Navegar la cartelera y la página de una productora & Must & 4 \\
+02 & Llegar por el link de un evento & Must & 4 \\
+03 & Comprar con tarjeta y recibir los QR & Must & 10 \\
+04 & Comprar como invitado y recuperar la orden & Should & 7 \\
+05 & Registrarse o ingresar sin perder lo que estaba haciendo & Must & 6 \\
+06 & Ver mis entradas y descargar los QR & Must & 5 \\
+07 & Crear mi productora & Must & 5 \\
+08 & Crear, editar y publicar un evento & Must & 9 \\
+09 & Compartir el link de mi evento & Could & 3 \\
+10 & Sumar staff y validadores a mi productora & Should & 6 \\
+11 & Validar entradas en la puerta & Must & 8 \\
+12 & Dar de alta cuentas con permisos especiales & Should & 4 \\
+13 & Recibir mis entradas por mail con una cuenta & Should & 5 \\
+14 & Cancelar un evento y avisar a los compradores & Should & 6 \\
+15 & Facturar cada orden pagada sin frenar la venta & Should & 8 \\
+16 & Sugerir la descripción de un evento con IA & Should & 8 \\\bottomrule
+\end{tabularx}
+\end{center}
+\textbf{Fuera de alcance (Won't):} reintegros al cancelar un evento y reventa de entradas entre compradores.
+
+\section{Solución técnica y stack}
+
+Passly es \textbf{un backend y dos clientes}. El backend es el corazón del TP: expone una API REST (y consume un
+SOAP) y concentra toda la lógica; la web y la app móvil son clientes de esa misma API.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3.3cm}p{4.2cm}L@{}}\toprule
+\cab{Necesidad} & \cab{Tecnología} & \cab{Por qué} \\\midrule
+Plataforma & Spring Boot 4.1.3, Java 21 & Habilitada por la cátedra; el contenedor administra ciclo de vida, scopes, transacciones y seguridad de forma declarativa. \\
+Modularización & Spring Modulith 2.1.3 & Verifica en el build las fronteras entre componentes y genera los diagramas desde el código. \\
+Persistencia & PostgreSQL (Supabase), JPA, Flyway & Un esquema por componente; el esquema lo versiona Flyway y Hibernate solo valida. \\
+Mensajería & ActiveMQ Artemis (JMS) & La Unidad V es JMS; Artemis lo habla nativo (RabbitMQ es AMQP). \\
+SOAP & Spring Web Services + JAXB & Clases generadas desde el WSDL de AFIP. \\
+Seguridad & Spring Security + JWT HS256 & Autorización por rol declarativa con \cod{@PreAuthorize}. \\
+Resiliencia & Resilience4j & Timeout, reintento y circuit breaker. \\
+Web & React + Vite + TypeScript & Responsive, con temas Oscuro y Claro. \\
+App móvil & React Native (Expo) & La cámara nativa justifica que el validador use una app. \\
+Gateway de IA & Node 22, sin dependencias & Único proceso que conoce la API key del modelo (heterogeneidad tecnológica). \\
+Despliegue & Docker Compose, Railway & Un solo comando levanta todo el sistema. \\\bottomrule
+\end{tabularx}
+\end{center}

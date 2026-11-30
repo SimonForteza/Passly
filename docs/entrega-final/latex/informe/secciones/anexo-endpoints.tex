@@ -1,0 +1,59 @@
+\section{Endpoints de la API y sus casos}\label{anx:endpoints}
+Cada endpoint tiene al menos un caso de éxito y uno de error en la colección de Postman, que corre con Newman en el CI. La tabla se genera desde los controllers (\cod{tests/api/verificar-cobertura.mjs}): un endpoint nuevo sin sus dos casos rompe el build.
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{6.1cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}\toprule
+\cab{Endpoint} & \cab{Éxito} & \cab{Error} \\\midrule\endhead
+\cod{GET /actuator/health} & \textbf{200} sistema arriba & \textbf{401} token adulterado en ruta pública \\
+\cod{GET /actuator/modulith} & \textbf{200} con sesión & \textbf{401} sin sesión \\
+\cod{POST /api/accesos/validaciones} & \textbf{200} ingreso válido & \textbf{403} un comprador no valida; \textbf{400} solicitud vacía \\
+\cod{POST /api/asistente/descripciones} & \textbf{200} sugerencia (proveedor simulado) & \textbf{400} sin nombre; \textbf{403} comprador \\
+\cod{POST /api/auth/login} & \textbf{200} login de comprador & \textbf{401} clave incorrecta; \textbf{400} sin datos; \textbf{429} sexto intento fallido \\
+\cod{GET /api/eventos} & \textbf{200} cartelera filtrada por productora & \textbf{400} filtro que no es un número \\
+\cod{POST /api/eventos} & \textbf{201} crea el borrador (Principal) & \textbf{400} fecha pasada y sin entradas; \textbf{403} productora ajena \\
+\cod{GET /api/eventos/\{id\}} & \textbf{200} el dueño ve su borrador, con ETag; \textbf{304} If-None-Match igual & \textbf{404} borrador pedido por un anónimo \\
+\cod{PUT /api/eventos/\{id\}} & \textbf{200} edita el borrador con If-Match & \textbf{412} If-Match viejo \\
+\cod{POST /api/eventos/\{id\}/cancelacion} & \textbf{200} cancela & \textbf{409} ya cancelado \\
+\cod{DELETE /api/eventos/\{id\}/portada} & \textbf{200} quita la portada & \textbf{403} productora ajena \\
+\cod{GET /api/eventos/\{id\}/portada} & \textbf{200} el dueño ve la portada del borrador & \textbf{404} portada de un borrador pedida por un anónimo \\
+\cod{PUT /api/eventos/\{id\}/portada} & \textbf{200} sube la portada & \textbf{400} archivo que no es imagen \\
+\cod{POST /api/eventos/\{id\}/publicacion} & \textbf{200} publica & \textbf{409} ya publicado \\
+\cod{POST /api/eventos/\{id\}/tipos-entrada} & \textbf{201} agrega una categoría & \textbf{409} nombre repetido \\
+\cod{PUT /api/eventos/\{id\}/tipos-entrada/\{idTipo\}} & \textbf{200} edita el tipo en borrador & \textbf{404} tipo que no es del evento \\
+\cod{POST /api/eventos/\{id\}/tipos-entrada/\{idTipo\}/ampliacion-de-cupo} & \textbf{200} amplía el cupo & \textbf{400} cantidad cero \\
+\cod{GET /api/facturas/ordenes/\{idOrden\}} & \textbf{200} factura autorizada por AFIP & \textbf{404} factura de otra persona \\
+\cod{GET /api/invitaciones} & \textbf{200} consulta con el token del correo & \textbf{404} token inventado \\
+\cod{POST /api/invitaciones/aceptacion} & \textbf{200} la persona invitada acepta & \textbf{403} otra cuenta con el enlace \\
+\cod{POST /api/pagos} & \textbf{201} cobro aprobado & \textbf{402} cobro rechazado; \textbf{403} comprador (BFLA) \\
+\cod{POST /api/pagos/\{idPago\}/reversion} & \textbf{200} revierte & \textbf{403} pago ajeno; \textbf{409} ya revertido \\
+\cod{GET /api/productoras} & \textbf{200} listado público & \textbf{401} token adulterado en ruta pública \\
+\cod{POST /api/productoras} & \textbf{201} alta; quien la crea queda como dueño & \textbf{409} nombre repetido; \textbf{400} logo con javascript: \\
+\cod{GET /api/productoras/\{id\}} & \textbf{200} detalle público & \textbf{404} no existe \\
+\cod{GET /api/productoras/\{id\}/invitaciones} & \textbf{200} listado & \textbf{403} quien no es dueño \\
+\cod{POST /api/productoras/\{id\}/invitaciones} & \textbf{200} invita staff & \textbf{409} ya hay una pendiente; \textbf{400} no se invita como dueño \\
+\cod{DELETE /api/productoras/\{id\}/invitaciones/\{invitacion\}} & \textbf{204} revoca & \textbf{403} quien no es dueño \\
+\cod{POST /api/productoras/\{id\}/invitaciones/\{invitacion\}/reenvio} & \textbf{200} reenvía & \textbf{404} no existe \\
+\cod{GET /api/productoras/\{id\}/miembros} & \textbf{200} padrón & \textbf{403} productora ajena \\
+\cod{POST /api/productoras/\{id\}/miembros} & \textbf{201} suma un validador & \textbf{409} ya es miembro; \textbf{403} productora ajena \\
+\cod{GET /api/productoras/\{idProductora\}/eventos} & \textbf{200} backoffice, con borradores & \textbf{403} productora ajena \\
+\cod{GET /api/productoras/mias} & \textbf{200} las propias & \textbf{401} sin sesión \\
+\cod{GET /api/tickets/ordenes/\{idOrden\}} & \textbf{200} un QR por entrada & \textbf{401} sin sesión \\
+\cod{GET /api/tipos-entrada/\{id\}/disponibilidad} & \textbf{200} disponibilidad & \textbf{404} tipo que no existe \\
+\cod{GET /api/usuarios} & \textbf{200} listado como admin & \textbf{403} comprador (BFLA) \\
+\cod{POST /api/usuarios} & \textbf{201} alta de comprador (duenio) & \textbf{409} email repetido; \textbf{400} datos inválidos; \textbf{401} anónimo pide rol ADMIN \\
+\cod{GET /api/usuarios/\{id\}} & \textbf{200} perfil propio & \textbf{403} perfil ajeno (BOLA); \textbf{404} no existe \\
+\cod{GET /api/usuarios/me} & \textbf{200} quién soy & \textbf{401} token adulterado \\
+\cod{POST /api/usuarios/verificar-email} & \textbf{204} confirma el email con el enlace recibido & \textbf{400} rechaza un enlace ya usado \\
+\cod{DELETE /api/ventas/carrito} & \textbf{200} abandona el carrito & \textbf{401} sin sesión \\
+\cod{GET /api/ventas/carrito} & \textbf{200} ver el carrito & \textbf{401} sin sesión \\
+\cod{POST /api/ventas/carrito/items} & \textbf{200} agrega dos entradas & \textbf{409} entrada de un borrador \\
+\cod{GET /api/ventas/compradores/\{idComprador\}/ordenes} & \textbf{200} mi historial & \textbf{403} historial ajeno \\
+\cod{DELETE /api/ventas/invitados/carrito} & \textbf{204} vacía el carrito & \textbf{403} pedido desde otro sitio \\
+\cod{GET /api/ventas/invitados/carrito} & \textbf{200} ver el carrito invitado & \textbf{401} token adulterado \\
+\cod{POST /api/ventas/invitados/carrito/items} & \textbf{200} agrega sin sesión & \textbf{404} entrada de un borrador \\
+\cod{GET /api/ventas/invitados/orden} & \textbf{200} con el token privado & \textbf{404} token inventado \\
+\cod{POST /api/ventas/invitados/ordenes} & \textbf{200} compra sin cuenta & \textbf{400} clave que no es UUID; \textbf{402} tarjeta rechazada \\
+\cod{POST /api/ventas/invitados/recuperacion} & \textbf{202} pide un enlace nuevo & \textbf{400} email inválido \\
+\cod{POST /api/ventas/invitados/transferencia} & \textbf{200} pasa la selección a la cuenta & \textbf{401} sin sesión \\
+\cod{POST /api/ventas/ordenes} & \textbf{201} compra confirmada & \textbf{400} sin Idempotency-Key; \textbf{402} tarjeta rechazada; \textbf{503} pasarela caída; \textbf{409} la misma clave con otra tarjeta \\
+\cod{GET /api/ventas/ordenes/\{id\}} & \textbf{200} mi orden & \textbf{404} orden de otra persona \\
+\bottomrule\end{longtable}}

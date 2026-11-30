@@ -1,5 +1,9 @@
 # Passly: documento técnico final
 
+> **El entregable es el [informe final en PDF](Passly_Informe_Final_Grupo2.pdf)** (LaTeX, 30/11), que actualiza este
+> documento: números del CI del tag, diagramas de clases por patrón y DEF-012/DEF-013 ya cerrados. Este archivo queda
+> como fuente de trabajo.
+
 **Desarrollo de Aplicaciones II (3.4.218), UADE, 2.º cuatrimestre 2026, comisión Lunes TM.**
 **Equipo:** Simón Forteza, Federico Torcini, Juan Segundo Addamo y Lucio Dillon.
 **Corte:** 29/11/2026, rama `develop`. Repositorio: <https://github.com/SimonForteza/Passly>.

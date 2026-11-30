@@ -1,0 +1,28 @@
+@startuml clases-stateful
+!include _estilo.iuml
+title Componente stateful: el carrito vive en la sesión HTTP
+
+class CarritoDeCompra <<@Component @SessionScope>> {
+  -items: List<ItemDeCarritoDTO>
+  -idComprador: Long
+  -creadoEn: OffsetDateTime
+  -expiraEn: OffsetDateTime  <i>(creadoEn + 5 min)</i>
+  <<@PostConstruct>> alCrear()
+  <<@PreDestroy>> alDestruir()
+  +agregarItem(...)
+  +total(): BigDecimal
+  +vaciar(idComprador)
+}
+class VentaServiceImpl <<singleton>>
+class "Contenedor de Spring\n(proxy de sesión)" as proxy
+
+VentaServiceImpl --> proxy : inyecta un proxy
+proxy --> CarritoDeCompra : una instancia\npor sesión HTTP
+
+note right of CarritoDeCompra
+  Guarda su dueño en la primera operación:
+  otra cuenta con la misma cookie → 409
+  (CarritoDeOtroCompradorException).
+  No reserva cupo: el cupo se valida al pagar.
+end note
+@enduml

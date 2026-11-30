@@ -1,0 +1,107 @@
+\chapter{Anexos}
+
+Los anexos amplían el cuerpo del informe y no forman parte del límite de 15 páginas.
+
+\section{Decisiones de arquitectura (ADR)}\label{anx:adr}
+
+Cada ADR (en \cod{docs/adr/}) tiene contexto, decisión, alternativas descartadas y consecuencias, y apunta a las clases y
+los tests donde se ve.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{1.4cm}p{5.8cm}L@{}}\toprule
+\cab{ADR} & \cab{Decisión} & \cab{Alternativa descartada y por qué} \\\midrule
+001 & Monolito modular & Microservicios: obligan a una saga en el flujo de compra, sin beneficio al desplegar una sola unidad \\
+002 & Un esquema PostgreSQL por componente & Una base por componente: pierde la transacción local (monolito distribuido) \\
+003 & Facade en \cod{VentaService} & Orquestar en el controller: la regla de negocio quedaría en la capa web \\
+004 & Port y Adapter para los externos & Llamar al protocolo desde el negocio: cambiar de proveedor tocaría Ventas \\
+005 & DAO con Spring Data JPA & SQL en los servicios: mezcla persistencia y reglas \\
+006 & State para el ciclo de vida del evento & \cod{if} por estado en la entidad; persistir la clase del estado (ata filas a nombres de clases) \\
+007 & Carrito \cod{@SessionScope} & Carrito en base: más escalable, pero no muestra el ciclo de vida del contenedor (ver cap.~8) \\
+008 & Observer / mensajería ante una orden pagada & Llamada síncrona a Facturación: AFIP lento frenaría la venta \\
+009 & Pure Fabrication para el límite transaccional & \cod{@Transactional} en el mismo servicio: el cobro quedaría adentro \\
+010 & SOAP con AFIP y protección XXE & Parser por defecto: acepta DTD y entidades externas \\
+011 & Outbox transaccional (reemplaza el envío \cod{AFTER\_COMMIT}) & Enviar al broker tras el commit: con el broker caído se pierde el mensaje \\
+012 & Resiliencia con Resilience4j & Timeouts sueltos sin circuit breaker: un externo caído recibe todos los pedidos \\
+013 & IA a través de un gateway propio & Llamar al modelo desde el backend: la API key y el límite de uso quedan en el núcleo \\
+014 & Límite de intentos de login (429) & Sin límite: fuerza bruta; bloqueo de cuenta permanente: denegación de servicio a terceros \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Trazabilidad: historia, criterios, casos y defectos}\label{anx:trazabilidad}
+
+La matriz completa criterio $\rightarrow$ caso $\rightarrow$ test $\rightarrow$ resultado $\rightarrow$ evidencia $\rightarrow$ defecto
+está en \cod{docs/entrega-final/testing.md} (parte 2) y en Linear, donde cada historia tiene su ticket con la etiqueta
+\cod{HU-XX} y un comentario con sus casos.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{1.3cm}p{1.9cm}p{1.9cm}L@{}}\toprule
+\cab{HU} & \cab{Criterios} & \cab{Resultado} & \cab{Defectos vinculados} \\\midrule
+HU-01 & 4 & 4 pasan & --- \\
+HU-02 & 4 & 4 pasan & --- \\
+HU-03 & 10 & 10 pasan & DEF-001, DEF-013, DEF-021, DEF-022 \\
+HU-04 & 7 & 7 pasan & --- \\
+HU-05 & 6 & 6 pasan & DEF-003, DEF-006 \\
+HU-06 & 5 & 5 pasan & DEF-020 \\
+HU-07 & 5 & 5 pasan & DEF-010, DEF-011, DEF-016 \\
+HU-08 & 9 & 9 pasan & DEF-004, DEF-011 \\
+HU-09 & 3 & 3 pasan & --- \\
+HU-10 & 6 & 6 pasan & --- \\
+HU-11 & 8 & 8 pasan (CP-11-08 manual, con la app) & --- \\
+HU-12 & 4 & 4 pasan & DEF-003 \\
+HU-13 & 5 & 5 pasan & DEF-012 \\
+HU-14 & 6 & 6 pasan & DEF-001, DEF-009 \\
+HU-15 & 8 & 8 pasan & DEF-008, DEF-018, DEF-019 \\
+HU-16 & 8 & 8 pasan & --- \\\midrule
+\textbf{16} & \textbf{98} & & DEF-002, 005, 007, 014, 015 y 017 no salen de un criterio funcional (tests, dependencias, contrato) \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\input{secciones/anexo-defectos}
+
+\section{Diagramas de secuencia restantes}\label{anx:secuencias}
+
+\figura[0.80]{secuencia-topico.png}{Tópico \cod{ticket.emitido} con dos suscriptores durables.}
+\figura[0.80]{secuencia-ia.png}{Sugerencia de descripción a través del gateway de IA.}
+\figura[0.82]{secuencia-validacion.png}{Validación en la puerta con uso único atómico.}
+
+\section{Diagramas funcionales}
+
+\figura[0.80]{casos-de-uso.png}{Casos de uso por actor.}
+\figura[0.95]{integracion-soa.png}{Vista SOA: componentes internos, sistemas externos y canales.}
+
+\section{Evidencias}\label{anx:evidencias}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{4.4cm}L@{}}\toprule
+\cab{Evidencia} & \cab{Dónde} \\\midrule
+CI del tag & \url{https://github.com/SimonForteza/Passly/actions/runs/46464693543} (artefactos: cobertura, PIT, Newman, Playwright, ZAP, gitleaks) \\
+SonarCloud & Quality Gate de \cod{main}: OK, 0 issues abiertos \\
+Carga (k6) & \cod{docs/evidencia/k6/}: p95 14 ms con 50 usuarios, 0 \% de errores \\
+Accesibilidad & \cod{docs/evidencia/lighthouse/}: 100 en 7 pantallas; \cod{accesibilidad.json} (axe) \\
+Responsive & \cod{docs/evidencia/responsive/}: 360, 768 y 1280 px \\
+ZAP & \cod{infra/zap/reportes/}: baseline y activo autenticado \\
+App móvil & \cod{docs/evidencia/movil/}: ingreso y eventos contra Railway; escaneo VÁLIDO y YA USADO \\
+Pruebas manuales de la API & \cod{docs/http/*.http} (REST Client), guion de la demo \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\input{secciones/anexo-endpoints}
+
+\section{Cómo levantar Passly y datos de prueba}\label{anx:levantar}
+
+\begin{enumerate}
+  \item Clonar el repositorio y copiar \cod{.env.example} a \cod{.env}; completar las cuatro variables obligatorias.
+  \item \cod{docker compose up --build}. Web: \url{http://localhost:3000}; correos: \url{http://localhost:8025}.
+  \item Para el entorno desplegado no hace falta nada: \url{https://web-production-1548baed.up.railway.app}.
+\end{enumerate}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3.4cm}p{5.6cm}L@{}}\toprule
+\cab{Rol} & \cab{Cuenta (perfil demo)} & \cab{Contraseña} \\\midrule
+Comprador & \cod{comprador@passly.test} & \cod{passly1234} \\
+Organizador & \cod{organizador@passly.test} & \cod{passly1234} \\
+Validador & \cod{validador@passly.test} & \cod{passly1234} \\
+Administrador & \cod{admin@passly.test} & \cod{passly1234} \\\bottomrule
+\end{tabularx}
+\end{center}
+Son cuentas de demostración que crea el perfil \cod{demo}; no son credenciales de ningún sistema real.

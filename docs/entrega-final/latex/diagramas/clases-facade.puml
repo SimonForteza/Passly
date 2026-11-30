@@ -1,0 +1,46 @@
+@startuml clases-facade
+!include _estilo.iuml
+title Facade: VentaService esconde la orquestación de la compra
+
+package "ventas (contrato público)" {
+  interface VentaService <<Facade>> {
+    +agregarItem(solicitud, idComprador): CarritoDTO
+    +verCarrito(idComprador): CarritoDTO
+    +confirmarCompra(idComprador, tarjeta, claveIdempotencia): OrdenDTO
+    +consultarOrden(idOrden, idComprador): OrdenDTO
+    +listarOrdenesDeComprador(idComprador): List<OrdenDTO>
+  }
+}
+
+package "ventas.internal.negocio" {
+  class VentaServiceImpl {
+    <i>sin @Transactional de clase</i>
+  }
+  class CarritoDeCompra <<@SessionScope>>
+  class ConfirmacionDeCompra <<Pure Fabrication>> {
+    <<@Transactional>> confirmar(...): Orden
+  }
+  interface PasarelaDePago <<Port>>
+}
+
+package "otros módulos (por su interfaz)" {
+  interface EventoService
+  interface TicketService
+  interface UsuarioService
+}
+
+class VentaController <<web>>
+VentaController --> VentaService : usa solo la interfaz
+VentaService <|.. VentaServiceImpl
+VentaServiceImpl --> CarritoDeCompra : selección
+VentaServiceImpl --> PasarelaDePago : 1. cobra (fuera de la transacción)
+VentaServiceImpl --> ConfirmacionDeCompra : 2. confirma
+ConfirmacionDeCompra --> EventoService : descontarCupo
+ConfirmacionDeCompra --> TicketService : emitir
+VentaServiceImpl --> UsuarioService : datos del comprador
+
+note bottom of VentaServiceImpl
+  Si la confirmación falla después de cobrar,
+  compensa con PasarelaDePago.revertir().
+end note
+@enduml

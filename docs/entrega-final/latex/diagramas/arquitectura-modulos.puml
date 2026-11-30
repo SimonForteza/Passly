@@ -1,0 +1,42 @@
+@startuml arquitectura-modulos
+!include _estilo.iuml
+title Monolito modular: 12 módulos y las dependencias que declara cada package-info
+skinparam componentStyle rectangle
+
+component ventas <<Facade · stateful>>
+component eventos <<State>>
+component productoras
+component usuarios <<raíz>> #E8F5E9
+component pagos <<Adapter REST · raíz>> #E8F5E9
+component tickets
+component accesos
+component notificaciones
+component facturacion <<Adapter SOAP · raíz>> #E8F5E9
+component mensajeria <<outbox · raíz>> #E8F5E9
+component asistente <<IA · raíz>> #E8F5E9
+component seguridad <<JWT · ProblemDetail>>
+
+ventas --> eventos
+ventas --> usuarios
+ventas --> tickets
+ventas --> pagos
+ventas --> notificaciones
+ventas --> mensajeria
+eventos --> productoras
+productoras --> usuarios
+productoras --> notificaciones
+notificaciones --> tickets
+notificaciones --> usuarios
+notificaciones --> facturacion : evento FacturaAutorizada
+tickets --> mensajeria
+accesos --> tickets
+accesos --> eventos
+accesos --> productoras
+seguridad --> usuarios
+
+note bottom of mensajeria
+  Asíncrono (no son aristas de módulo):
+  cola orden.pagada → facturacion
+  tópico ticket.emitido → accesos, notificaciones
+end note
+@enduml

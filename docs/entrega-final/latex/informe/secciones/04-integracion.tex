@@ -1,0 +1,87 @@
+\chapter{Estrategia de integración}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3cm}p{2.6cm}p{3.3cm}L@{}}\toprule
+\cab{Integración} & \cab{Protocolo} & \cab{Sincronía} & \cab{Si el externo falla} \\\midrule
+Pasarela de pago & REST & Síncrona, fuera de la transacción & 503 con el carrito intacto, a los 5 s como máximo \\
+AFIP (legado) & SOAP / WSDL & Síncrona dentro del consumidor de la cola & La venta ya está confirmada; reintento y DLQ \\
+Facturación & Cola JMS \cod{orden.pagada} & Asíncrona, punto a punto & El mensaje espera en la cola o en el outbox \\
+Avisos de emisión & Tópico JMS \cod{ticket.emitido} & Asíncrona, pub/sub & Cada suscriptor durable lo recibe al volver \\
+Asistente de IA & HTTP al gateway & Síncrona con fallback & El organizador escribe la descripción a mano \\
+Correo & SMTP (Brevo opcional) & Asíncrona, cola en la base & Reintento con espera creciente \\
+API propia & REST + JSON & Síncrona & Consumida por la web y la app móvil \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Cola o tópico.} \cod{orden.pagada} es una \textbf{cola} porque es una orden de trabajo que debe hacerse
+\textbf{una sola vez}: una orden no se factura dos veces. \cod{ticket.emitido} es un \textbf{tópico} porque avisa un
+hecho que interesa a \textbf{varios} que no se conocen: Notificaciones manda el mail con los QR y Accesos precarga la
+huella de cada QR.
+
+\section{REST: la pasarela de pago}
+
+\figura[0.80]{secuencia-pago.png}{Compra con la pasarela: cobro fuera de la transacción y compensación.}
+
+La \textbf{Idempotency-Key} hace que repetir el pedido con la misma clave devuelva la misma orden sin volver a cobrar.
+Un timeout nunca se reintenta solo: no se sabe si del otro lado se cobró (ADR-012). El mismo contrato funciona con el
+mock en el proceso y con el sandbox de \textbf{Mercado Pago} (tokenización y pago en tres llamadas, con
+\cod{X-Idempotency-Key}); se activa con una variable de entorno.
+
+\section{SOAP con AFIP: WSDL, Fault y XXE}
+
+\figura[0.84]{secuencia-afip.png}{Cola \cod{orden.pagada} y llamada SOAP a AFIP.}
+
+\begin{itemize}
+  \item \textbf{Contrato:} \cod{backend/src/main/resources/afip/afip.wsdl}; las clases se generan con JAXB
+        (\cod{jaxb2-maven-plugin}) y el Adapter es \cod{ClienteAfipSoap}. AFIP real exige certificados de homologación:
+        se usa un \textbf{mock que publica el mismo WSDL}, con TLS y cuatro modos (normal, rechazo de negocio, falla
+        técnica y lento).
+  \item \textbf{Faults:} un Fault de negocio (\cod{CuitInvalido}) deja la factura \cod{RECHAZADA} con el motivo, sin
+        reintentar; un Fault técnico o un timeout revierte el consumo y el mensaje se reentrega tres veces y después va
+        a la DLQ.
+  \item \textbf{XXE:} el parser rechaza DTD y entidades externas en tres capas (SAAJ, JAXB y el mock). Un test inyecta
+        \cod{<!ENTITY e SYSTEM "file:///\ldots">} real y verifica que el contenido del archivo no llega a la base.
+  \item \textbf{Resultado al usuario (DEF-019):} el detalle de la orden muestra ``Factura emitida por AFIP, CAE \ldots'',
+        ``en trámite'' o ``AFIP rechazó la factura'' con el motivo, y al autorizarse llega un mail con un comprobante
+        PDF de demostración.
+\end{itemize}
+
+\begin{nota}
+La factura está fuera de la compra a propósito: AFIP es lento y puede estar caído, y una llamada dentro de la
+transacción mantendría filas bloqueadas con un efecto que no se puede deshacer. Si AFIP cae a mitad del flujo, la
+venta ya está confirmada y el mensaje se reintenta desde la cola.
+\end{nota}
+
+\section{Tópico \cod{ticket.emitido}}
+
+Tickets deja en el outbox, en la misma transacción que la emisión, un evento con las \textbf{huellas SHA-256} de los QR
+(nunca el contenido que habilita el ingreso). El despachador lo publica en el tópico y lo consumen dos suscripciones
+durables: Accesos precarga la huella y Notificaciones encola el mail con un PNG por QR. Ambas son idempotentes. El
+diagrama de secuencia está en el anexo~\ref{anx:secuencias}.
+
+\section{Resiliencia y contrato de la API}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{4.2cm}L@{}}\toprule
+\cab{Requisito} & \cab{Cómo se cumple y se prueba} \\\midrule
+Timeout de 5 s con fallback & Resilience4j en la pasarela y AFIP; gateway de IA con corte a 4,5 s. Tests de AFIP lento y de pasarela lenta. \\
+Circuit breaker & Abre tras fallas repetidas y deja de llamar al externo (\cod{conAfipFallandoElCircuitoSeAbreYNoSeLeVuelveAPegar}). \\
+Consumidores idempotentes y DLQ & \cod{INSERT \ldots\ ON CONFLICT}; tres reentregas y DLQ en Artemis (\cod{mensajeDuplicadoGeneraUnaSolaFactura}). \\
+Broker apagado sin pérdida & Outbox transaccional (\cod{MensajeriaOutboxIntegrationTest}). \\
+Idempotency-Key & Obligatoria en \cod{POST /api/ventas/ordenes}: sin ella, 400; repetida, la misma orden sin volver a cobrar. \\
+ETag & \cod{GET} de evento y portada con ETag; \cod{If-Match} viejo da \textbf{412}; \cod{If-None-Match} da 304. \\
+Problem Details & Todos los errores en RFC 9457 (\cod{application/problem+json}), sin trazas. Schemathesis valida el esquema en el CI. \\
+Contrato OpenAPI & springdoc publica \cod{/v3/api-docs}; Schemathesis prueba las 51 operaciones (2.345 casos generados en el CI del tag). \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Funcionalidad de IA a través de su gateway}
+
+``Sugerir descripción con IA'' propone el texto de un evento a partir de nombre, fecha, lugar y las notas del
+organizador; la propuesta \textbf{nunca se guarda sola}. El módulo \cod{asistente} no tiene dependencias
+(\cod{allowedDependencies = \{\}}): el modelo solo recibe lo que escribió el organizador, así que \textbf{no puede filtrar
+datos de otros usuarios porque nunca los tiene}. La API key vive solo en el \cod{ia-gateway} (Node), que limita a 10
+pedidos por minuto por usuario, corta al proveedor a los 4,5 s y no loguea contenido. Defensas OWASP LLM: instrucciones
+solo en el prompt de sistema, datos en un bloque delimitado con \cod{<} y \cod{>} neutralizados, y
+\cod{ValidadorDeDescripcion} descarta salidas vacías, de más de 800 caracteres, con URL o email o que repiten el prompt.
+Sin key, responde 503 y la web dice ``podés escribir la descripción vos''. El diagrama está en el anexo~\ref{anx:secuencias}.

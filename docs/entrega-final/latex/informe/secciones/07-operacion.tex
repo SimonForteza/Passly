@@ -1,0 +1,25 @@
+\chapter{Despliegue y operación}
+
+\section{Un solo comando}
+
+\cod{docker compose up --build} levanta todo el sistema en un clon limpio, sin instalar Java, Maven ni Node:
+PostgreSQL, Artemis, Mailpit, el mock de AFIP con TLS, el gateway de IA, el backend y la web servida por nginx. Las
+variables obligatorias (contraseñas de la base y del broker, claves del JWT y de los QR) se piden en \cod{.env}; si
+falta alguna, Compose no arranca y dice cuál. Flyway crea las tablas en el primer arranque y el perfil \cod{demo}
+carga productoras, eventos y un usuario por rol.
+
+\section{Entorno desplegado}
+
+La web y la API están en \textbf{Railway} con TLS y HSTS; el broker corre como servicio privado con volumen; el mock de
+AFIP y un SMTP de prueba también están en la red privada; la base es \textbf{Supabase} (PostgreSQL 17) por el
+\emph{session pooler} del puerto 5432 (el 6543 rompe los \emph{prepared statements} de JPA). Hay una sola réplica del
+backend, por el carrito en sesión. El gateway de IA no está desplegado: en Railway la IA responde con su fallback.
+La app móvil se compila apuntando a Railway por HTTPS y solo pide email y contraseña.
+
+\section{Integración continua}
+
+Cada push y cada PR a \cod{main} y \cod{develop} corren en paralelo siete jobs: backend (suite completa contra Postgres,
+umbral de cobertura y Trivy del jar), mutation testing, pruebas de API (Newman, contrato WSDL y Schemathesis contra el
+Compose), E2E (tres corridas de Playwright, Trivy de imágenes y ZAP baseline), seguridad (gitleaks y Trivy de lockfiles),
+frontend (lint y build) y gateway de IA. Además, un workflow rápido verifica las fronteras de Modulith y SonarCloud
+publica su Quality Gate en cada PR. Se trabaja en \cod{develop} y se integra a \cod{main} por PR.

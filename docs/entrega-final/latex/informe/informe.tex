@@ -1,0 +1,62 @@
+\documentclass[fontsize=10.5pt,a4paper,oneside,parskip=half-,numbers=noenddot]{scrreprt}
+\usepackage{../comun/passly}
+\graphicspath{{../figuras/}}
+\documentopassly{Informe final}
+\hypersetup{pdftitle={Passly: informe final},pdfauthor={Grupo 2: Forteza, Torcini, Addamo, Dillon}}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Carátula
+\begin{titlepage}
+\newgeometry{top=2.2cm,bottom=2.2cm,left=2.4cm,right=2.4cm}
+{\color{grissuave}\small UADE · Facultad de Ingeniería y Ciencias Exactas\par}
+\vspace{0.2cm}
+{\color{grissuave}\small Desarrollo de Aplicaciones II (3.4.218) · 2.º cuatrimestre 2026\par}
+\vspace{3.2cm}
+{\fontsize{54}{54}\selectfont\bfseries\color{passly}PASSLY\par}
+\vspace{0.4cm}
+{\LARGE\bfseries\color{passlyoscuro}Informe final del TP Integrador\par}
+\vspace{0.3cm}
+{\large\color{gristexto}Venta y validación de entradas con QR firmado: arquitectura, patrones,\\
+integración, seguridad y testing\par}
+\vspace{2.4cm}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}>{\leavevmode\color{grissuave}}p{3.6cm}p{10.5cm}@{}}
+Grupo & \textbf{2} \\
+Integrantes & Simón Forteza (QA designado)\newline Federico Torcini\newline Juan Segundo Addamo\newline Lucio Dillon \\
+Docente & Matías Gabriel Ruiz \\
+Comisión & Lunes, turno tarde \\
+Entrega & 30/11/2026 (entrega final única) \\
+Versión & tag \cod{v1.0-final} en \cod{main} \\
+\end{tabular}
+\vfill
+\renewcommand{\arraystretch}{1.3}
+{\small\begin{tabular}{@{}>{\leavevmode\color{grissuave}}p{3.6cm}p{10.5cm}@{}}
+Repositorio & \url{https://github.com/SimonForteza/Passly} \\
+Demo desplegada & \url{https://web-production-1548baed.up.railway.app} \\
+Tablero (Linear) & \url{https://linear.app/passly} \\
+Prototipo (Figma) & \url{https://www.figma.com/design/aQFl7PEjpuIVy9DjmbPJ3W/Passly} \\
+\end{tabular}}
+\restoregeometry
+\end{titlepage}
+
+\setcounter{tocdepth}{0}
+\tableofcontents
+
+% El cuerpo (capítulos 1 a 8) respeta el límite de 10 a 15 páginas de la consigna.
+% Los anexos van aparte.
+\clearpage
+\input{secciones/01-que-es}
+\input{secciones/02-arquitectura}
+\input{secciones/03-patrones}
+\input{secciones/04-integracion}
+\input{secciones/05-seguridad}
+\input{secciones/06-testing}
+\input{secciones/07-operacion}
+\input{secciones/08-cierre}
+
+\clearpage
+\appendix
+\input{secciones/anexos}
+
+\end{document}

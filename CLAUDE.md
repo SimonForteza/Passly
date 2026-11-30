@@ -885,6 +885,9 @@ passly/
 │   ├── manual/img/        ← capturas del manual (perfil demo, base limpia)
 │   ├── diagramas/         ← integracion-soa.mmd (fuente Mermaid) + .png/.svg exportados
 │   ├── entrega-c2/        ← PDF del Checkpoint 2 + pdf.css + README con el comando para regenerarlo
+│   ├── entrega-final/     ← ENTREGA FINAL: Passly_Informe_Final_Grupo2.pdf, Passly_Manual_de_Usuario_Grupo2.pdf,
+│   │                        testing.md, declaracion-ia.md. latex/: fuentes .tex, diagramas PlantUML, capturas,
+│   │                        Dockerfile y compilar.sh (regenera todo con Docker)
 │   └── modulith/          ← salida de Documenter (PAS-9): components.puml (diagrama global),
 │                            un module-*.puml/.adoc por módulo, y el README que explica cómo
 │                            regenerarlos y la corrida real de "romper una regla a propósito"
@@ -1509,7 +1512,7 @@ quedó sin probar.
 (11 páginas, con un diagrama de secuencia por integración y la decisión que cambiaríamos: **el
 carrito en sesión**, que obliga a una sola instancia y choca con la rotación del `JSESSIONID`),
 `declaracion-ia.md`/`.pdf` (G8; faltan las partes de Simón, Juan y Federico) y
-`manual-de-usuario.pdf`. ADR nuevos: 010 (SOAP y XXE), 011 (outbox, reemplaza el `AFTER_COMMIT` de
+`manual-de-usuario.pdf` (los dos PDF los reemplazó el informe y el manual en LaTeX del 30/11, ver más abajo). ADR nuevos: 010 (SOAP y XXE), 011 (outbox, reemplaza el `AFTER_COMMIT` de
 ADR-008), 012 (Resilience4j), 013 (gateway de IA) y 014 (429 en el login). `docs/integraciones.md`
 y el diagrama SOA quedaron al día. Las capturas del manual encontraron **DEF-012** (abierto): el mail
 de entradas muestra "evento 4" en vez del nombre.
@@ -1560,6 +1563,15 @@ al agregarlas aparecieron cuatro defectos (DEF-015 a DEF-018, todos cerrados).
   abría la orden entera; ahora pasa `?evento=` y muestra solo ese evento.
 - **DEF-021 ([PAS-87](https://linear.app/passly/issue/PAS-87), Juan):** con Mercado Pago activo todo pago daba 402 por
   el email de pagador del sandbox. Ver `docs/mercado-pago.md`. El proveedor por defecto sigue siendo el mock.
+
+**Informe final y manual en LaTeX (30/11, PAS-67).** El entregable de documentación es
+`docs/entrega-final/Passly_Informe_Final_Grupo2.pdf`: cuerpo de 15 páginas (el límite de la consigna) y anexos, con un
+diagrama de clases PlantUML por patrón (nombres reales del código) y los números del CI del tag. El manual es
+`Passly_Manual_de_Usuario_Grupo2.pdf`, por rol y con capturas que saca `latex/capturar-manual.mjs` contra el Compose.
+`latex/compilar.sh` regenera los dos con Docker (imagen `passly-latex`, del `latex/Dockerfile`); `generar-anexos.py`
+arma los anexos de endpoints y defectos desde `pruebas-de-api.md` y `testing.md`, así no se desincronizan. Reemplazan a
+`documento-tecnico.pdf` y `manual-de-usuario.pdf`, que se sacaron (`documento-tecnico.md` queda como fuente). También
+se sumaron: el mail de verificación al registrarse (#68), la traza de Mercado Pago (#70) y DEF-022 (PAS-89).
 
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 

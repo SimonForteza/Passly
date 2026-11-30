@@ -1,0 +1,53 @@
+\chapter{Aprendizajes, trabajo futuro y reflexión}
+
+\section{Aprendizajes del equipo}
+
+\begin{itemize}
+  \item \textbf{Verificar la frontera en el build sirvió de verdad.} Cuando Eventos pasó a necesitar Productoras, el
+        build falló hasta declararlo. Las fronteras no dependieron de que alguien lo notara en una revisión.
+  \item \textbf{Los defectos que llegaron tarde vivían en los bordes}: entre dos módulos (comprar un evento en
+        borrador, DEF-001), entre el backend y su mock (el mock exigía token), entre un script y Hibernate (un índice que
+        no se creaba, DEF-003), entre la API y lo que dice de sí misma (DEF-015 a DEF-018). Los tests de cada pieza
+        estaban bien; faltaba una prueba que cruzara el borde.
+  \item \textbf{Un test escrito a mano prueba lo que el autor imaginó; un generador desde el contrato prueba lo que
+        nadie pensó.} Schemathesis encontró un 500 con un CUIT repetido que la colección de Newman no cubría.
+  \item \textbf{Los tests compartidos tienen estado compartido}: un circuit breaker abierto a propósito hacía fallar al
+        test siguiente al azar (DEF-008).
+  \item \textbf{Una integración asincrónica no termina cuando el dato se persiste}, sino cuando el usuario se entera del
+        resultado (DEF-019: la factura existía pero el comprador no la veía).
+\end{itemize}
+
+\section{Trabajo futuro}
+
+\begin{itemize}
+  \item Persistir el carrito y escalar el backend horizontalmente; medir la mejora bajo carga (punto extra que no se hizo).
+  \item Conciliación de pagos por referencia, para un pago aprobado después de un timeout con un proveedor real.
+  \item Reintegros al cancelar un evento (hoy se avisa al comprador).
+  \item Límite de login y del gateway en un store compartido (Redis) si hay varias instancias.
+  \item AFIP real: certificado propio, WSAA y más operaciones de WSFE.
+  \item Ejecutar la evaluación de la IA con el modelo real y desplegar el gateway.
+\end{itemize}
+
+\section{Qué decisión de arquitectura cambiaríamos}
+
+\textbf{El carrito stateful en la sesión HTTP.} Lo elegimos a propósito para mostrar el ciclo de vida que administra el
+contenedor, y funcionó, pero costó más de lo que dio:
+\begin{itemize}
+  \item \textbf{Obliga a una sola instancia del backend}: con dos réplicas detrás de un balanceador, el comprador perdería
+        el carrito en cada pedido que cae en la otra.
+  \item \textbf{Choca con la seguridad stateless}: Spring Security rotaba el \cod{JSESSIONID} en cada pedido autenticado y un
+        F5 con un pedido en vuelo vaciaba el carrito (DEF-013, resuelto con \cod{sessionFixation().none()}).
+  \item \textbf{Agregó complejidad en cada cliente}: la web encola sus pedidos y las pruebas de carga y de API tienen que
+        conservar la cookie.
+  \item \textbf{Se pierde con un reinicio.}
+\end{itemize}
+\textbf{Qué haríamos:} guardar el carrito en una tabla del esquema \cod{ventas}, asociada al comprador o a un token del
+invitado, con el vencimiento de 5 minutos como dato. El componente pasaría a ser stateless y escalable; el costo es una
+escritura por cambio del carrito, que con los números de la prueba de carga no preocupa. El componente stateful que pide
+la consigna se mostraría en otro lugar, por ejemplo una sesión de validación en la puerta.
+
+\section{Uso de IA en el desarrollo}
+
+El equipo usó asistentes de IA (Claude Code y Codex) para implementar issues, escribir tests y redactar documentación,
+con la regla ``la IA propone, la persona decide'': cada cambio entra por un PR con el CI en verde. El detalle por
+integrante está en \cod{docs/entrega-final/declaracion-ia.md}.
