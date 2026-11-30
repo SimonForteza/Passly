@@ -75,7 +75,7 @@ Después de exponer el 16/11, registrar el resultado y las observaciones para el
 | **QA designado** | ✅ Simón Forteza | PAS-67 |
 | **CI** con cobertura, mutación y análisis estático | ✅ JaCoCo 80/70 y PIT 60 rompen el build; SonarCloud, gitleaks, Trivy, Newman, Schemathesis, Playwright y ZAP | PAS-49, PAS-59, PAS-61, PAS-63 |
 | Plan de pruebas, trazabilidad, casos y defectos | ✅ [testing.md](entrega-final/testing.md): 16 HU, 98 criterios con su caso (74 % negativos o de borde), DEF-001 a DEF-022 en Linear | PAS-55, PAS-66, PAS-67 |
-| Manual de usuario | ✅ [manual](manual-de-usuario.md) y PDF, con JWT, cancelación, portada, IA y app móvil | PAS-65 |
+| Manual de usuario | ✅ [PDF en LaTeX](entrega-final/Passly_Manual_de_Usuario_Grupo2.pdf) con capturas del 30/11 (por rol, app móvil incluida) y [versión Markdown](manual-de-usuario.md). Documento técnico: [informe final en LaTeX](entrega-final/Passly_Informe_Final_Grupo2.pdf) | PAS-65, PAS-67 |
 | **Ensayo de G1 a G9** | 🟡 chequeo hecho el 30/11 (tabla de abajo); falta el ensayo con todo el equipo | PAS-68 |
 
 ---
