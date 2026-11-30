@@ -214,11 +214,6 @@ export function CarritoPage() {
             <img className="icono" src={iconoTarjeta} width={22} height={22} alt="" />
             <div>
               <p className="opcion-pago-titulo">Tarjeta de crédito / débito</p>
-              <p className="opcion-pago-detalle">
-                Pasarela de prueba: <strong>4242 4242 4242 4242</strong> aprueba,{' '}
-                <strong>4000 0000 0000 0002</strong> rechaza, <strong>4000 0000 0000 0119</strong>{' '}
-                simula que la pasarela no responde.
-              </p>
             </div>
           </div>
 
