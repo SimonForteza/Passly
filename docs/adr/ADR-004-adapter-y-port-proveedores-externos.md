@@ -9,7 +9,7 @@
 
 Passly depende de dos proveedores externos con protocolos distintos: una pasarela de pago REST y AFIP, un servicio legado SOAP con WSDL. Ninguno se controla desde Passly: pueden cambiar de proveedor, de version o caerse.
 
-Cuando se implemento Ventas (PAS-8) el componente de Pagos todavia no existia. Ventas necesitaba cobrar igual, y el dia que Pagos existiera tenia que poder usarlo sin reescribir la compra. Con Facturacion pasa lo mismo: el registro de facturas por cola existe (PAS-32), pero el cliente SOAP de AFIP queda para el 30/11.
+Cuando se implemento Ventas (PAS-8) el componente de Pagos todavia no existia. Ventas necesitaba cobrar igual, y el dia que Pagos existiera tenia que poder usarlo sin reescribir la compra. Con Facturacion pasa lo mismo: el registro de facturas por cola existe (PAS-32), pero el cliente SOAP de AFIP quedaba para el 30/11 (llegó con PAS-50: ver la actualización de Facturación y [ADR-010](ADR-010-soap-afip-y-proteccion-xxe.md)).
 
 ## Fuerzas y restricciones
 
@@ -61,7 +61,11 @@ VentaServiceImpl -> PasarelaDePago (Port) -> PasarelaDePagoReal (Adapter) -> Pag
 
 La prueba de que el Port sirve: hasta PAS-29 Ventas cobraba con `PasarelaDePagoSimulada`. Se reemplazo por `PasarelaDePagoReal` y se borro la simulada **sin tocar `ConfirmacionDeCompra` ni `VentaServiceImpl`**. El Port tambien lo usa `CompraInvitadoService`.
 
-### Facturacion (Port listo, Adapter SOAP pendiente)
+### Facturacion (Port y Adapter SOAP, PAS-50)
+
+> **Actualización 28/11 (PAS-50):** se cumplió lo previsto abajo. `ClienteAfipSoap` reemplazó a
+> `ClienteAfipPendiente` como implementación de `ClienteAfip` sin tocar `FacturacionServiceImpl`, que es
+> la prueba de que el Port sirve también del lado SOAP. El texto original queda como historia de la decisión.
 
 - `facturacion.internal.negocio.ClienteAfip` es el Port: `solicitarFacturacion(idOrden)`.
 - `ClienteAfipPendiente` es el adapter de hoy: solo deja un log. No simula una respuesta de AFIP. La factura queda en estado `PENDIENTE_AFIP`.
@@ -85,7 +89,7 @@ La prueba de que el Port sirve: hasta PAS-29 Ventas cobraba con `PasarelaDePagoS
 
 - `backend/src/main/java/com/passly/ventas/internal/negocio/PasarelaDePago.java` y `PasarelaDePagoReal.java`.
 - `backend/src/main/java/com/passly/pagos/internal/negocio/PagoServiceImpl.java` y `pagos/internal/pasarelamock/MockPasarelaDePagoController.java`.
-- `backend/src/main/java/com/passly/facturacion/internal/negocio/ClienteAfip.java` y `ClienteAfipPendiente.java`.
+- `backend/src/main/java/com/passly/facturacion/internal/negocio/ClienteAfip.java` y `facturacion/internal/soap/ClienteAfipSoap.java` (PAS-50; `ClienteAfipPendiente` se borró).
 - `backend/src/test/java/com/passly/ventas/internal/negocio/PasarelaDePagoRealTest.java`.
 - `backend/src/main/java/com/passly/pagos/internal/ProveedorDePago.java`, `pagos/internal/proveedores/ProveedorMock.java` y `ProveedorMercadoPago.java` (PAS-62).
 - `backend/src/test/java/com/passly/pagos/internal/proveedores/ProveedorMercadoPagoTest.java` y `SeleccionDeProveedorTest.java`. La demo contra el sandbox está en `docs/mercado-pago.md`.

@@ -48,7 +48,7 @@ test('comprador inicia sesión, compra una entrada y ve su QR', async ({ page })
   await expect(page.getByRole('img', { name: `QR de tu entrada para ${eventName}` })).toBeVisible();
 });
 
-test('con entradas de dos eventos en una compra, cada detalle muestra solo su evento (DEF-015)', async ({ page }) => {
+test('con entradas de dos eventos en una compra, cada detalle muestra solo su evento (DEF-020)', async ({ page }) => {
   const otroEvento = 'Conferencia Tech 2027';
   const qrDe = (evento: string) => page.getByRole('img', { name: `QR de tu entrada para ${evento}` });
   await login(page, 'comprador@passly.test');

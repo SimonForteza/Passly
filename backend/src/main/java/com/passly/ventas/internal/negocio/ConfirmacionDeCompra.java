@@ -121,6 +121,13 @@ class ConfirmacionDeCompra {
         // emitirlos, pero todo sigue dentro de esta misma transaccion y se revierte en conjunto.
         orden = ordenRepository.saveAndFlush(orden);
 
+        // DEF-012: el mail de entradas muestra el evento por su nombre, fecha y
+        // lugar. Notificaciones no puede consultar a Eventos (seria un ciclo), asi que la
+        // descripcion viaja con la emision. Una consulta por evento distinto, no por entrada.
+        java.util.Map<Long, String> eventos = new java.util.HashMap<>();
+        for (ItemDeCarritoDTO item : items) {
+            eventos.computeIfAbsent(item.idEvento(), this::describirEvento);
+        }
         ticketService.emitirTickets(new EmitirTicketsRequest(
                 orden.getId(),
                 idComprador,
@@ -129,12 +136,24 @@ class ConfirmacionDeCompra {
                                 item.idEvento(),
                                 item.idTipoEntrada(),
                                 item.nombreTipoEntrada(),
-                                item.cantidad()))
+                                item.cantidad(),
+                                eventos.get(item.idEvento())))
                         .toList()));
 
         outbox.registrar(Outbox.Destino.ORDEN_PAGADA, orden.getId(),
                 new OrdenPagada(orden.getId(), idComprador, total, cobradaEn,
                 orden.getCompradorNombre(),orden.getCompradorEmail()));
         return orden;
+    }
+
+    private static final java.time.format.DateTimeFormatter FECHA = java.time.format.DateTimeFormatter
+            .ofPattern("dd/MM/yyyy 'a las' HH:mm", java.util.Locale.forLanguageTag("es-AR"));
+    private static final java.time.ZoneId ARGENTINA = java.time.ZoneId.of("America/Argentina/Buenos_Aires");
+
+    /** "Festival de Jazz, 28/01/2027 a las 21:00, Parque Centenario" (mismo formato que AvisoDeCancelacion). */
+    private String describirEvento(Long idEvento) {
+        var evento = eventoService.consultarEventoPublico(idEvento);
+        return evento.nombre() + ", " + FECHA.format(evento.fechaHora().atZoneSameInstant(ARGENTINA))
+                + ", " + evento.lugar();
     }
 }

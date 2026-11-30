@@ -41,6 +41,14 @@ export interface CompradorDeOrdenDTO {
   nombre: string;
 }
 
+/** Espejo de `facturacion.dto.FacturaDTO` (DEF-019). */
+export interface FacturaDTO {
+  idOrden: number;
+  estado: 'PENDIENTE' | 'AUTORIZADA' | 'RECHAZADA';
+  cae: string | null;
+  motivoRechazo: string | null;
+}
+
 export interface OrdenDTO {
   id: number;
   comprador: CompradorDeOrdenDTO;

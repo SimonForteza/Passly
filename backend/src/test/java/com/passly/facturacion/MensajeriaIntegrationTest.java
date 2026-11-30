@@ -49,6 +49,8 @@ class MensajeriaIntegrationTest {
     private static final Pattern ORDEN = Pattern.compile("<(?:\\w+:)?ordenId>([0-9]+)</(?:\\w+:)?ordenId>");
     private static final ConcurrentHashMap<Long, String> RESPUESTAS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Long, Integer> SOLICITUDES = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<Long, String> PEDIDOS = new ConcurrentHashMap<>();
+    private static final Duration LENTITUD = Duration.ofSeconds(8);
     private static final HttpServer AFIP = iniciarAfip();
 
     @DynamicPropertySource
@@ -64,18 +66,38 @@ class MensajeriaIntegrationTest {
     private static HttpServer iniciarAfip() {
         try {
             HttpServer servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+            // Un hilo por pedido: el modo LENTO no puede trabar a los pedidos de los otros tests.
+            servidor.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());
             servidor.createContext("/afip", intercambio -> {
                 try (intercambio) {
-                    var orden = ORDEN.matcher(new String(intercambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                    String pedido = new String(intercambio.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                    var orden = ORDEN.matcher(pedido);
                     if (!orden.find()) {
                         intercambio.sendResponseHeaders(400, -1);
                         return;
                     }
                     long id = Long.parseLong(orden.group(1));
                     SOLICITUDES.merge(id, 1, Integer::sum);
+                    PEDIDOS.put(id, pedido);
                     String respuesta = RESPUESTAS.getOrDefault(id, CAE_XML);
+                    if (respuesta.equals("LENTO")) {
+                        try {
+                            Thread.sleep(LENTITUD.toMillis()); // AFIP que no contesta en 5 s
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            return;
+                        }
+                        respuesta = CAE_XML;
+                    }
                     String declaracion = respuesta.equals("DTD") ? "<!DOCTYPE Envelope>" : "";
                     String cuerpo = respuesta.equals("DTD") ? CAE_XML : respuesta;
+                    if (respuesta.startsWith("XXE:")) {
+                        // Entidad externa real: si el parser la resolviera, el CAE seria el
+                        // contenido de un archivo local del servidor.
+                        declaracion = "<!DOCTYPE s:Envelope [<!ENTITY robo SYSTEM \""
+                                + respuesta.substring(4) + "\">]>";
+                        cuerpo = "<a:AutorizarResponse><a:cae>&robo;</a:cae></a:AutorizarResponse>";
+                    }
                     String xml = declaracion + """
                             <s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" xmlns:a="urn:passly:afip:v1">
                             <s:Body>%s</s:Body></s:Envelope>
@@ -115,6 +137,7 @@ class MensajeriaIntegrationTest {
     @Autowired com.passly.productoras.ProductoraService productoras;
     @Autowired com.passly.eventos.EventoService eventos;
     @Autowired com.passly.facturacion.internal.negocio.ClienteAfip clienteAfip;
+    @Autowired com.passly.facturacion.FacturacionService facturacion;
 
     /**
      * DEF-008: el circuit breaker de AFIP es uno solo para todo el contexto. Las fallas que
@@ -211,6 +234,12 @@ class MensajeriaIntegrationTest {
                         String.class, orden)).containsExactly("CUIT inválido"));
         await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
                 assertThat(SOLICITUDES.get(orden)).isEqualTo(1));
+        // DEF-019: el comprador ve el Fault de negocio mapeado a un rechazo con un motivo limpio,
+        // nunca el faultstring de AFIP.
+        var vista = facturacion.consultarFacturaDeOrden(orden, 1L);
+        assertThat(vista.estado()).isEqualTo(com.passly.facturacion.dto.FacturaDTO.Estado.RECHAZADA);
+        assertThat(vista.motivoRechazo()).isEqualTo("CUIT inválido").doesNotContain("Detalle interno");
+        assertThat(vista.cae()).isNull();
     }
 
     @Test
@@ -224,6 +253,26 @@ class MensajeriaIntegrationTest {
     @Test
     void respuestaConDtdSeRechazaAntesDeAutorizar() {
         verificarFalloReintentable("DTD");
+    }
+
+    /**
+     * Eje D, XXE con una entidad externa real que apunta a un archivo del servidor. El parser no
+     * la resuelve: la respuesta se rechaza, el mensaje termina en la DLQ y el contenido del archivo
+     * no aparece en ninguna factura.
+     */
+    @Test
+    void unaEntidadExternaNoLeeArchivosDelServidor() throws Exception {
+        java.nio.file.Path secreto = java.nio.file.Files.createTempFile("passly-xxe", ".txt");
+        String marca = "SECRETO-" + UUID.randomUUID();
+        java.nio.file.Files.writeString(secreto, marca);
+        try {
+            verificarFalloReintentable("XXE:" + secreto.toUri());
+            assertThat(jdbc.queryForObject(
+                    "select count(*) from facturacion.factura where cae like ? or motivo_rechazo like ?",
+                    Long.class, "%" + marca + "%", "%" + marca + "%")).isZero();
+        } finally {
+            java.nio.file.Files.deleteIfExists(secreto);
+        }
     }
 
     private void verificarFalloReintentable(String respuesta) {
@@ -242,6 +291,95 @@ class MensajeriaIntegrationTest {
         return """
                 {"idOrden":%d,"idComprador":1,"total":10,"cobradaEn":"2026-10-18T20:00:00Z"}
                 """.formatted(orden);
+    }
+
+    /**
+     * Eje C: AFIP no responde en 5 s. El cliente corta a los 5 s (no espera los 8 del servidor),
+     * lo informa como falla tecnica (la cola reintenta, sin factura a medias) y no deja el hilo
+     * tomado: la llamada siguiente sale enseguida.
+     */
+    @Test
+    void afipLentoSeCortaALos5SegundosSinTrabarLasLlamadasSiguientes() {
+        long lenta = UUID.randomUUID().getMostSignificantBits() >>> 1;
+        RESPUESTAS.put(lenta, "LENTO");
+
+        long inicio = System.nanoTime();
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> clienteAfip.solicitarFacturacion(lenta, java.math.BigDecimal.TEN))
+                .isInstanceOf(com.passly.facturacion.internal.negocio.ClienteAfip.NoDisponible.class)
+                .hasMessageContaining("no respondió en 5 s");
+        Duration espera = Duration.ofNanos(System.nanoTime() - inicio);
+        assertThat(espera).isBetween(Duration.ofMillis(4_500), Duration.ofMillis(6_500));
+
+        long siguiente = UUID.randomUUID().getMostSignificantBits() >>> 1;
+        long otraVez = System.nanoTime();
+        assertThat(clienteAfip.solicitarFacturacion(siguiente, java.math.BigDecimal.TEN)).isEqualTo(CAE);
+        assertThat(Duration.ofNanos(System.nanoTime() - otraVez)).isLessThan(Duration.ofSeconds(2));
+    }
+
+    /**
+     * Eje C: con AFIP fallando, el circuit breaker se abre (10 llamadas, 50 % de fallas) y las
+     * llamadas siguientes fallan en el acto, sin pegarle a AFIP. El rechazo fiscal no cuenta como
+     * falla (esta en ignoreExceptions): un CUIT invalido no es AFIP caido.
+     */
+    @Test
+    void conAfipFallandoElCircuitoSeAbreYNoSeLeVuelveAPegar() {
+        String faultTecnico = """
+                <s:Fault><faultcode>s:Server</faultcode><faultstring>Caido</faultstring>
+                <detail><a:ServicioNoDisponible>Caido</a:ServicioNoDisponible></detail></s:Fault>
+                """;
+        for (int i = 0; i < 10; i++) {
+            long orden = UUID.randomUUID().getMostSignificantBits() >>> 1;
+            RESPUESTAS.put(orden, faultTecnico);
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () -> clienteAfip.solicitarFacturacion(orden, java.math.BigDecimal.TEN))
+                    .isInstanceOf(RuntimeException.class);
+        }
+
+        long conCircuitoAbierto = UUID.randomUUID().getMostSignificantBits() >>> 1;
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> clienteAfip.solicitarFacturacion(conCircuitoAbierto, java.math.BigDecimal.TEN))
+                .isInstanceOf(com.passly.facturacion.internal.negocio.ClienteAfip.NoDisponible.class)
+                .hasMessageContaining("circuito abierto");
+        assertThat(SOLICITUDES.get(conCircuitoAbierto)).isNull();
+    }
+
+    /**
+     * Prueba de contrato del lado consumidor: el pedido SOAP que arma Passly cumple el esquema del
+     * WSDL publicado (el mismo archivo que sirve el mock en {@code ?wsdl}). El lado proveedor, que
+     * las respuestas del mock cumplan ese esquema, lo verifica el CI contra el contenedor
+     * ({@code tests/contrato/contrato_wsdl.py}).
+     */
+    @Test
+    void elPedidoSoapCumpleElEsquemaDelWsdl() throws Exception {
+        long orden = UUID.randomUUID().getMostSignificantBits() >>> 1;
+        clienteAfip.solicitarFacturacion(orden, new java.math.BigDecimal("1234.50"));
+
+        var documentos = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+        documentos.setNamespaceAware(true);
+        documentos.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+        org.w3c.dom.Document wsdl;
+        try (var contrato = getClass().getResourceAsStream("/afip/afip.wsdl")) {
+            wsdl = documentos.newDocumentBuilder().parse(contrato);
+        }
+        var esquemaXsd = wsdl.getElementsByTagNameNS("http://www.w3.org/2001/XMLSchema", "schema").item(0);
+        var esquema = javax.xml.validation.SchemaFactory
+                .newInstance(javax.xml.XMLConstants.W3C_XML_SCHEMA_NS_URI)
+                .newSchema(new javax.xml.transform.dom.DOMSource(esquemaXsd));
+
+        org.w3c.dom.Document pedido = documentos.newDocumentBuilder().parse(
+                new org.xml.sax.InputSource(new java.io.StringReader(PEDIDOS.get(orden))));
+        var cuerpo = pedido.getElementsByTagNameNS("http://schemas.xmlsoap.org/soap/envelope/", "Body").item(0);
+        org.w3c.dom.Element operacion = null;
+        for (var nodo = cuerpo.getFirstChild(); nodo != null; nodo = nodo.getNextSibling()) {
+            if (nodo instanceof org.w3c.dom.Element elemento) {
+                operacion = elemento;
+            }
+        }
+        assertThat(operacion).isNotNull();
+        assertThat(operacion.getLocalName()).isEqualTo("AutorizarRequest");
+        // Lanza SAXException con el detalle si el pedido no cumple el contrato.
+        esquema.newValidator().validate(new javax.xml.transform.dom.DOMSource(operacion));
     }
 
     @Test

@@ -4,6 +4,7 @@ import type {
   AgregarItemRequest,
   CarritoDTO,
   DatosDeTarjetaDTO,
+  FacturaDTO,
   OrdenDTO,
   TicketDTO,
 } from './types';
@@ -42,6 +43,11 @@ export function confirmarCompra(tarjeta: DatosDeTarjetaDTO, claveIdempotencia: s
 
 export function obtenerOrden(id: number): Promise<OrdenDTO> {
   return httpClient.get<OrdenDTO>(`/api/ventas/ordenes/${id}`);
+}
+
+/** Estado de la factura de una orden propia (DEF-019). 404 si todavía no hay factura. */
+export function obtenerFacturaDeOrden(idOrden: number): Promise<FacturaDTO> {
+  return httpClient.get<FacturaDTO>(`/api/facturas/ordenes/${idOrden}`);
 }
 
 export function obtenerTicketsDeOrden(idOrden: number): Promise<TicketDTO[]> {

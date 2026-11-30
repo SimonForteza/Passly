@@ -641,6 +641,14 @@ button:disabled {
   background: color-mix(in srgb, var(--color-exito) 12%, transparent);
 }
 
+/* Estado de la factura de la orden (DEF-019): informativo, sin color de éxito ni de error. */
+.estado-factura {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radio-input);
+  border: 1px solid var(--color-borde);
+}
+
 .mensaje-error {
   border: 1px solid var(--color-acento);
   background: color-mix(in srgb, var(--color-acento) 12%, transparent);

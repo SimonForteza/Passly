@@ -179,7 +179,7 @@ export function MisOrdenesPage() {
                 <span className="tarjeta-orden-total">
                   {formatearPrecio(subtotal)}
                 </span>
-                {/* DEF-015: el detalle muestra solo las entradas de este evento. */}
+                {/* DEF-020: el detalle muestra solo las entradas de este evento. */}
                 <Link
                   className="boton boton-primario"
                   to={`/mis-ordenes/${orden.id}?evento=${idEvento}`}

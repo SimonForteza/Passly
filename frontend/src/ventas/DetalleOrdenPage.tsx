@@ -10,10 +10,11 @@ import { EstadoError } from '../layout/EstadoError';
 import { obtenerOrden, obtenerTicketsDeOrden } from './api';
 import { formatearFechaOrden, formatearPrecio } from './formato';
 import { EntradasDeOrden } from './EntradasDeOrden';
+import { EstadoDeFactura } from './EstadoDeFactura';
 import type { OrdenDTO, TicketDTO } from './types';
 import { nombreDeEvento, useEventos } from './useEventos';
 
-// DEF-015: una orden puede tener entradas de varios eventos, y "Mis entradas" muestra una tarjeta
+// DEF-020: una orden puede tener entradas de varios eventos, y "Mis entradas" muestra una tarjeta
 // por evento. Desde esa tarjeta se llega con ?evento=<id> y el detalle muestra solo ese evento.
 // Sin el parámetro (por ejemplo, al confirmar la compra) o con un evento que no está en la orden,
 // se ve la orden entera.
@@ -93,6 +94,7 @@ export function DetalleOrdenPage() {
           ? `Subtotal de ${nombreDeEvento(eventos, idEvento)} ${formatearPrecio(importe)} (total de la orden ${formatearPrecio(orden.total)})`
           : `Total ${formatearPrecio(importe)}`}
       </p>
+      <EstadoDeFactura idOrden={orden.id} />
       <EntradasDeOrden orden={orden} tickets={tickets} />
       {idEvento !== null && otrosEventos.length ? (
         <p className="aviso-informativo">

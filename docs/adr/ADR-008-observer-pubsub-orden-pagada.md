@@ -50,7 +50,7 @@ para facturación.
    Java en headers) a la cola durable `orden.pagada` de Artemis. Un solo consumidor
    (`OrdenPagadaListener`) registra la factura `PENDIENTE_AFIP`. Idempotencia por restricción
    única + `INSERT ... ON CONFLICT`; redelivery y DLQ configurados en `infra/artemis/broker.xml`.
-3. **Publish-Subscribe Channel (Obligatoria 2):** `ticket.emitido` como tópico, con
+3. **Publish-Subscribe Channel (implementado en PAS-51):** `ticket.emitido` como tópico, con
    Notificaciones y Accesos como suscriptores independientes.
 
 ## Consecuencias positivas
@@ -61,9 +61,9 @@ para facturación.
 
 ## Consecuencias negativas
 
-- **Sin outbox:** si el broker cae justo después del commit, el mensaje se pierde y queda un log
-  `ERROR` con el id de la orden (deuda declarada; candidato: Event Publication Registry de Spring
-  Modulith).
+- ~~**Sin outbox:** si el broker cae justo después del commit, el mensaje se pierde~~ **Resuelto con
+  el outbox de [ADR-011](ADR-011-outbox-transaccional.md) (PAS-51):** el evento se guarda en la misma
+  transacción que la venta y se publica después, con reintentos.
 - Consistencia eventual: durante segundos puede haber orden sin factura.
 - Más infraestructura (Artemis en Docker) y debugging distribuido.
 
@@ -76,5 +76,5 @@ para facturación.
 
 ## Criterio de revisión
 
-Revisar antes de la Obligatoria 2: agregar outbox / Event Publication Registry si la pérdida de
-mensajes post-commit deja de ser aceptable.
+Cumplido: la pérdida post-commit dejó de ser aceptable con la consigna del 30/11 y se resolvió con
+el outbox de [ADR-011](ADR-011-outbox-transaccional.md).

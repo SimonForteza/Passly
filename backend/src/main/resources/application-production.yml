@@ -12,7 +12,11 @@ spring:
 
 server:
   port: ${PORT:8080}
-  forward-headers-strategy: framework
+  # native (RemoteIpValve de Tomcat), no framework: lee X-Forwarded-For desde la derecha,
+  # saltea los proxies internos y toma la IP que agrego el ultimo proxy confiable. Con
+  # framework se usaba el primer valor, que escribe el cliente: un X-Forwarded-For inventado
+  # salteaba el limite de login por IP (PAS-53).
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:

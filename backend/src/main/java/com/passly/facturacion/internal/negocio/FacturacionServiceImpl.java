@@ -1,6 +1,8 @@
 package com.passly.facturacion.internal.negocio;
 
+import com.passly.facturacion.FacturaNoEncontradaException;
 import com.passly.facturacion.FacturacionService;
+import com.passly.facturacion.dto.FacturaDTO;
 import com.passly.facturacion.internal.datos.FacturaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,5 +42,17 @@ class FacturacionServiceImpl implements FacturacionService {
         } catch (ClienteAfip.Rechazo rechazo) {
             repository.registrarRechazo(idOrden, rechazo.getMessage());
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public FacturaDTO consultarFacturaDeOrden(Long idOrden, Long idComprador) {
+        var factura = repository.buscarDeComprador(idOrden, idComprador)
+                .orElseThrow(() -> new FacturaNoEncontradaException(idOrden));
+        return switch (factura.getEstado()) {
+            case "AUTORIZADA" -> new FacturaDTO(idOrden, FacturaDTO.Estado.AUTORIZADA, factura.getCae(), null);
+            case "RECHAZADA" -> new FacturaDTO(idOrden, FacturaDTO.Estado.RECHAZADA, null, factura.getMotivoRechazo());
+            default -> new FacturaDTO(idOrden, FacturaDTO.Estado.PENDIENTE, null, null);
+        };
     }
 }

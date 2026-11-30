@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -51,6 +53,27 @@ class ErroresNoManejados implements HandlerExceptionResolver, Ordered {
         if (ex instanceof AccessDeniedException || ex instanceof AuthenticationException || response.isCommitted()) {
             return null;
         }
+        // DEF-015 (Schemathesis): un Content-Type multipart sin boundary no es un error nuestro,
+        // es un pedido mal formado. El archivo demasiado grande (413) ya lo resuelve Eventos antes.
+        if (ex instanceof MultipartException) {
+            return responder(response, HttpStatus.BAD_REQUEST, "Solicitud inválida",
+                    "El cuerpo del pedido no se pudo leer: revisá el Content-Type.");
+        }
+        // Mismo caso con la URL: un query string mal armado (por ejemplo "?=1", sin nombre).
+        if (ex instanceof org.apache.tomcat.util.http.InvalidParameterException) {
+            return responder(response, HttpStatus.BAD_REQUEST, "Solicitud inválida",
+                    "Los parámetros de la URL no tienen un formato válido.");
+        }
+        // DEF-016: si dos altas compiten por un dato unico (CUIT, nombre, email), la que pierde la
+        // carrera choca con la restriccion de la base. Es un conflicto con un recurso existente
+        // (409), no una falla del servidor. Cada modulo chequea antes; esto cubre la carrera. El
+        // mensaje no dice que restriccion fue, para no filtrar el esquema.
+        if (ex instanceof DataIntegrityViolationException) {
+            log.info("Conflicto de integridad en {} {}: {}", request.getMethod(), request.getRequestURI(),
+                    org.springframework.core.NestedExceptionUtils.getMostSpecificCause(ex).getClass().getSimpleName());
+            return responder(response, HttpStatus.CONFLICT, "Conflicto",
+                    "Ya existe un registro con esos datos.");
+        }
         String codigo = UUID.randomUUID().toString().substring(0, 8);
         log.error("Error no manejado [{}] en {} {}", codigo, request.getMethod(), request.getRequestURI(), ex);
 
@@ -65,6 +88,20 @@ class ErroresNoManejados implements HandlerExceptionResolver, Ordered {
             mapper.writeValue(response.getWriter(), problema);
         } catch (IOException | RuntimeException sinRespuesta) {
             log.warn("No se pudo escribir el ProblemDetail [{}]", codigo, sinRespuesta);
+        }
+        return new ModelAndView();
+    }
+
+    private ModelAndView responder(HttpServletResponse response, HttpStatus status, String titulo, String detalle) {
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(status, detalle);
+        problema.setTitle(titulo);
+        try {
+            response.setStatus(status.value());
+            response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            mapper.writeValue(response.getWriter(), problema);
+        } catch (IOException | RuntimeException sinRespuesta) {
+            log.warn("No se pudo escribir el ProblemDetail {}", status.value(), sinRespuesta);
         }
         return new ModelAndView();
     }

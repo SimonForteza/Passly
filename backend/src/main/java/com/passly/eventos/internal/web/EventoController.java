@@ -53,6 +53,8 @@ class EventoController {
         this.eventoService = eventoService;
     }
 
+    // 201 en el contrato OpenAPI (springdoc lo lee de aca); el ResponseEntity ya responde 201.
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @PostMapping("/api/eventos")
     @PreAuthorize("hasAnyRole('ORGANIZADOR','ADMIN')")
     ResponseEntity<EventoDTO> crearEvento(
@@ -185,6 +187,8 @@ class EventoController {
      * Agrega un tipo de entrada nuevo al evento. A diferencia de {@link #editarEvento}, tambien
      * vale con el evento PUBLICADO (PAS-19).
      */
+    // 201 en el contrato OpenAPI (springdoc lo lee de aca); el ResponseEntity ya responde 201.
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @PostMapping("/api/eventos/{id}/tipos-entrada")
     @PreAuthorize("hasAnyRole('ORGANIZADOR','ADMIN')")
     ResponseEntity<EventoDTO> agregarTipoEntrada(

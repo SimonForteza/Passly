@@ -7,7 +7,7 @@ Colección: [`tests/api/passly.postman_collection.json`](../tests/api/passly.pos
 Cómo correrla: [`tests/api/README.md`](../tests/api/README.md). El resultado de cada corrida está en el
 artefacto `reporte-newman` del CI.
 
-**51 endpoints**, cada uno con al menos un caso de éxito y uno de error.
+**52 endpoints**, cada uno con al menos un caso de éxito y uno de error.
 
 | Endpoint | Éxito | Error |
 |---|---|---|
@@ -28,6 +28,7 @@ artefacto `reporte-newman` del CI.
 | `POST /api/eventos/{id}/tipos-entrada` | **201** agrega una categoría | **409** nombre repetido |
 | `PUT /api/eventos/{id}/tipos-entrada/{idTipo}` | **200** edita el tipo en borrador | **404** tipo que no es del evento |
 | `POST /api/eventos/{id}/tipos-entrada/{idTipo}/ampliacion-de-cupo` | **200** amplía el cupo | **400** cantidad cero |
+| `GET /api/facturas/ordenes/{idOrden}` | **200** factura autorizada por AFIP | **404** factura de otra persona |
 | `GET /api/invitaciones` | **200** consulta con el token del correo | **404** token inventado |
 | `POST /api/invitaciones/aceptacion` | **200** la persona invitada acepta | **403** otra cuenta con el enlace |
 | `POST /api/pagos` | **201** cobro aprobado | **402** cobro rechazado<br>**403** comprador (BFLA) |

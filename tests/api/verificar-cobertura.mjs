@@ -23,13 +23,56 @@ function archivos(dir) {
   });
 }
 
+// Primera cadena entre comillas de los argumentos de una anotacion, si los tiene: "(...)" justo
+// despues del nombre. Se recorre a mano en vez de con una regex de opcionales anidados
+// (SonarCloud S8786: tiempo super-lineal).
+function rutaDeLaAnotacion(codigo, desde) {
+  if (codigo[desde] !== '(') return '';
+  const cierre = codigo.indexOf(')', desde);
+  const argumentos = codigo.slice(desde, cierre === -1 ? undefined : cierre);
+  const inicio = argumentos.indexOf('"');
+  if (inicio === -1) return '';
+  const fin = argumentos.indexOf('"', inicio + 1);
+  return fin === -1 ? '' : argumentos.slice(inicio + 1, fin);
+}
+
 function endpointsDe(codigo) {
-  const sinComentarios = codigo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const base = sinComentarios.match(/@RequestMapping\(\s*"([^"]*)"/)?.[1] ?? '';
-  const patron = /@(Get|Post|Put|Delete|Patch)Mapping(?:\(\s*(?:(?:path|value)\s*=\s*)?(?:"([^"]*)")?[^)]*\))?/g;
-  return [...sinComentarios.matchAll(patron)].map(
-    ([, verbo, ruta = '']) => `${verbo.toUpperCase()} ${base}${ruta}`,
-  );
+  const sinComentarios = codigo
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split('\n')
+    .filter((linea) => !linea.trimStart().startsWith('//'))
+    .join('\n');
+  const mapeoDeClase = sinComentarios.indexOf('@RequestMapping');
+  const base = mapeoDeClase === -1 ? '' : rutaDeLaAnotacion(sinComentarios, mapeoDeClase + '@RequestMapping'.length);
+  return [...sinComentarios.matchAll(/@(Get|Post|Put|Delete|Patch)Mapping\b/g)].map((encontrado) => {
+    const ruta = rutaDeLaAnotacion(sinComentarios, encontrado.index + encontrado[0].length);
+    return `${encontrado[1].toUpperCase()} ${base}${ruta}`;
+  });
+}
+
+// "/api/eventos/{id}" contra "/api/eventos/7": segmento por segmento; un {parametro} acepta
+// cualquier valor no vacio sin "/". Sin regex armada en tiempo de ejecucion (S8786).
+function coincideConLaPlantilla(plantilla, ruta) {
+  const esperados = plantilla.split('/');
+  const recibidos = ruta.split('/');
+  return esperados.length === recibidos.length && esperados.every((segmento, i) =>
+    segmento.startsWith('{') && segmento.endsWith('}') ? recibidos[i] !== '' : segmento === recibidos[i]);
+}
+
+// "METODO /ruta · status descripcion", sin regex de grupos con .+ (S8786).
+const METODOS = new Set(['GET', 'POST', 'PUT', 'DELETE', 'PATCH']);
+function partesDelNombre(nombre) {
+  const separador = nombre.indexOf(' · ');
+  if (separador === -1) return null;
+  const [metodo, plantilla, ...resto] = nombre.slice(0, separador).split(' ');
+  const detalle = nombre.slice(separador + 3);
+  const status = detalle.slice(0, 3);
+  const descripcion = detalle.slice(4);
+  if (!METODOS.has(metodo) || !plantilla || resto.length || !/^\d{3}$/.test(status)
+      || detalle[3] !== ' ' || !descripcion) {
+    return null;
+  }
+  return [nombre, metodo, plantilla, status, descripcion];
 }
 
 const declarados = new Set(EXTRA);
@@ -44,7 +87,7 @@ const errores = [];
 const casos = new Map();
 for (const carpeta of coleccion.item) {
   for (const item of carpeta.item) {
-    const partes = item.name.match(/^(GET|POST|PUT|DELETE|PATCH) (\S+) · (\d{3}) (.+)$/);
+    const partes = partesDelNombre(item.name);
     if (!partes) {
       errores.push(`Nombre sin el formato "METODO /ruta · status descripción": ${item.name}`);
       continue;
@@ -52,8 +95,7 @@ for (const carpeta of coleccion.item) {
     const [, metodo, plantilla, status, descripcion] = partes;
     const clave = `${metodo} ${plantilla}`;
     const pedida = item.request.url.replace('{{baseUrl}}', '').split('?')[0];
-    const forma = new RegExp(`^${plantilla.replace(/\{[^}]+\}/g, '[^/]+')}$`);
-    if (item.request.method !== metodo || !forma.test(pedida)) {
+    if (item.request.method !== metodo || !coincideConLaPlantilla(plantilla, pedida)) {
       errores.push(`${item.name}: pide ${item.request.method} ${pedida}`);
     }
     const script = item.event.find((e) => e.listen === 'test').script.exec.join('\n');

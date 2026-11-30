@@ -77,6 +77,8 @@ class VentaController {
      * corta la respuesta y el navegador reintenta con la misma clave, se devuelve la misma orden
      * con el mismo 201 en vez de cobrar dos veces.
      */
+    // 201 en el contrato OpenAPI (springdoc lo lee de aca); el ResponseEntity ya responde 201.
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @PostMapping("/api/ventas/ordenes")
     ResponseEntity<OrdenDTO> confirmarCompra(
             @RequestHeader("Idempotency-Key") String claveIdempotencia,

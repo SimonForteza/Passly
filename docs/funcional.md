@@ -38,11 +38,11 @@ Fuente editable: [`diagramas/casos-de-uso.mmd`](diagramas/casos-de-uso.mmd).
 |---|---|---|---|---|
 | HU-01 · Navegar la cartelera y la página de una productora | **Must** | Sin cartelera no existe el recorrido de quien entra sin link. | ✅ | 4 |
 | HU-02 · Llegar por el link de un evento | **Must** | Es el recorrido principal de difusión de una productora. | ✅ | 4 |
-| HU-03 · Comprar con tarjeta y recibir los QR | **Must** | Es la fuente de ingresos (BR-02). | ✅ | 9 |
+| HU-03 · Comprar con tarjeta y recibir los QR | **Must** | Es la fuente de ingresos (BR-02). | ✅ | 10 |
 | HU-04 · Comprar como invitado y recuperar la orden | **Should** | Reduce la fricción de compra; el recorrido con cuenta ya cubre el cobro. | ✅ | 7 |
 | HU-05 · Registrarse o ingresar sin perder lo que estaba haciendo | **Must** | Sin cuenta ni retorno, quien llega por link abandona la compra. | ✅ | 6 |
 | HU-06 · Ver mis entradas y descargar los QR | **Must** | Sin el QR el comprador no puede ingresar. | ✅ | 5 |
-| HU-07 · Crear mi productora | **Must** | Sin productora no se publica ningún evento. | ✅ | 4 |
+| HU-07 · Crear mi productora | **Must** | Sin productora no se publica ningún evento. | ✅ | 5 |
 | HU-08 · Crear, editar y publicar un evento | **Must** | Protege las condiciones de venta (BR-01). | ✅ | 9 |
 | HU-09 · Compartir el link de mi evento | **Could** | El link se puede copiar de la barra del navegador. | ✅ | 3 |
 | HU-10 · Sumar staff y validadores a mi productora | **Should** | Una productora de una persona puede operar sin invitar. | ✅ | 6 |
@@ -100,6 +100,7 @@ Cada criterio tiene un id (`HU-XX.Cn`). Su caso de prueba, el test que lo ejecut
 - **HU-03.C7 · Pedido sin Idempotency-Key válida** (negativo). **Dado** un comprador con sesión, **cuando** confirmo sin la clave o con una que no es UUID, **entonces** la respuesta es 400 y la pasarela no recibe ningún cobro.
 - **HU-03.C8 · Entrada que no está a la venta** (negativo). **Dado** una entrada de un borrador o de un evento cancelado, **cuando** la agrego al carrito o confirmo un carrito que ya la tenía, **entonces** la respuesta es 409 y la pasarela no recibe ningún cobro.
 - **HU-03.C9 · No se guardan datos de tarjeta** (borde). **Dado** una compra con tarjeta, **cuando** reviso lo que se persiste y los logs, **entonces** el número de tarjeta y el código de seguridad aparecen 0 veces.
+- **HU-03.C10 · Recarga en medio de la compra** (borde). **Dado** un carrito con 1 línea, **cuando** el navegador vuelve a pedir el carrito con la cookie de sesión anterior (lo que pasa al recargar con un pedido en vuelo), **entonces** la respuesta es 200, el carrito conserva su línea y el id de sesión no cambia. (DEF-013)
 
 ### HU-04 · Comprar como invitado y recuperar la orden — ✅ (PAS-42)
 
@@ -142,6 +143,7 @@ Cada criterio tiene un id (`HU-XX.Cn`). Su caso de prueba, el test que lo ejecut
 - **HU-07.C2 · Nombre repetido** (negativo). **Dado** un nombre comercial en uso, **cuando** intento crear otra con ese nombre, **entonces** la respuesta es 409 y mi rol no cambia.
 - **HU-07.C3 · Nombre vacío** (negativo). **Dado** una cuenta con sesión, **cuando** envío el nombre vacío, **entonces** la respuesta es 400 y mi rol no cambia.
 - **HU-07.C4 · Logo con un esquema peligroso** (negativo). **Dado** una cuenta con sesión, **cuando** cargo como logo una URL `javascript:`, **entonces** la respuesta es 400.
+- **HU-07.C5 · CUIT repetido** (negativo). **Dado** una productora con el CUIT 20123456786, **cuando** doy de alta otra con el mismo CUIT, **entonces** la respuesta es 409 en ProblemDetail y se crea 0 productoras. (DEF-016)
 
 ### HU-08 · Crear, editar y publicar un evento — ✅ (PAS-12, PAS-17, PAS-19, PAS-35, PAS-47, PAS-52)
 

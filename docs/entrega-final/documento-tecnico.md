@@ -331,11 +331,12 @@ puede filtrar datos de otros usuarios porque nunca los tiene**. Sin key, el sist
 
 | Qué | Resultado | Dónde |
 |---|---|---|
-| Tests del backend (unitarios, integración contra Postgres real, arquitectura) | 362, en verde en el CI | `backend/src/test` |
-| Cobertura de la capa de negocio | ≥ 80 % de líneas y ≥ 70 % de ramas, con umbral que rompe el build | JaCoCo |
-| Mutation testing | ≥ 60 %, con umbral en el CI | PIT |
+| Tests del backend (unitarios, integración contra Postgres real, arquitectura) | 373, en verde en el CI (30/11) | `backend/src/test` |
+| Cobertura de la capa de negocio | 97,0 % de líneas y 86,5 % de ramas (umbral 80/70, rompe el build) | JaCoCo |
+| Mutation testing | 64 % (umbral 60 %, rompe el build) | PIT |
 | E2E en el navegador | 9 recorridos, 3 corridas limpias por CI | Playwright |
 | Pruebas de API | 51 endpoints, éxito y error en cada uno | Postman + Newman |
+| Pruebas de contrato | Cada respuesta contra el OpenAPI publicado y las del mock de AFIP contra el WSDL | Schemathesis, `tests/contrato/` |
 | Seguridad | gitleaks, Trivy, SonarCloud y OWASP ZAP sin alertas High | CI |
 | Carga | p95 de 14 ms con 50 usuarios y 0 % de errores (local) | k6 |
 | Accesibilidad | Lighthouse 100 en 7 pantallas, axe sin violaciones | `docs/evidencia/` |
