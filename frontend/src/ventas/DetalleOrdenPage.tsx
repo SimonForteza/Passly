@@ -5,6 +5,7 @@ import { EstadoError } from '../layout/EstadoError';
 import { obtenerOrden, obtenerTicketsDeOrden } from './api';
 import { formatearFechaOrden, formatearPrecio } from './formato';
 import { EntradasDeOrden } from './EntradasDeOrden';
+import { EstadoDeFactura } from './EstadoDeFactura';
 import type { OrdenDTO, TicketDTO } from './types';
 export function DetalleOrdenPage() {
   const { id } = useParams();
@@ -60,6 +61,7 @@ export function DetalleOrdenPage() {
         {formatearFechaOrden(datos.orden.creadaEn)} · Total{' '}
         {formatearPrecio(datos.orden.total)}
       </p>
+      <EstadoDeFactura idOrden={datos.orden.id} />
       <EntradasDeOrden orden={datos.orden} tickets={datos.tickets} />
       <div className="acciones">
         <Link className="boton boton-secundario" to="/">

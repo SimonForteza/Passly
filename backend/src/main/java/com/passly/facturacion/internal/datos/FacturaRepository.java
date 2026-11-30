@@ -44,4 +44,17 @@ public interface FacturaRepository extends JpaRepository<Factura, Long> {
         UPDATE facturacion.factura SET estado = 'RECHAZADA', motivo_rechazo = :motivo WHERE orden_id = :orden
         """, nativeQuery = true)
     void registrarRechazo(@Param("orden") Long orden, @Param("motivo") String motivo);
+
+    /** Lo que el comprador ve de su factura (DEF-019). Filtra por dueño en la misma consulta. */
+    interface EstadoDeFactura {
+        String getEstado();
+        String getCae();
+        String getMotivoRechazo();
+    }
+
+    @Query(value = """
+        SELECT estado, cae, motivo_rechazo AS motivoRechazo FROM facturacion.factura
+        WHERE orden_id = :orden AND comprador_id = :comprador
+        """, nativeQuery = true)
+    Optional<EstadoDeFactura> buscarDeComprador(@Param("orden") Long orden, @Param("comprador") Long comprador);
 }

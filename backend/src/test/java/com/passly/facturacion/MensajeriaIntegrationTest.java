@@ -137,6 +137,7 @@ class MensajeriaIntegrationTest {
     @Autowired com.passly.productoras.ProductoraService productoras;
     @Autowired com.passly.eventos.EventoService eventos;
     @Autowired com.passly.facturacion.internal.negocio.ClienteAfip clienteAfip;
+    @Autowired com.passly.facturacion.FacturacionService facturacion;
 
     /**
      * DEF-008: el circuit breaker de AFIP es uno solo para todo el contexto. Las fallas que
@@ -233,6 +234,12 @@ class MensajeriaIntegrationTest {
                         String.class, orden)).containsExactly("CUIT inválido"));
         await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5)).untilAsserted(() ->
                 assertThat(SOLICITUDES.get(orden)).isEqualTo(1));
+        // DEF-019: el comprador ve el Fault de negocio mapeado a un rechazo con un motivo limpio,
+        // nunca el faultstring de AFIP.
+        var vista = facturacion.consultarFacturaDeOrden(orden, 1L);
+        assertThat(vista.estado()).isEqualTo(com.passly.facturacion.dto.FacturaDTO.Estado.RECHAZADA);
+        assertThat(vista.motivoRechazo()).isEqualTo("CUIT inválido").doesNotContain("Detalle interno");
+        assertThat(vista.cae()).isNull();
     }
 
     @Test
