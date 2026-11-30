@@ -33,7 +33,7 @@ class SeleccionDeProveedorTest {
     @Test
     void conMercadoPagoYSusCredencialesElProveedorEsMercadoPago() {
         contexto.withPropertyValues(
-                        "passly.pagos.proveedor=mercadopago",
+                        "passly.pagos.proveedor-de-la-demo=mercadopago",
                         "passly.pagos.mercadopago.access-token=TEST-token",
                         "passly.pagos.mercadopago.public-key=TEST-clave")
                 .run(ctx -> {
@@ -44,7 +44,7 @@ class SeleccionDeProveedorTest {
 
     @Test
     void conMercadoPagoSinCredencialesElBackendNoArranca() {
-        contexto.withPropertyValues("passly.pagos.proveedor=mercadopago")
+        contexto.withPropertyValues("passly.pagos.proveedor-de-la-demo=mercadopago")
                 .run(ctx -> assertThat(ctx).hasFailed()
                         .getFailure().rootCause().hasMessageContaining("PASSLY_MERCADOPAGO_ACCESS_TOKEN"));
     }

@@ -19,7 +19,8 @@ import org.springframework.web.client.RestClient;
  * sale de {@code passly.pagos.pasarela.base-url}.
  */
 @Component
-@ConditionalOnProperty(name = "passly.pagos.proveedor", havingValue = "mock", matchIfMissing = true)
+// Rama de la demo: se elige con passly.pagos.proveedor-de-la-demo, fija en mock (application.yml).
+@ConditionalOnProperty(name = "passly.pagos.proveedor-de-la-demo", havingValue = "mock", matchIfMissing = true)
 class ProveedorMock implements ProveedorDePago {
 
     private static final String APROBADO_EXTERNO = "APPROVED";

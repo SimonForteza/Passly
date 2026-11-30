@@ -171,6 +171,9 @@ passly:
     # de este mismo proceso; "mercadopago" es el sandbox de Mercado Pago y necesita las dos
     # credenciales de abajo, solo en .env o en el panel del deploy (nunca en el repo).
     proveedor: ${PASSLY_PAGOS_PROVEEDOR:mock}
+    # Rama de la demo: el proveedor queda fijo en el mock aunque el deploy tenga
+    # PASSLY_PAGOS_PROVEEDOR=mercadopago. Esta rama no se mergea; despues de la demo se borra.
+    proveedor-de-la-demo: mock
     mercadopago:
       base-url: ${PASSLY_MERCADOPAGO_URL:https://api.mercadopago.com}
       access-token: ${PASSLY_MERCADOPAGO_ACCESS_TOKEN:}

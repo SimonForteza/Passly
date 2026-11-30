@@ -73,7 +73,8 @@ import java.util.regex.Pattern;
  * para el sandbox alcanza y no hay que cambiar el front.
  */
 @Component
-@ConditionalOnProperty(name = "passly.pagos.proveedor", havingValue = "mercadopago")
+// Rama de la demo: se elige con passly.pagos.proveedor-de-la-demo, fija en mock (application.yml).
+@ConditionalOnProperty(name = "passly.pagos.proveedor-de-la-demo", havingValue = "mercadopago")
 class ProveedorMercadoPago implements ProveedorDePago {
 
     private static final Logger log = LoggerFactory.getLogger(ProveedorMercadoPago.class);
