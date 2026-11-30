@@ -101,7 +101,7 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 | G | **Jira** al día | ❓ (PAS-39) |
 | G | **Sin secretos** en el historial | ✅ revisión rápida sin hallazgos. Correr `gitleaks` antes del final |
 | G | **Demo en vivo** | — |
-| G | **Declaración de uso de IA** | ❌ para esta etapa |
+| G | **Declaración de uso de IA** | 🟡 [`declaracion-ia.md`](entrega-final/declaracion-ia.md) (PAS-65): parte de Lucio y plan de IA completos; Simón, Juan y Federico completan la suya |
 | G | **Informe honesto** | ❌ |
 
 > La numeración exacta G1 a G9 está en el PDF de Criterios de Testing: completar esta tabla con
@@ -111,7 +111,7 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 
 | Eje | Peso | Qué se mide (ejemplos del mensaje) | Estado hoy |
 |---|---|---|---|
-| A — Historias de usuario y documentación | 25 % | Documentación completa | 🟡 |
+| A — Historias de usuario y documentación | 25 % | Documentación completa | ✅ HU en Gherkin y trazabilidad (PAS-55), [documento técnico](entrega-final/documento-tecnico.pdf), ADR 001 a 014, manual actualizado e integraciones al día (PAS-65). Falta la prueba del manual con alguien de afuera |
 | B — Código y tests | 25 % | Cobertura de negocio **≥ 80 % líneas / ≥ 70 % ramas**, **mutation ≥ 60 %**, **Quality Gate de Sonar** | 🟡 JaCoCo listo (PAS-38). Cobertura de negocio al 15/11: **suite completa 94,8 % líneas / 80,8 % ramas**; **solo unitarios 32,9 % / 31,2 %** (lo demás lo cubren los tests de integración). Faltan PIT y Sonar. **Colección de API:** ✅ 51 endpoints con éxito y error, Newman en CI ([PAS-63](https://linear.app/passly/issue/PAS-63), [tabla](pruebas-de-api.md)) |
 | C — Integración | 20 % | SOAP, REST y mensajería con resiliencia; **carga p95 < 500 ms** | 🟡 / ✅ k6 con 50 usuarios: p95 14 ms y 0 % de errores, en local ([PAS-64](https://linear.app/passly/issue/PAS-64), [evidencia](evidencia/README.md)) |
 | D — Seguridad | 20 % | BOLA/IDOR, BFLA, **JWT inválidos**, inyecciones, **429 ante fuerza bruta**, **ZAP sin alertas High** | 🟡 IDOR de órdenes ya responde 404; ❌ sin 429 en login ni ZAP |
