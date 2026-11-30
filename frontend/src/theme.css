@@ -1516,6 +1516,46 @@ button:disabled {
   align-items: center;
   gap: 0.75rem;
 }
+.boton-carrito {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-texto);
+  text-decoration: none;
+}
+.boton-carrito:hover,
+.boton-carrito.active {
+  border-color: var(--color-border-fuerte);
+  background: var(--color-surface-alt);
+}
+.boton-carrito.active {
+  color: var(--color-acento-legible);
+}
+.boton-carrito:focus-visible {
+  outline: 2px solid var(--color-texto);
+  outline-offset: 2px;
+}
+.boton-carrito-cantidad {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: var(--radio-pill);
+  background: var(--color-acento);
+  color: var(--color-acento-texto);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.15rem;
+  text-align: center;
+}
 .cuenta {
   position: relative;
 }
