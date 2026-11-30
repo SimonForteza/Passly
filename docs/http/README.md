@@ -157,4 +157,4 @@ cd backend && ./mvnw test
 falla con `Module 'eventos' depends on ... Allowed targets: none`. La frontera entre
 componentes no es una convencion del equipo: es una condicion de compilacion.
 
-Para el tramo JWT de la [demo del 16/11](../entrega-2/guion-demo.md), ejecutar en `07-seguridad.http` el login de comprador, la creación de evento como comprador y el caso de token adulterado.
+Para el tramo JWT de la demo, ejecutar en `07-seguridad.http` el login de comprador, la creación de evento como comprador y el caso de token adulterado.

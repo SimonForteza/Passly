@@ -133,7 +133,7 @@ cancelación), PAS-61 (ZAP y SCA, en dos PR), PAS-62 (Mercado Pago) y el plan de
 **Evidencia en Git:** 10 PR desde ramas `codex/…`: ADR (PAS-10), documentación de la O1 (PAS-11),
 tickets y QR (PAS-20), validación (PAS-31), mensajería con Artemis (PAS-32), entrega del 16/11
 (PAS-39 y PAS-40), integración de facturación, mensajería y E2E, y despliegue en Railway (PAS-60).
-El [informe de la 2.ª entrega](../entrega-2/informe-segunda-entrega.md) declara Codex para contrastar
+El informe de la 2.ª entrega (en el historial de git) declara Codex para contrastar
 historias e issues, redactar el guion y el informe, generar el PDF y asistir con la verificación.
 
 | Ítem | A completar por Federico |

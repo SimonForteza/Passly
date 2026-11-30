@@ -52,7 +52,7 @@ tiene sus casos de prueba y sus defectos en Linear: ver
 **Diseño:** [matriz de historias](trazabilidad.md) y [registro de feedback](feedback-diseno.md).
 La HU-13 tiene seguimiento en [PAS-41](https://linear.app/passly/issue/PAS-41).
 
-**Ensayo y presentación:** [guion](entrega-2/guion-demo.md) e [informe PDF](entrega-2/informe-segunda-entrega.pdf).
+**Ensayo y presentación:** hechos el 16/11 (el guion y el informe de esa entrega están en el historial de git).
 Ensayo grupal previsto para el 15/11 a la noche sobre `main` y una base descartable. PAS-35 ya integró
 la cancelación y el ADR de State. Tras el ensayo, agregar fecha, asistentes, commit y defectos.
 Después de exponer el 16/11, registrar el resultado y las observaciones para el 30/11.

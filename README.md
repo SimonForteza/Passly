@@ -51,9 +51,6 @@ Docker). Además: [testing](docs/entrega-final/testing.md) y [declaración de IA
 - [Documentación funcional](docs/funcional.md): historias de usuario y su estado real.
 - [Prototipo navegable en Figma](https://www.figma.com/proto/aQFl7PEjpuIVy9DjmbPJ3W/Passly?node-id=4-3&starting-point-node-id=4%3A3)
   (flujos de comprador, organizador y validador).
-- PDFs de la entrega del Checkpoint 2: [docs/entrega-c2/](docs/entrega-c2/).
-- Segunda entrega del 16/11: [guion de la demo](docs/entrega-2/guion-demo.md) e
-  [informe PDF](docs/entrega-2/informe-segunda-entrega.pdf).
 - [Trazabilidad de historias](docs/trazabilidad.md) y [registro de feedback de diseño](docs/feedback-diseno.md).
 
 ## Levantar todo (un comando)
