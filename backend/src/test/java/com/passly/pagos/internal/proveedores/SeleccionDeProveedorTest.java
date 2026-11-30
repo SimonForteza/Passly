@@ -2,6 +2,7 @@ package com.passly.pagos.internal.proveedores;
 
 import com.passly.pagos.internal.ProveedorDePago;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.convert.ApplicationConversionService;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.web.client.RestClient;
 
@@ -14,6 +15,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SeleccionDeProveedorTest {
 
     private final ApplicationContextRunner contexto = new ApplicationContextRunner()
+            // Como en la aplicacion: "5s" de passly.pagos.resiliencia.timeout se convierte a Duration.
+            .withInitializer(ctx -> ctx.getBeanFactory()
+                    .setConversionService(ApplicationConversionService.getSharedInstance()))
             .withBean(RestClient.Builder.class, RestClient::builder)
             .withBean("pasarelaDePago", RestClient.class, () -> RestClient.create("http://localhost:8080"))
             .withUserConfiguration(ProveedorMock.class, ProveedorMercadoPago.class);

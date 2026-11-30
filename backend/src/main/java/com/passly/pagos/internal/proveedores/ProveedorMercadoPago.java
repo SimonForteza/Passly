@@ -17,6 +17,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,9 @@ import java.util.Map;
  * <ul>
  *   <li>{@code status: rejected}: el resultado es un cobro no aprobado, y se responde 402.</li>
  *   <li>Un 400 (datos de tarjeta que Mercado Pago no acepta) tambien es rechazo: es un problema
- *       de la tarjeta, no del proveedor.</li>
+ *       de la tarjeta, no del proveedor. El log guarda el mensaje y los codigos de Mercado Pago
+ *       (nunca los datos de la tarjeta), porque un 400 tambien puede ser de configuracion:
+ *       "Invalid users involved" (2034) era el pagador por defecto (DEF-021).</li>
  *   <li>Un BIN sin medio de pago se rechaza sin tokenizar la tarjeta.</li>
  *   <li>El resto (5xx, 401 por credenciales, timeout, sin red) sale como excepcion y
  *       {@code ResilienciaDePasarela} lo convierte en 503.</li>
@@ -54,6 +57,10 @@ import java.util.Map;
  * {@code PASSLY_MERCADOPAGO_PUBLIC_KEY}, solo en {@code .env} o en el panel del deploy. Sin
  * ellas el backend no arranca con este proveedor. El access token va en un header
  * {@code Authorization} y nunca se loguea. La public key es publica por diseño de Mercado Pago.
+ *
+ * <p><b>Pagador:</b> {@code passly.pagos.mercadopago.email-del-pagador}. Tiene que ser un email
+ * comun: Mercado Pago rechaza con "Invalid users involved" un {@code @testuser.com} que no sea una
+ * cuenta de prueba de la misma aplicacion (DEF-021).
  *
  * <p><b>Limite conocido:</b> en produccion la tarjeta se tokenizaria en el navegador (Card Form
  * de MercadoPago.js) y el numero no pasaria por el backend. Aca se tokeniza del lado del servidor
@@ -67,6 +74,8 @@ class ProveedorMercadoPago implements ProveedorDePago {
     private static final Logger log = LoggerFactory.getLogger(ProveedorMercadoPago.class);
     private static final String APROBADO = "approved";
     private static final String TIPO_DE_DOCUMENTO = "DNI";
+    /** Pagador por defecto del sandbox (DEF-021): un email comun, no uno de {@code @testuser.com}. */
+    static final String EMAIL_DEL_PAGADOR = "passly-comprador-prueba@example.com";
 
     private final RestClient api;
     private final String publicKey;
@@ -79,10 +88,11 @@ class ProveedorMercadoPago implements ProveedorDePago {
             @Value("${passly.pagos.mercadopago.base-url:https://api.mercadopago.com}") String baseUrl,
             @Value("${passly.pagos.mercadopago.access-token:}") String accessToken,
             @Value("${passly.pagos.mercadopago.public-key:}") String publicKey,
-            @Value("${passly.pagos.mercadopago.email-del-pagador:comprador@testuser.com}") String emailDelPagador,
-            @Value("${passly.pagos.mercadopago.documento-del-titular:12345678}") String documentoDelTitular
+            @Value("${passly.pagos.mercadopago.email-del-pagador:" + EMAIL_DEL_PAGADOR + "}") String emailDelPagador,
+            @Value("${passly.pagos.mercadopago.documento-del-titular:12345678}") String documentoDelTitular,
+            @Value("${passly.pagos.resiliencia.timeout:5s}") Duration timeout
     ) {
-        this(cliente(conTimeouts(builder), baseUrl, accessToken, publicKey), publicKey, emailDelPagador,
+        this(cliente(conTimeouts(builder, timeout), baseUrl, accessToken, publicKey), publicKey, emailDelPagador,
                 documentoDelTitular);
     }
 
@@ -113,11 +123,16 @@ class ProveedorMercadoPago implements ProveedorDePago {
                 .build();
     }
 
-    /** Mismos timeouts que el cliente del mock (ConfiguracionDePagos): el limite de 5 s es de la resiliencia. */
-    private static RestClient.Builder conTimeouts(RestClient.Builder builder) {
+    /**
+     * El limite de lectura de cada llamada es el mismo que el de la resiliencia
+     * ({@code PASSLY_PASARELA_TIMEOUT}, 5 s por defecto), como en el cliente SOAP de AFIP. Si fuera
+     * fijo, subir ese timeout no alcanzaria: el sandbox de Mercado Pago tarda a veces mas de 5 s en
+     * aprobar un pago (medido el 30/11: de 1,5 s a 17,5 s), ver docs/mercado-pago.md.
+     */
+    private static RestClient.Builder conTimeouts(RestClient.Builder builder, Duration timeout) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
         requestFactory.setConnectTimeout(2_000);
-        requestFactory.setReadTimeout(5_000);
+        requestFactory.setReadTimeout(timeout);
         return builder.requestFactory(requestFactory);
     }
 
@@ -148,7 +163,8 @@ class ProveedorMercadoPago implements ProveedorDePago {
                     .retrieve()
                     .body(PagoMp.class);
         } catch (HttpClientErrorException.BadRequest datosInvalidos) {
-            log.info("Cobro {} rechazado: Mercado Pago no acepto los datos de la tarjeta", solicitud.referencia());
+            log.warn("Cobro {} rechazado: Mercado Pago respondio 400 ({})", solicitud.referencia(),
+                    motivo(datosInvalidos));
             return rechazado("mp-datos-invalidos");
         }
 
@@ -208,6 +224,25 @@ class ProveedorMercadoPago implements ProveedorDePago {
             return null;
         }
         return medios.results().getFirst().id();
+    }
+
+    /**
+     * El mensaje y los codigos de un 400 de Mercado Pago, por ejemplo
+     * {@code "Invalid users involved [2034]"}. No se loguea el cuerpo entero: solo esos campos, que no
+     * llevan datos de la tarjeta.
+     */
+    private static String motivo(HttpClientErrorException error) {
+        try {
+            ErrorMp cuerpo = error.getResponseBodyAs(ErrorMp.class);
+            if (cuerpo == null || cuerpo.message() == null) {
+                return "sin detalle";
+            }
+            List<String> codigos = cuerpo.cause() == null ? List.of()
+                    : cuerpo.cause().stream().map(c -> String.valueOf(c.code())).toList();
+            return codigos.isEmpty() ? cuerpo.message() : cuerpo.message() + " " + codigos;
+        } catch (RuntimeException cuerpoIlegible) {
+            return "sin detalle";
+        }
     }
 
     private Identificacion documento() {
@@ -274,6 +309,14 @@ class ProveedorMercadoPago implements ProveedorDePago {
             @JsonProperty("status_detail") String detalle,
             @JsonProperty("date_approved") OffsetDateTime fechaDeAprobacion,
             @JsonProperty("date_created") OffsetDateTime fechaDeCreacion) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record CausaMp(Object code) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record ErrorMp(String message, List<CausaMp> cause) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

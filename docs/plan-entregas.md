@@ -75,7 +75,7 @@ Después de exponer el 16/11, registrar el resultado y las observaciones para el
 | **Funcionalidad de IA** con gateway | ✅ asistente de descripción vía `ia-gateway` (Node). Sin API key responde el fallback | PAS-57, ADR-013, [ia.md](ia.md) |
 | **QA designado** | ✅ Simón Forteza | PAS-67 |
 | **CI** con cobertura, mutación y análisis estático | ✅ JaCoCo 80/70 y PIT 60 rompen el build; SonarCloud, gitleaks, Trivy, Newman, Schemathesis, Playwright y ZAP | PAS-49, PAS-59, PAS-61, PAS-63 |
-| Plan de pruebas, trazabilidad, casos y defectos | ✅ [testing.md](entrega-final/testing.md): 16 HU, 97 criterios con su caso (74 % negativos o de borde), DEF-001 a DEF-018 y DEF-020 en Linear | PAS-55, PAS-66, PAS-67 |
+| Plan de pruebas, trazabilidad, casos y defectos | ✅ [testing.md](entrega-final/testing.md): 16 HU, 97 criterios con su caso (74 % negativos o de borde), DEF-001 a DEF-018, DEF-020 y DEF-021 en Linear | PAS-55, PAS-66, PAS-67 |
 | Manual de usuario | ✅ [manual](manual-de-usuario.md) y PDF, con JWT, cancelación, portada, IA y app móvil | PAS-65 |
 | **Ensayo de G1 a G9** | 🟡 chequeo hecho el 30/11 (tabla de abajo); falta el ensayo con todo el equipo | PAS-68 |
 
@@ -97,7 +97,7 @@ Numeración de `Criterios_Testing_TPO_Clase15.pdf`, sección 2.
 | G6 | Sin secretos en ningún commit | ✅ gitleaks sobre todo el historial en cada corrida del CI |
 | G7 | Demo en vivo de punta a punta | ✅ en local (Compose) y en Railway, con factura y mail (verificado el 30/11) |
 | G8 | Declaración de uso de IA completa | 🟡 [declaracion-ia.md](entrega-final/declaracion-ia.md): faltan las partes de Simón, Juan y Federico |
-| G9 | Informe honesto: ningún defecto conocido omitido | ✅ DEF-001 a DEF-018 y DEF-020 en `defectos.md`, `testing.md` y Linear; abierto solo DEF-014 (Menor) |
+| G9 | Informe honesto: ningún defecto conocido omitido | ✅ DEF-001 a DEF-018, DEF-020 y DEF-021 en `defectos.md`, `testing.md` y Linear; abierto solo DEF-014 (Menor) |
 
 ### Ejes A a E (mínimo 4 en **cada** eje)
 
