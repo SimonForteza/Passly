@@ -1,6 +1,6 @@
 # ADR-008: Observer / mensajería para reaccionar a una orden pagada
 
-- Estado: Aceptado (cola `orden.pagada` implementada en PAS-32; tópico `ticket.emitido` planificado)
+- Estado: Aceptado; el envío `AFTER_COMMIT` (punto 2) fue **reemplazado por el outbox de [ADR-011](ADR-011-outbox-transaccional.md)** y el tópico `ticket.emitido` está implementado (PAS-51)
 - Fecha: 2026-10-26
 - Responsables: Equipo Passly
 - Alcance: `ventas` → `facturacion` (cola P2P); `tickets` → `notificaciones`, `accesos` (tópico)
@@ -69,8 +69,8 @@ para facturación.
 
 ## Evidencia en el repositorio
 
-- `ventas/internal/negocio/OrdenPagada.java`, `PublicadorDeOrdenPagada.java`,
-  `PublicadorDeOrdenPagadaTest.java`.
+- `ventas/internal/negocio/OrdenPagada.java` y `ConfirmacionDeCompra` (registra el evento en el
+  outbox, ADR-011). `PublicadorDeOrdenPagada` se eliminó al pasar al outbox (PAS-51).
 - `facturacion/internal/web/OrdenPagadaListener.java`, `MensajeriaIntegrationTest.java`.
 - `docs/mensajeria.md`, `docs/integraciones.md` §4 y §7.
 

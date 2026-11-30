@@ -597,8 +597,10 @@ reales dando vueltas; sigue valiendo el puerto 5432, nunca el 6543.
 | **DAO** — [ADR-005](docs/adr/ADR-005-dao-repository-spring-data.md) | Capa `internal/datos` de todos los componentes (11 repositorios Spring Data JPA) | Desacopla la lógica del mecanismo de persistencia |
 | **State** *(PAS-35)* — [ADR-006](docs/adr/ADR-006-state-ciclo-de-vida-del-evento.md) | `eventos/internal/datos/`: interfaz `EstadoDeEvento` + `Borrador`, `Publicado`, `Cancelado`; `Evento` delega en el estado actual | Las reglas de "qué admite cada estado" (publicar, cancelar, las cuatro ediciones de PAS-19, `admiteVentas()`) estaban en `if` repartidos por la entidad. Ahora cada estado es una clase que implementa lo que admite y lanza la excepción de **409** para lo que no. La columna sigue siendo el enum STRING; el objeto de estado se resuelve desde él (`EstadoDeEvento.de`) |
 | **Componente stateful** — [ADR-007](docs/adr/ADR-007-componente-stateful-carrito-session-scope.md) | `CarritoDeCompra` (`@SessionScope`) | No es un patrón GoF sino una decisión de diseño que la consigna pide justificar: ciclo de vida por contenedor, dos relojes, chequeo de dueño (§4.7) |
-| **Observer + canales** — [ADR-008](docs/adr/ADR-008-observer-pubsub-orden-pagada.md) | `OrdenPagada` → `PublicadorDeOrdenPagada` (`AFTER_COMMIT`) → cola `orden.pagada` → `OrdenPagadaListener` | Facturar sin frenar ni deshacer la venta, y sin arista Ventas → Facturación (PAS-32) |
+| **Observer + canales** — [ADR-008](docs/adr/ADR-008-observer-pubsub-orden-pagada.md) | `OrdenPagada` → outbox ([ADR-011](docs/adr/ADR-011-outbox-transaccional.md)) → cola `orden.pagada` → `OrdenPagadaListener`; tópico `ticket.emitido` → Accesos y Notificaciones | Facturar sin frenar ni deshacer la venta, y sin arista Ventas → Facturación (PAS-32) |
 | **Pure Fabrication** (GRASP) — [ADR-009](docs/adr/ADR-009-grasp-pure-fabrication-confirmacion-de-compra.md) | `ConfirmacionDeCompra` | Límite transaccional en un bean aparte, para que el cobro quede afuera de la transacción (§4.11) |
+| **Transactional Outbox** — [ADR-011](docs/adr/ADR-011-outbox-transaccional.md) | `Outbox`, `DespachadorDeEventos` | Con el broker apagado no se pierden mensajes (PAS-51) |
+| **Timeout, Retry, Circuit Breaker** — [ADR-012](docs/adr/ADR-012-resiliencia-resilience4j.md) | `ResilienciaDePasarela`, `ClienteAfipSoap` | Un externo lento o caído no cuelga al sistema (PAS-52) |
 | **Strategy** *(reserva)* | Política de precios | Early-bird, general, cortesía, dinámico — intercambiables |
 | **Factory** *(reserva)* | Creación de tickets/facturas | Según tipo de entrada |
 
@@ -1496,6 +1498,15 @@ detalle y validación) dio **p95 14 ms y 0 % de errores**, en local: contra Rail
 capturas a 360, 768 y 1280 px: **Lighthouse 100 en todas** y axe sin violaciones tras corregir
 **DEF-011** (nombre accesible del selector de productora). Todo en `docs/evidencia/`. La app móvil
 quedó sin probar.
+
+**Documentación final (PAS-65, 29/11).** En `docs/entrega-final/`: `documento-tecnico.md`/`.pdf`
+(11 páginas, con un diagrama de secuencia por integración y la decisión que cambiaríamos: **el
+carrito en sesión**, que obliga a una sola instancia y choca con la rotación del `JSESSIONID`),
+`declaracion-ia.md`/`.pdf` (G8; faltan las partes de Simón, Juan y Federico) y
+`manual-de-usuario.pdf`. ADR nuevos: 010 (SOAP y XXE), 011 (outbox, reemplaza el `AFTER_COMMIT` de
+ADR-008), 012 (Resilience4j), 013 (gateway de IA) y 014 (429 en el login). `docs/integraciones.md`
+y el diagrama SOA quedaron al día. Las capturas del manual encontraron **DEF-012** (abierto): el mail
+de entradas muestra "evento 4" en vez del nombre.
 
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 

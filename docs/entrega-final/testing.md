@@ -8,7 +8,7 @@ Este documento sigue la estructura de ISO/IEC/IEEE 29119-3 y tiene 8 partes: pla
 ejecución, defectos, seguridad, IA y lecciones aprendidas.
 
 > **Partes pendientes**, marcadas con 🟡 en el texto:
-> - Parte 7: declaración de uso de IA (issue [20/22]).
+> - Parte 7.2: completar en `declaracion-ia.md` las partes de Simón, Juan y Federico.
 > - Parte 4: captura del Quality Gate.
 >
 > Antes de exportar a PDF, borrar este recuadro.
@@ -581,11 +581,12 @@ Fuente: `docs/defectos.md`. Severidad: crítica (plata, datos o seguridad), alta
 | DEF-010 | PAS-63 | Baja | P2 | `GET /api/productoras/mias` sin sesión daba 500 | **Esperado:** 401. **Obtenido:** 500 | Colección de API (Newman) | Cerrado | Un comodín de la regla pública también capturaba `/mias` |
 
 | DEF-011 | PAS-64 | Baja | P3 | El selector de productora tenía un nombre accesible distinto del texto visible | **Esperado:** el nombre empieza por el texto visible (WCAG 2.5.3). **Obtenido:** «Productora: …» | axe (PAS-64) | Cerrado | Un `aria-label` armado a mano en vez del texto visible |
+| DEF-012 | PAS-65 | Baja | P3 | El mail de entradas muestra "evento 4" en vez del nombre del evento | **Esperado:** nombre, fecha y lugar. **Obtenido:** el número interno. **Workaround:** el QR adjunto sirve igual | Capturas del manual | Abierto | El texto se arma solo con los ids que trae el mensaje del tópico |
 
 **Pasos para reproducir y evidencia** de cada uno: `docs/defectos.md` y el issue de Linear.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
 
-**Abiertos: 0.** Críticos o altos abiertos: 0.
+**Abiertos: 1** (DEF-012, severidad baja, con workaround). Críticos o altos abiertos: 0.
 
 ---
 
@@ -702,10 +703,11 @@ Es el asistente que sugiere la descripción de un evento, a través de un gatewa
 - **OWASP Top 10 para LLM:** LLM01 (injection), LLM02 y LLM07 (fuga de datos y del prompt), LLM05
   (salida insegura) y LLM10 (consumo sin límite). Cada uno con su control y su test en `docs/ia.md`.
 
-### 7.2 Uso de IA en el desarrollo 🟡
+### 7.2 Uso de IA en el desarrollo
 
-> **A completar en el issue [20/22].** Qué herramientas usó cada integrante, para qué, cómo se
-> revisó lo generado (tests, revisión de código, CI) y qué no se delegó.
+Está en [`declaracion-ia.md`](declaracion-ia.md) (secciones 8.1 y 8.2): herramienta y versión por
+integrante, para qué se usó, prompts representativos, qué se aceptó y qué se descartó, cómo se
+verificó y los casos en que la IA se equivocó. 🟡 Faltan las partes de Simón, Juan y Federico.
 
 ---
 
