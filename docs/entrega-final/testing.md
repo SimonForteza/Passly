@@ -2,7 +2,7 @@
 
 **Clase 15, Grupo 2.** Desarrollo de Aplicaciones II, UADE, 2.º cuatrimestre 2026.
 **QA designado:** Simón Forteza. **Equipo:** Simón Forteza, Federico Torcini, Juan Segundo Addamo y Lucio Dillon.
-**Corte:** 30/11/2026, rama `main`, tag `v1.0-testing` (commit y run del CI en la parte 4).
+**Corte:** 30/11/2026, rama `main`, tags `v1.0-final` (el que pide el mensaje de la cátedra) y `v1.0-testing` (el del PDF de criterios), sobre el mismo commit (commit y run del CI en la parte 4).
 
 Este documento sigue la estructura de ISO/IEC/IEEE 29119-3 y tiene 8 partes: plan, trazabilidad, casos,
 ejecución, defectos, seguridad, IA y lecciones aprendidas.

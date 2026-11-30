@@ -12,7 +12,7 @@ lo marca como usado. El detalle de los cinco recorridos y qué falta para cada u
 CLAUDE.md §1 ("Visión de producto").
 
 > **Qué falta para aprobar:** [docs/plan-entregas.md](docs/plan-entregas.md). Tiene los
-> requisitos de la 2.ª entrega (**16/11**) y de la entrega final, única (**30/11**, tag `v1.0-testing`),
+> requisitos de la 2.ª entrega (**16/11**) y de la entrega final, única (**30/11**, tag `v1.0-final`),
 > el estado de cada uno y su issue en Linear (PAS-33 a PAS-40 para el 16/11).
 
 ## Estado actual

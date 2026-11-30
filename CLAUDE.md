@@ -19,7 +19,7 @@ Lunes TM, 2.º cuatrimestre 2026).
 
 > **Qué falta y para cuándo: [`docs/plan-entregas.md`](docs/plan-entregas.md)** (actualizado el
 > 14/11 con la consigna nueva del profe: 2.ª entrega **16/11** y **entrega final única el 30/11**,
-> con el tag `v1.0-testing`; la fecha del 07/12 que figuraba antes no existe). Ese archivo manda sobre el cronograma y el checklist de este documento.
+> con el tag `v1.0-final` (y `v1.0-testing`, el nombre del PDF de criterios, sobre el mismo commit); la fecha del 07/12 que figuraba antes no existe). Ese archivo manda sobre el cronograma y el checklist de este documento.
 
 **Lo que se evalúa no es la cantidad de código sino la calidad de las decisiones
 de arquitectura y la capacidad de defenderlas oralmente.** Cada integrante debe
@@ -828,7 +828,7 @@ sobre la anterior. No se puede mostrar menos que en la entrega previa.
 | Obligatoria 1 | **14/09** ✅ | Obligatoria, defensa oral | 3+ componentes andando + 1 stateful/1 stateless + 3 patrones + seguridad por rol + doc 5-8 pág |
 | Checkpoint 2 | **19/10** ✅ | Formativo, no obligatorio | Diagrama SOA + 1 proceso async real + doc funcional + manual de usuario + **prototipo Figma** |
 | **2.ª Entrega Parcial** | **16/11** | Obligatoria, en vivo | Núcleo funcionando: capas, flujo punta a punta, patrones con ADR, **State con 409**, **JWT** + rol, mensajería, primeros tests unitarios, Jira al día, feedback del diseño |
-| **Entrega final** | **30/11** | Única y última entrega: integración completa + testing. G1-G9 eliminatorias + ejes A-E (mín. 4 en cada uno), tag `v1.0-testing` | SOAP (Fault + XXE), REST, mensajería, resiliencia, Idempotency-Key + ETag, Problem Details, **IA vía gateway**, QA designado, CI con cobertura, plan de pruebas, trazabilidad, defectos, manual, ensayo G1-G9 |
+| **Entrega final** | **30/11** | Única y última entrega: integración completa + testing. G1-G9 eliminatorias + ejes A-E (mín. 4 en cada uno), tag `v1.0-final` (y `v1.0-testing`) | SOAP (Fault + XXE), REST, mensajería, resiliencia, Idempotency-Key + ETag, Problem Details, **IA vía gateway**, QA designado, CI con cobertura, plan de pruebas, trazabilidad, defectos, manual, ensayo G1-G9 |
 | Recuperatorio | a confirmar | — | Correcciones marcadas: qué se corrigió y dónde |
 
 **Esta tabla reemplaza a la anterior** (que tenía la Obligatoria 2 el 09/11 y el final el 21/12

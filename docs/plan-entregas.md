@@ -13,7 +13,7 @@
 | Entrega | Fecha | Carácter |
 |---|---|---|
 | 2.ª Entrega Parcial | **16/11** | El núcleo funcionando, en vivo |
-| **Entrega final (única)** | **30/11** | Integración completa y prueba del sistema. G1 a G9 **eliminatorias**, tag `v1.0-testing` |
+| **Entrega final (única)** | **30/11** | Integración completa y prueba del sistema. G1 a G9 **eliminatorias**, tag `v1.0-final` |
 | Recuperatorio | a confirmar | Mostrar qué se corrigió y dónde |
 
 Horarios: el 16/11 va de G1 (13:30) a G13 (16:30), cada 15 minutos. El 30/11 el
@@ -89,7 +89,7 @@ Numeración de `Criterios_Testing_TPO_Clase15.pdf`, sección 2.
 | | Condición | Estado al 30/11 |
 |---|---|---|
 | G1 | Build reproducible desde cero con **un solo comando**, en ≤ 15 min | ✅ clon limpio + `docker compose up`: 7 contenedores sanos en 2 min 45 s; compra, factura AUTORIZADA y mail en Mailpit |
-| G2 | **Tag** de release en `main` antes del turno | ✅ `v1.0-testing` en `main`, sobre el último commit con el CI en verde |
+| G2 | **Tag** de release en `main` antes del turno | ✅ `v1.0-final` en `main` (el mensaje de la cátedra), y `v1.0-testing` (el PDF de criterios) sobre el mismo commit, con el CI en verde |
 | G3 | CI que compila, corre todas las pruebas y el análisis estático, **en verde sobre el tag** | ✅ 9 jobs verdes en `develop`; Quality Gate de SonarCloud aprobado (0 bugs, 0 vulnerabilidades, 0 hotspots) |
 | G4 | Plan, trazabilidad, informe de ejecución y defectos **en Teams** | 🟡 [testing.md](entrega-final/testing.md) completo salvo número de grupo y captura del Quality Gate; falta exportar el PDF y subirlo |
 | G5 | Tablero con cada caso y cada defecto con estado, responsable y HU | ✅ Linear (aceptado por la cátedra): etiquetas `HU-XX`, `Caso de prueba`, `Bug` y severidad (PAS-66) |
