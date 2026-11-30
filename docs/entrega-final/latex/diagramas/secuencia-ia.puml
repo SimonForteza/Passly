@@ -1,0 +1,21 @@
+@startuml secuencia-ia
+!include _estilo.iuml
+title IA a través del gateway propio
+autonumber
+actor Organizador as O
+participant "Asistente\n(backend)" as AS
+participant "ia-gateway\n(Node)" as G
+participant "Proveedor\ndel modelo" as M
+O -> AS : POST /api/asistente/descripciones (rol ORGANIZADOR)
+AS -> G : datos del formulario (conexión 2 s, lectura 5 s)
+G -> G : límite 10 pedidos/min por usuario
+G -> M : prompt de sistema + datos delimitados (corte a 4,5 s)
+M --> G : texto
+G --> AS : descripción
+AS -> AS : ValidadorDeDescripcion\n(sin URL, email, prompt ni > 800 caracteres)
+alt pasa la validación
+  AS --> O : sugerencia (no se guarda sola)
+else sin key, caído, lento, 429 o salida rechazada
+  AS --> O : 503 / 429: "escribí la descripción a mano"
+end
+@enduml

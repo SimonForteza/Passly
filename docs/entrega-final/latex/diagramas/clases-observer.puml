@@ -1,0 +1,43 @@
+@startuml clases-observer
+!include _estilo.iuml
+allowmixing
+title Observer + Transactional Outbox: publicar sin acoplar módulos ni perder mensajes
+left to right direction
+
+package "productores (en la transacción de la compra)" {
+  class ConfirmacionDeCompra
+  class TicketServiceImpl
+  class OrdenPagada <<evento>>
+  class TicketEmitido <<evento>>
+}
+package mensajeria {
+  class Outbox {
+    +registrar(destino, idOrden, evento)
+  }
+  enum Destino {
+    ORDEN_PAGADA (cola)
+    TICKET_EMITIDO (tópico)
+  }
+  class DespachadorDeEventos <<@Scheduled · SKIP LOCKED>>
+}
+queue "cola orden.pagada\n(punto a punto, DLQ)" as cola
+queue "tópico ticket.emitido\n(pub/sub durable)" as topico
+
+package "suscriptores" {
+  class OrdenPagadaListener <<facturacion>>
+  class PrecargaDeTickets <<accesos>>
+  class CorreoDeEntradas <<notificaciones>>
+}
+
+ConfirmacionDeCompra ..> OrdenPagada
+TicketServiceImpl ..> TicketEmitido
+ConfirmacionDeCompra --> Outbox : INSERT, misma transacción
+TicketServiceImpl --> Outbox
+Outbox --> Destino
+DespachadorDeEventos --> Outbox : lee pendientes
+DespachadorDeEventos --> cola
+DespachadorDeEventos --> topico
+cola --> OrdenPagadaListener : un solo consumidor
+topico --> PrecargaDeTickets
+topico --> CorreoDeEntradas
+@enduml

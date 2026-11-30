@@ -19,6 +19,9 @@ export function AppLayout() {
           width: '100%',
         }}
       >
+        {(location.state as { verificacionEnviada?: boolean } | null)?.verificacionEnviada && (
+          <p role="status">Te enviamos un correo para confirmar tu email.</p>
+        )}
         <Outlet key={location.pathname} />
       </main>
     </div>

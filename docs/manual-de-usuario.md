@@ -6,6 +6,9 @@ te corresponde.
 
 > Las capturas son de la app real con datos de ejemplo (Aurora Producciones, Nocturna Live y sus
 > eventos). Los pagos de este entorno son de prueba: **no se cobra dinero real**.
+>
+> **Versión entregable (30/11):** [`entrega-final/Passly_Manual_de_Usuario_Grupo2.pdf`](entrega-final/Passly_Manual_de_Usuario_Grupo2.pdf),
+> armado en LaTeX con capturas nuevas (`entrega-final/latex/manual/`). Este archivo dice lo mismo en Markdown.
 
 **Contenido**
 
@@ -59,7 +62,9 @@ de la productora podés ver su página, con todos sus eventos:
 
    ![Pago](manual/img/05-checkout.png)
 
-5. Listo: aparece **Compra confirmada** con **un código QR por cada entrada**.
+5. Listo: aparece **Compra confirmada** con **un código QR por cada entrada**. Debajo del total ves
+   el estado de tu **factura**: "en trámite", "emitida por AFIP" con su CAE, o el motivo si AFIP la
+   rechaza (tu compra sigue siendo válida). Cuando se emite, te llega un mail con un **comprobante en PDF**.
 
    ![Compra confirmada](manual/img/07-compra-confirmada.png)
 
@@ -85,6 +90,7 @@ volvés a tu compra con las mismas entradas elegidas.
 1. Tocá **Ingresar** y después **Crear una**.
 2. Completá nombre, email y contraseña.
 3. Si venías de un evento, volvés a ese evento con la sesión iniciada.
+4. Te llega un **mail para confirmar tu email**: abrí el enlace.
 
 ![Registro](manual/img/04-registro.png)
 
@@ -248,8 +254,8 @@ También podés validar con la **app Passly Validador** para Android, que usa la
 Está pensada para usarse con el celular en vertical.
 
 1. Instalá la app (te la pasa quien administra Passly).
-2. La primera vez, en **Servidor**, escribí la dirección que te den. La app la recuerda.
-3. Ingresá con tu email y contraseña, elegí el evento y apuntá la cámara al QR.
+2. Ingresá con tu email y contraseña. La app ya sabe a qué servidor conectarse: no hay que configurar nada.
+3. Elegí el evento y apuntá la cámara al QR.
 4. El resultado es el mismo que en la web: **Válido**, **Ya usado**, **Otro evento** o **Inválido**.
    Si la cámara no puede leer el QR, usá el ingreso manual.
 
@@ -280,8 +286,9 @@ y **no se te cobra nada**. Tocá **Volver a elegir entradas** y empezá de nuevo
 
 ### "El pago fue rechazado"
 
-La tarjeta no fue aprobada. **No se te cobró nada** y tus entradas siguen elegidas: revisá los
-datos o probá con otra tarjeta y tocá **Reintentar pago**.
+Aparece el aviso **Pago rechazado**: la tarjeta no fue aprobada. **No se te cobró nada** y tus
+entradas siguen elegidas. Tocá **Probar de nuevo**, revisá los datos o usá otra tarjeta, y tocá
+**Reintentar pago**. Mientras se procesa un pago, el botón muestra una ruedita: no cierres la página.
 
 ![Pago rechazado](manual/img/06-pago-rechazado.png)
 
@@ -314,7 +321,7 @@ No pasa nada: escribí la descripción a mano y guardá el evento igual.
 ### ¿Puedo probar sin gastar dinero?
 
 En este entorno los pagos son de prueba. Usá la tarjeta **4242 4242 4242 4242**, con cualquier
-vencimiento futuro y cualquier código de seguridad.
+vencimiento futuro y cualquier código de seguridad. La **4000 0000 0000 0002** simula un rechazo.
 
 También funcionan las tarjetas de prueba de Mercado Pago. Con ellas, el **titular** decide el
 resultado: **APRO** aprueba el pago y **OTHE** lo rechaza.

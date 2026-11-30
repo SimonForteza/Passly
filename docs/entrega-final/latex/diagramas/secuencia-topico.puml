@@ -1,0 +1,23 @@
+@startuml secuencia-topico
+!include _estilo.iuml
+title Tópico ticket.emitido: un hecho, varios suscriptores
+autonumber
+participant Tickets as K
+database Outbox as O
+participant Despachador as D
+queue "tópico\nticket.emitido" as TO
+participant Accesos as AC
+participant Notificaciones as N
+participant SMTP as S
+K -> O : INSERT TicketEmitido (huellas SHA-256 de los QR)
+D -> TO : publicar
+par suscripción durable de Accesos
+  TO -> AC : entregar
+  AC -> AC : precarga huella + id de evento (ON CONFLICT)
+else suscripción durable de Notificaciones
+  TO -> N : entregar
+  N -> N : registra la entrega (ON CONFLICT)
+  N -> N : encola el mail con un PNG por QR
+  N -> S : envío con reintento creciente
+end
+@enduml

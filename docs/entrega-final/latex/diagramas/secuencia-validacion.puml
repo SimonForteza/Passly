@@ -1,0 +1,27 @@
+@startuml secuencia-validacion
+!include _estilo.iuml
+title Validación en la puerta (app móvil o web /validar)
+autonumber
+actor Validador as VA
+participant "App Validador" as APP
+participant "Accesos\n(@PreAuthorize)" as AC
+participant Productoras as PR
+participant "Tickets" as TK
+database "accesos.validacion" as AU
+VA -> APP : escanea el QR
+APP -> AC : POST /api/accesos/validaciones (JWT, idEvento, contenidoQr)
+AC -> PR : puedeValidarEntradas(usuario, productora del evento)
+alt no es de su productora
+  AC --> APP : 403
+else autorizado
+  AC -> TK : verificar firma HMAC y evento
+  AC -> TK : UPDATE ... SET USADO WHERE estado = EMITIDO
+  AC -> AU : registrar intento (misma transacción)
+  AC --> APP : VÁLIDO | YA_USADO | OTRO_EVENTO | INVÁLIDO
+end
+note right of TK
+  El UPDATE condicional es atómico:
+  dos escaneos simultáneos dan
+  un VÁLIDO y un YA_USADO.
+end note
+@enduml

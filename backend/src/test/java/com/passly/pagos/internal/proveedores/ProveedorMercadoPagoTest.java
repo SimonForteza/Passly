@@ -174,12 +174,19 @@ class ProveedorMercadoPagoTest {
     }
 
     @Test
-    void unaCaidaDeMercadoPagoSaleComoExcepcionParaQueLaResuelvaLaResiliencia() {
+    @ExtendWith(OutputCaptureExtension.class)
+    void unaCaidaDeMercadoPagoMantieneLaExcepcionYRegistraLaEtapa(CapturedOutput salida) {
         esperarToken();
-        mercadoPago.expect(requestTo(API + "/v1/payments")).andRespond(withServerError());
+        mercadoPago.expect(requestTo(API + "/v1/payments"))
+                .andRespond(withServerError().header("X-Request-Id", "mp-prueba-500"));
 
         assertThatThrownBy(() -> proveedor.cobrar(solicitud(MASTERCARD_DE_PRUEBA, "APRO")))
                 .isInstanceOf(HttpServerErrorException.class);
+        assertThat(salida.getOut())
+                .contains("etapa=buscar_medio referencia=" + REFERENCIA + " http=200")
+                .contains("etapa=tokenizar referencia=" + REFERENCIA + " http=201")
+                .containsPattern("etapa=crear_pago referencia=" + REFERENCIA + " http=500 duracion_ms=\\d+ request_id=mp-prueba-500")
+                .doesNotContain(MASTERCARD_DE_PRUEBA, "tok-1", "TEST-token-secreto", "TEST-clave-publica");
     }
 
     @Test

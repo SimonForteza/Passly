@@ -36,6 +36,10 @@ public interface UsuarioService {
      */
     UsuarioDTO registrarUsuario(CrearUsuarioRequest solicitud);
 
+    UsuarioDTO registrarCompradorPublico(CrearUsuarioRequest solicitud);
+
+    boolean confirmarEmail(String token);
+
     /** Solo para flujos internos de alta de productora y aceptación de invitaciones. */
     UsuarioDTO habilitarCapacidad(Long idUsuario, Rol capacidad);
 

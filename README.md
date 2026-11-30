@@ -42,6 +42,11 @@ vuelve a la pantalla de ingreso.
 
 ## Documentación para usuarios y prototipo
 
+**Entrega final (30/11):** [informe final](docs/entrega-final/Passly_Informe_Final_Grupo2.pdf) (15 páginas + anexos,
+con un diagrama de clases por patrón) y [manual de usuario](docs/entrega-final/Passly_Manual_de_Usuario_Grupo2.pdf),
+los dos en LaTeX (`docs/entrega-final/latex/`, se regeneran con `bash docs/entrega-final/latex/compilar.sh`, solo
+Docker). Además: [testing](docs/entrega-final/testing.md) y [declaración de IA](docs/entrega-final/declaracion-ia.md).
+
 - [Manual de usuario](docs/manual-de-usuario.md): cómo comprar, organizar eventos y validar entradas, con capturas.
 - [Documentación funcional](docs/funcional.md): historias de usuario y su estado real.
 - [Prototipo navegable en Figma](https://www.figma.com/proto/aQFl7PEjpuIVy9DjmbPJ3W/Passly?node-id=4-3&starting-point-node-id=4%3A3)

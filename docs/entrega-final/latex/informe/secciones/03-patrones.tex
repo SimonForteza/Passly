@@ -1,0 +1,106 @@
+\chapter{Patrones de diseño aplicados}
+
+La consigna pide al menos tres patrones distintos, aplicados y justificados. Passly usa siete, con un ADR cada uno
+(\cod{docs/adr/}), y cubre las cuatro categorías: GoF estructural (Facade, Adapter), GoF de comportamiento (State,
+Observer, Strategy), de persistencia e integración (DAO, Outbox) y GRASP (Pure Fabrication). De cada uno: qué problema
+resuelve en Passly, dónde está y qué alternativa se descartó.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{3.1cm}p{4.6cm}Lp{1cm}@{}}\toprule
+\cab{Patrón} & \cab{Dónde} & \cab{Qué resuelve} & \cab{ADR} \\\midrule
+Facade & \cod{VentaService} & Una sola operación de compra que orquesta cupo, cobro, emisión y facturación & 003 \\
+Adapter / Port & \cod{PasarelaDePago}, \cod{ClienteAfip}, \cod{ModeloDeLenguaje} & Una interfaz propia por proveedor externo; cambiar de proveedor no toca el negocio & 004 \\
+Strategy & \cod{ProveedorDePago} (mock o Mercado Pago) & Elegir el proveedor de pago por configuración & 004 \\
+DAO & 11 repositorios Spring Data & Desacoplar el negocio de la persistencia & 005 \\
+State & \cod{EstadoDeEvento} & Cada estado del evento decide qué admite; lo inválido da 409 & 006 \\
+Observer + Outbox & cola \cod{orden.pagada}, tópico \cod{ticket.emitido} & Reaccionar a una compra sin acoplar módulos ni perder mensajes & 008, 011 \\
+Pure Fabrication & \cod{ConfirmacionDeCompra} & Límite transaccional propio, con el cobro afuera & 009 \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Facade: \cod{VentaService}}
+
+\textbf{Problema.} Comprar toca cinco componentes: el carrito, el cupo de Eventos, la pasarela de pago, la emisión
+de Tickets y la facturación. Si el controller orquestara eso, la regla de negocio quedaría en la capa web y cada
+cliente (web, invitado, tests) la repetiría.
+\textbf{Solución.} \cod{VentaService} expone operaciones de negocio (\cod{agregarItem}, \cod{confirmarCompra},
+\cod{consultarOrden}) y esconde la orquestación detrás. El controller solo traduce HTTP.
+\textbf{Alternativa descartada.} Un servicio por paso llamado desde el controller: dejaba el orden del cobro y la
+compensación en la capa web.
+\textbf{Costo reconocido.} La compra como invitado entra por \cod{CompraInvitadoService}; comparte la pasarela y la
+confirmación, así que la regla no está duplicada, pero el Facade no es la única puerta.
+
+\figura[0.80]{clases-facade.png}{Facade: el controller ve solo \cod{VentaService}.}
+
+\section{Adapter / Port (y Strategy en la elección del proveedor de pago)}
+
+\textbf{Problema.} Passly habla con tres externos de protocolos incompatibles: una pasarela REST, AFIP por SOAP y un
+modelo de lenguaje por HTTP. Si el negocio conociera esos protocolos, cambiar de proveedor obligaría a tocar Ventas,
+Facturación o el Asistente.
+\textbf{Solución.} Cada módulo define un \textbf{Port}, una interfaz con su propio vocabulario (\cod{PasarelaDePago.cobrar},
+\cod{ClienteAfip.solicitarFacturacion}, \cod{ModeloDeLenguaje.redactarDescripcion}), y un \textbf{Adapter} lo implementa
+con el protocolo real. En Pagos, \cod{ProveedorDePago} es además un \textbf{Strategy}: \cod{ProveedorMock} o
+\cod{ProveedorMercadoPago} se eligen con \cod{PASSLY\_PAGOS\_PROVEEDOR}, sin tocar Ventas.
+\textbf{Evidencia.} Cuando se pasó de la pasarela simulada al \cod{PagoService} real (PAS-29) y después a Mercado Pago
+(PAS-62), \cod{ConfirmacionDeCompra} no cambió.
+\textbf{Costo reconocido.} Hay dos \cod{DatosDeTarjetaDTO} (uno por módulo); no es duplicación sino el contrato de cada
+uno, y solo el Adapter traduce.
+
+\figura[0.92]{clases-adapter.png}{Adapter / Port para los tres proveedores externos.}
+
+\section{DAO: repositorios Spring Data}
+
+\textbf{Problema.} La lógica de negocio no debe depender de SQL ni de cómo se persiste.
+\textbf{Solución.} Cada módulo tiene su capa \cod{internal/datos} con repositorios Spring Data JPA (11 en total) y
+entidades mapeadas a su esquema. El negocio pide \cod{findByProductoraIdOrderByFechaHoraAsc} y no sabe que hay un
+\cod{SELECT}. \cod{TipoEntrada} usa \cod{@Version} (bloqueo optimista) para que dos compras concurrentes no sobrevendan.
+\textbf{Alternativa descartada.} \cod{JdbcTemplate} directo en el servicio: mezclaba SQL con reglas. Se usa solo donde
+hace falta control fino (outbox con \cod{FOR UPDATE SKIP LOCKED}, inserciones idempotentes con \cod{ON CONFLICT}).
+
+\figura[0.55]{clases-dao.png}{DAO en el módulo de eventos (mismo esquema en todos los módulos).}
+
+\section{State: el ciclo de vida del evento}
+
+\textbf{Problema.} Lo que se puede hacer con un evento depende de su estado: un borrador se edita libremente; uno
+publicado solo admite \emph{ampliar} (cupo, tipos de entrada, portada) para no perjudicar a quien ya compró; uno
+cancelado no admite nada y no vende. Con \cod{if (estado == \ldots)} esas reglas quedaban repartidas por la entidad.
+\textbf{Solución.} \cod{Evento} delega cada operación en un objeto \cod{EstadoDeEvento}: una clase por estado
+(\cod{Borrador}, \cod{Publicado}, \cod{Cancelado}) que implementa lo que admite y lanza la excepción que el
+\cod{@RestControllerAdvice} convierte en \textbf{409 Conflict} con ProblemDetail para lo que no admite. La interfaz es
+\cod{sealed} y \cod{EstadoDeEvento.de()} usa un \cod{switch} exhaustivo sin \cod{default}: un estado nuevo
+\textbf{no compila} hasta tener su clase. La columna sigue siendo un enum \cod{STRING}: el objeto de estado no se persiste.
+\textbf{Evidencia.} \cod{MatrizDeEstadosDeEventoTest} (unitario) cubre las 18 combinaciones estado~×~operación y
+\cod{CancelacionDeEventoTest} prueba el 409 contra la API real.
+
+\figura[0.56]{clases-state.png}{State: \cod{Evento} delega en el estado actual.}
+
+\section{Observer con canales y Transactional Outbox}
+
+\textbf{Problema.} Después de una compra hay que facturar, mandar el mail con los QR y precargar la validación, sin que
+Ventas conozca a esos módulos y sin perder el aviso si el broker está caído.
+\textbf{Solución.} Ventas y Tickets publican hechos (\cod{OrdenPagada}, \cod{TicketEmitido}). En vez de mandarlos al
+broker dentro de la transacción, los \textbf{insertan en una tabla outbox} en el mismo commit que la compra (ADR-011);
+\cod{DespachadorDeEventos} los lee cada 2 s y los publica. \cod{orden.pagada} es una \textbf{cola} (una orden se factura
+una sola vez: un consumidor); \cod{ticket.emitido} es un \textbf{tópico} (lo escuchan Accesos y Notificaciones, que no se
+conocen). Los consumidores son idempotentes (\cod{ON CONFLICT}) y lo que falla tres veces va a la \textbf{DLQ}.
+\textbf{Evidencia.} \cod{MensajeriaOutboxIntegrationTest} apaga el broker en medio de una compra: la compra se confirma y
+los dos eventos salen cuando el broker vuelve.
+
+\figura[0.86]{clases-observer.png}{Observer con cola y tópico, detrás de un outbox transaccional.}
+
+\section{Pure Fabrication (GRASP): \cod{ConfirmacionDeCompra}}
+
+\textbf{Problema.} El cobro tiene que quedar \emph{afuera} de la transacción y la confirmación \emph{adentro}. En la misma
+clase no se puede: Spring aplica \cod{@Transactional} con un proxy y una llamada interna no pasa por él.
+\textbf{Solución.} Una clase que no representa un concepto del dominio, inventada para tener el límite transaccional:
+\cod{VentaServiceImpl} cobra y llama a \cod{ConfirmacionDeCompra.confirmar}, que es \cod{@Transactional}. Es el diagrama
+de la sección 3.1.
+
+\section{Componente stateful: \cod{CarritoDeCompra}}
+
+No es un patrón GoF, pero la consigna pide justificarlo. El carrito es \cod{@SessionScope}: el contenedor crea una
+instancia por sesión y llama a \cod{@PostConstruct} y \cod{@PreDestroy}, que quedan en el log como evidencia de que
+Spring decide cuándo nace y cuándo muere. Trade-off declarado: no escala horizontalmente sin sesiones pegadas
+(capítulo 8).
+
+\figura[0.44]{clases-stateful.png}{El carrito vive en la sesión; \cod{VentaServiceImpl} es singleton y recibe un proxy.}

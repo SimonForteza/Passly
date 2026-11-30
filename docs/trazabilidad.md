@@ -40,19 +40,19 @@ Los defectos sí son trabajo: cada uno es un issue con la etiqueta `Bug` (ver [d
 |---|---|---|---|---|
 | HU-01 | [PAS-26](https://linear.app/passly/issue/PAS-26) | 4 de 4 | PAS-12, PAS-17, PAS-47 | — |
 | HU-02 | [PAS-25](https://linear.app/passly/issue/PAS-25) | 4 de 4 | — | — |
-| HU-03 | [PAS-8](https://linear.app/passly/issue/PAS-8) | 9 de 9 | PAS-20, PAS-29, PAS-30, PAS-52, PAS-62 | DEF-001 (PAS-37), DEF-013 (PAS-80), DEF-021 (PAS-87) |
+| HU-03 | [PAS-8](https://linear.app/passly/issue/PAS-8) | 10 de 10 | PAS-20, PAS-29, PAS-30, PAS-52, PAS-62 | DEF-001 (PAS-37), DEF-013 (PAS-80), DEF-021 (PAS-87), DEF-022 (PAS-89) |
 | HU-04 | [PAS-42](https://linear.app/passly/issue/PAS-42) | 7 de 7 | PAS-30 | — |
 | HU-05 | [PAS-15](https://linear.app/passly/issue/PAS-15) | 6 de 6 | PAS-5, PAS-25, PAS-34 | DEF-003 (PAS-70), DEF-006 (PAS-73) |
 | HU-06 | [PAS-18](https://linear.app/passly/issue/PAS-18) | 5 de 5 | PAS-20 | DEF-020 (PAS-86) |
-| HU-07 | [PAS-13](https://linear.app/passly/issue/PAS-13) | 4 de 4 | PAS-16 | DEF-010 (PAS-77), DEF-011 (PAS-78) |
+| HU-07 | [PAS-13](https://linear.app/passly/issue/PAS-13) | 5 de 5 | PAS-16 | DEF-010 (PAS-77), DEF-011 (PAS-78), DEF-016 (PAS-83) |
 | HU-08 | [PAS-19](https://linear.app/passly/issue/PAS-19) | 9 de 9 | PAS-12, PAS-17, PAS-35, PAS-47 | DEF-004 (PAS-71), DEF-011 (PAS-78) |
 | HU-09 | [PAS-25](https://linear.app/passly/issue/PAS-25) | 3 de 3 | — | — |
 | HU-10 | [PAS-43](https://linear.app/passly/issue/PAS-43) | 6 de 6 | PAS-13, PAS-16 | — |
-| HU-11 | [PAS-31](https://linear.app/passly/issue/PAS-31) | 7 de 8 (CP-11-08, con cámara, pendiente) | PAS-20 | — |
+| HU-11 | [PAS-31](https://linear.app/passly/issue/PAS-31) | 8 de 8 (CP-11-08, manual con la app móvil, 30/11) | PAS-20 | — |
 | HU-12 | [PAS-6](https://linear.app/passly/issue/PAS-6) | 4 de 4 | PAS-5, PAS-15, PAS-33 | DEF-003 (PAS-70) |
 | HU-13 | [PAS-41](https://linear.app/passly/issue/PAS-41) | 5 de 5 | PAS-51 | DEF-012 (PAS-79) |
 | HU-14 | [PAS-54](https://linear.app/passly/issue/PAS-54) | 6 de 6 | PAS-35, PAS-37 | DEF-001 (PAS-37), DEF-009 (PAS-76) |
-| HU-15 | [PAS-50](https://linear.app/passly/issue/PAS-50) | 8 de 8 | PAS-32, PAS-51 | DEF-008 (PAS-75), DEF-019 (PAS-88) |
+| HU-15 | [PAS-50](https://linear.app/passly/issue/PAS-50) | 8 de 8 | PAS-32, PAS-51 | DEF-008 (PAS-75), DEF-018 (PAS-85), DEF-019 (PAS-88) |
 | HU-16 | [PAS-57](https://linear.app/passly/issue/PAS-57) | 8 de 8 | — | — |
 
 PAS-25 lleva dos comentarios, uno por HU-02 y otro por HU-09. Los defectos que no son de una historia (DEF-002,

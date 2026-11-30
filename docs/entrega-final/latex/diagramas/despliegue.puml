@@ -1,0 +1,48 @@
+@startuml despliegue
+!include _estilo.iuml
+title Despliegue: Railway + Supabase (y el mismo Compose en local)
+left to right direction
+
+actor Comprador
+actor Organizador
+actor Validador
+
+node "Celular" {
+  [App Validador\n(React Native · Expo)] as app
+}
+node "Navegador" {
+  [App web\n(React + Vite)] as navegador
+}
+
+cloud "Railway (TLS, red privada)" {
+  node "web (nginx)" as web
+  node "backend\nSpring Boot 4.1.3 · Java 21" as backend
+  node "artemis\n(ActiveMQ Artemis, volumen)" as artemis
+  node "afip-mock\n(SOAP + WSDL, TLS)" as afip
+  node "SMTP de prueba" as smtp
+}
+node "Solo en el Compose local\n(no desplegado en Railway)" as local {
+  node "ia-gateway\n(Node 22)" as ia
+}
+database "Supabase\nPostgreSQL 17\n(session pooler :5432)" as db
+cloud "Externos opcionales" {
+  [Mercado Pago (sandbox)] as mp
+  [Brevo (correo piloto)] as brevo
+  [Proveedor del modelo de IA] as llm
+}
+
+Comprador --> navegador
+Organizador --> navegador
+Validador --> app
+navegador --> web : HTTPS
+app --> web : HTTPS /api (JWT)
+web --> backend : /api (proxy)
+backend --> db : JDBC (Flyway)
+backend --> artemis : JMS (cola y tópico)
+backend --> afip : SOAP
+backend --> smtp : SMTP
+backend ..> ia : HTTP (en Railway la IA\nresponde con fallback 503)
+backend ..> mp : REST (si se activa)
+backend ..> brevo : HTTPS (si se activa)
+ia ..> llm : HTTPS (con API key)
+@enduml

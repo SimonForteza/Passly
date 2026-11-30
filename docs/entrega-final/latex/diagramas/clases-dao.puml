@@ -1,0 +1,32 @@
+@startuml clases-dao
+!include _estilo.iuml
+allowmixing
+title DAO: el negocio habla con un repositorio, no con la base
+
+package "eventos.internal.negocio" {
+  class EventoServiceImpl
+}
+package "eventos.internal.datos" {
+  interface "JpaRepository<Evento, Long>" as JpaRepository <<Spring Data>>
+  interface EventoRepository <<DAO>> {
+    +findByEstadoOrderByFechaHoraAsc(estado): List<Evento>
+    +findByProductoraIdOrderByFechaHoraAsc(id): List<Evento>
+    +findByTipoEntradaId(idTipoEntrada): Optional<Evento>
+  }
+  class Evento <<@Entity · schema eventos>>
+  class TipoEntrada <<@Entity · @Version>>
+}
+database "PostgreSQL\nesquema eventos" as db
+
+EventoServiceImpl --> EventoRepository
+JpaRepository <|-- EventoRepository
+EventoRepository ..> Evento
+Evento "1" *-- "1..*" TipoEntrada
+EventoRepository ..> db : SQL generado por Hibernate
+
+note right of EventoRepository
+  Mismo esquema en los 11 repositorios.
+  Las entidades no salen del módulo:
+  las fronteras se cruzan con DTO.
+end note
+@enduml

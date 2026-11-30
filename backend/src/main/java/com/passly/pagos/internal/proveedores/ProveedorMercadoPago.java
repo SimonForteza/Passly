@@ -11,16 +11,21 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 /**
  * Adapter de {@link ProveedorDePago} contra la API de <b>Mercado Pago</b>, pensado para su
@@ -74,6 +79,7 @@ class ProveedorMercadoPago implements ProveedorDePago {
     private static final Logger log = LoggerFactory.getLogger(ProveedorMercadoPago.class);
     private static final String APROBADO = "approved";
     private static final String TIPO_DE_DOCUMENTO = "DNI";
+    private static final Pattern IDENTIFICADOR_DE_TRAZA = Pattern.compile("[A-Za-z0-9._:-]{1,128}");
     /** Pagador por defecto del sandbox (DEF-021): un email comun, no uno de {@code @testuser.com}. */
     static final String EMAIL_DEL_PAGADOR = "passly-comprador-prueba@example.com";
 
@@ -139,16 +145,17 @@ class ProveedorMercadoPago implements ProveedorDePago {
     @Override
     public Cobro cobrar(SolicitudDeCobroDTO solicitud) {
         DatosDeTarjetaDTO tarjeta = solicitud.tarjeta();
+        String referencia = solicitud.referencia();
         PagoMp pago;
         try {
-            String marca = medioDePago(tarjeta.numero());
+            String marca = medioDePago(tarjeta.numero(), referencia);
             if (marca == null) {
                 log.info("Cobro {} rechazado: Mercado Pago no tiene un medio de pago para ese BIN",
                         solicitud.referencia());
                 return rechazado("mp-medio-no-soportado");
             }
-            String token = tokenizar(tarjeta);
-            pago = api.post()
+            String token = tokenizar(tarjeta, referencia);
+            pago = conTraza("crear_pago", referencia, () -> api.post()
                     .uri("/v1/payments")
                     .header("X-Idempotency-Key", solicitud.referencia())
                     .body(new PedidoDePago(
@@ -161,7 +168,7 @@ class ProveedorMercadoPago implements ProveedorDePago {
                             solicitud.referencia(),
                             true))
                     .retrieve()
-                    .body(PagoMp.class);
+                    .toEntity(PagoMp.class));
         } catch (HttpClientErrorException.BadRequest datosInvalidos) {
             log.warn("Cobro {} rechazado: Mercado Pago respondio 400 ({})", solicitud.referencia(),
                     motivo(datosInvalidos));
@@ -192,16 +199,16 @@ class ProveedorMercadoPago implements ProveedorDePago {
         return "mercadopago";
     }
 
-    private String tokenizar(DatosDeTarjetaDTO tarjeta) {
+    private String tokenizar(DatosDeTarjetaDTO tarjeta, String referencia) {
         // Validado por DatosDeTarjetaDTO: MM/AA.
         int mes = Integer.parseInt(tarjeta.vencimiento().substring(0, 2));
         int anio = 2000 + Integer.parseInt(tarjeta.vencimiento().substring(3, 5));
-        TokenMp token = api.post()
+        TokenMp token = conTraza("tokenizar", referencia, () -> api.post()
                 .uri(uri -> uri.path("/v1/card_tokens").queryParam("public_key", publicKey).build())
                 .body(new PedidoDeToken(tarjeta.numero(), mes, anio, tarjeta.codigoSeguridad(),
                         new Titular(tarjeta.titular(), documento())))
                 .retrieve()
-                .body(TokenMp.class);
+                .toEntity(TokenMp.class));
         return token.id();
     }
 
@@ -212,18 +219,44 @@ class ProveedorMercadoPago implements ProveedorDePago {
      *
      * @return {@code null} si Mercado Pago no tiene un medio de pago para ese BIN
      */
-    private String medioDePago(String numero) {
-        MediosDePagoMp medios = api.get()
+    private String medioDePago(String numero, String referencia) {
+        MediosDePagoMp medios = conTraza("buscar_medio", referencia, () -> api.get()
                 .uri(uri -> uri.path("/v1/payment_methods/search")
                         .queryParam("public_key", publicKey)
                         .queryParam("bins", numero.substring(0, 6))
                         .build())
                 .retrieve()
-                .body(MediosDePagoMp.class);
+                .toEntity(MediosDePagoMp.class));
         if (medios == null || medios.results() == null || medios.results().isEmpty()) {
             return null;
         }
         return medios.results().getFirst().id();
+    }
+
+    private static <T> T conTraza(String etapa, String referencia, Supplier<ResponseEntity<T>> llamar) {
+        long inicio = System.nanoTime();
+        try {
+            ResponseEntity<T> respuesta = llamar.get();
+            registrarTraza(etapa, referencia, respuesta.getStatusCode().value(), respuesta.getHeaders(), inicio);
+            return respuesta.getBody();
+        } catch (RestClientResponseException error) {
+            registrarTraza(etapa, referencia, error.getStatusCode().value(), error.getResponseHeaders(), inicio);
+            throw error;
+        } catch (ResourceAccessException error) {
+            registrarTraza(etapa, referencia, "sin_respuesta", null, inicio);
+            throw error;
+        }
+    }
+
+    private static void registrarTraza(String etapa, String referencia, Object estado, HttpHeaders headers, long inicio) {
+        String requestId = headers == null ? null : headers.getFirst("X-Request-Id");
+        log.info("Traza Mercado Pago: etapa={} referencia={} http={} duracion_ms={} request_id={}",
+                etapa, identificadorDeTraza(referencia), estado, Duration.ofNanos(System.nanoTime() - inicio).toMillis(),
+                identificadorDeTraza(requestId));
+    }
+
+    private static String identificadorDeTraza(String valor) {
+        return valor != null && IDENTIFICADOR_DE_TRAZA.matcher(valor).matches() ? valor : "-";
     }
 
     /**

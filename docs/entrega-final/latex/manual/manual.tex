@@ -1,0 +1,381 @@
+\documentclass[fontsize=11pt,a4paper,oneside,parskip=half-,numbers=noenddot]{scrreprt}
+\usepackage{../comun/passly}
+\graphicspath{{../capturas/}}
+\documentopassly{Manual de usuario}
+\hypersetup{pdftitle={Passly: manual de usuario},pdfauthor={Grupo 2}}
+
+% Captura de pantalla con marco suave
+\newcommand{\captura}[3][0.9]{%
+  \begin{figure}[H]\centering
+  \fcolorbox{grissuave!60}{white}{\includegraphics[width=#1\linewidth,height=0.42\textheight,keepaspectratio]{#2}}
+  \caption{#3}\end{figure}}
+% Dos capturas de celular, una al lado de la otra
+\newcommand{\dosceluares}[4]{%
+  \begin{figure}[H]\centering
+  \begin{minipage}{0.4\linewidth}\centering\fcolorbox{grissuave!60}{white}{\includegraphics[height=0.36\textheight]{#1}}\par\small #2\end{minipage}\hfill
+  \begin{minipage}{0.4\linewidth}\centering\fcolorbox{grissuave!60}{white}{\includegraphics[height=0.36\textheight]{#3}}\par\small #4\end{minipage}
+  \end{figure}}
+\newcommand{\boton}[1]{\colorbox{tinte}{\textbf{\color{passlyoscuro}#1}}}
+
+\begin{document}
+
+\begin{titlepage}
+\newgeometry{top=2.4cm,bottom=2.4cm,left=2.4cm,right=2.4cm}
+{\color{grissuave}\small Desarrollo de Aplicaciones II · Grupo 2 · 30/11/2026\par}
+\vspace{4cm}
+{\fontsize{54}{54}\selectfont\bfseries\color{passly}PASSLY\par}
+\vspace{0.4cm}
+{\LARGE\bfseries\color{passlyoscuro}Manual de usuario\par}
+\vspace{0.3cm}
+{\large\color{gristexto}Cómo comprar entradas, organizar eventos y controlar el ingreso\par}
+\vspace{2cm}
+\begin{tabular}{@{}>{\leavevmode\color{grissuave}}p{3.2cm}p{11cm}@{}}
+Para quién & Personas que compran, productoras que organizan, validadores en la puerta y administradores \\
+Dónde & \url{https://web-production-1548baed.up.railway.app} (web) y la app \textbf{Passly Validador} (Android) \\
+Equipo & Simón Forteza, Federico Torcini, Juan Segundo Addamo y Lucio Dillon \\
+\end{tabular}
+\vfill
+\begin{consejo}[Antes de empezar]
+Las capturas son de la app real con datos de ejemplo. En este entorno \textbf{los pagos son de prueba: no se cobra
+dinero real}. Para probar, usá la tarjeta \textbf{4242 4242 4242 4242}, con cualquier vencimiento futuro y cualquier
+código de seguridad.
+\end{consejo}
+\restoregeometry
+\end{titlepage}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+
+% =====================================================================
+\chapter{Primeros pasos}
+
+Passly sirve para \textbf{comprar entradas} a eventos y para que las \textbf{productoras} los publiquen y controlen
+el ingreso. Cada entrada que comprás trae un \textbf{código QR}: lo mostrás en la puerta y el personal lo escanea.
+Cada QR sirve para entrar \textbf{una sola vez}.
+
+Este manual tiene un capítulo por tipo de usuario. Buscá el tuyo:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{4.2cm}L@{}}\toprule
+\cab{Si querés\ldots} & \cab{Leé} \\\midrule
+Comprar entradas & Capítulo 2 \\
+Organizar eventos con tu productora & Capítulo 3 \\
+Controlar el ingreso en la puerta & Capítulo 4 \\
+Dar de alta cuentas especiales (administración) & Capítulo 5 \\
+Resolver un problema & Capítulo 6 \\\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{La barra de arriba}
+
+\begin{itemize}
+  \item \textbf{Eventos}: la cartelera con todo lo que está a la venta.
+  \item \textbf{Mis entradas}: tus compras y tus QR.
+  \item \textbf{Organizar eventos} o \textbf{Panel de organización}: para productoras.
+  \item \textbf{Tema}: luna (oscuro) o sol (claro). La pantalla cambia en el momento y Passly lo recuerda en ese navegador.
+  \item \textbf{Carrito} (ícono): muestra cuántas entradas elegiste, en un globito rojo.
+  \item \textbf{Tu nombre}: tu perfil y \textbf{Salir}.
+\end{itemize}
+
+\captura[0.95]{01-cartelera.png}{La cartelera. Arriba a la derecha: tema, carrito e ingreso.}
+
+\section{Crear una cuenta e ingresar}
+
+\begin{enumerate}
+  \item Tocá \boton{Ingresar} y después \textbf{Crear una}.
+  \item Completá nombre, email y contraseña (al menos 8 caracteres) y tocá \boton{Crear cuenta}.
+  \item Quedás con la sesión iniciada. Te llega un \textbf{mail para confirmar tu email}: abrí el enlace.
+  \item Si venías de un evento, volvés a ese mismo evento.
+\end{enumerate}
+
+\captura[0.7]{02-registro.png}{Crear cuenta.}
+
+\begin{consejo}[Comprar sin cuenta]
+No hace falta tener cuenta para comprar: podés comprar como invitado (sección 2.4).
+\end{consejo}
+
+\section{Usar Passly en el celular}
+
+La web se adapta al celular. Las opciones de la barra quedan en \boton{Menú}; el tema, el carrito y tu cuenta siguen
+visibles arriba.
+
+\dosceluares{10-celular-cartelera.png}{Cartelera en el celular}{11-celular-menu.png}{Menú abierto}
+
+\captura[0.85]{09-tema-claro.png}{El tema claro (el sol, en la barra).}
+
+% =====================================================================
+\chapter{Para quien compra entradas}
+
+\section{Encontrar un evento}
+
+\begin{enumerate}
+  \item La pantalla inicial es la \textbf{cartelera}, con los próximos eventos de todas las productoras.
+  \item Escribí el nombre o el lugar en \textbf{Buscar}, o filtrá por fecha (Esta semana, Este mes, Próximo mes).
+  \item Tocá la tarjeta del evento que te interese.
+\end{enumerate}
+Si te pasaron el \textbf{link} de un evento, al abrirlo llegás directo a su página. Desde el nombre de la productora
+ves todos sus eventos.
+
+\section{Elegir entradas y pagar}
+
+\begin{enumerate}
+  \item En la página del evento, usá \textbf{+} y \textbf{–} para elegir cuántas entradas querés de cada tipo
+        (por ejemplo, General o VIP). A la derecha ves el total.
+  \item Tocá \boton{Continuar al pago}. Si no ingresaste, el botón dice \textbf{Continuar como invitado}.
+\end{enumerate}
+
+\captura[0.95]{03-detalle-evento.png}{Elegir entradas. El carrito de arriba muestra cuántas llevás.}
+
+\begin{enumerate}[resume]
+  \item En \textbf{Datos y pago}, revisá el resumen y completá la tarjeta: número, titular, vencimiento y código
+        de seguridad.
+  \item Tocá \boton{Pagar}. Arriba ves cuánto tiempo te queda: \textbf{tenés 5 minutos} para pagar. Mientras se
+        procesa el pago, el botón muestra una ruedita: no cierres la página.
+\end{enumerate}
+
+\captura[0.95]{04-checkout.png}{Datos y pago.}
+
+\begin{atencion}[Elegir no es reservar]
+Elegir entradas no las reserva. Si se agotan mientras pagás, la compra no se confirma y no se te cobra.
+\end{atencion}
+
+\section{Si el pago es rechazado}
+
+Si la tarjeta no es aprobada, aparece el aviso \textbf{Pago rechazado}. \textbf{No se te cobró nada} y tus entradas
+siguen elegidas. Tocá \boton{Probar de nuevo}, revisá los datos o usá otra tarjeta, y tocá \boton{Reintentar pago}.
+
+\captura[0.9]{05-pago-rechazado.png}{Pago rechazado: seguís en el pago, con tus entradas.}
+
+\section{Compra confirmada}
+
+Cuando el pago sale bien, ves \textbf{Compra confirmada} con \textbf{un código QR por cada entrada}. Debajo del total
+ves el estado de tu \textbf{factura}:
+\begin{itemize}
+  \item \textbf{Factura en trámite}: AFIP todavía no la emitió. No tenés que hacer nada.
+  \item \textbf{Factura emitida por AFIP} con su número de CAE.
+  \item Si AFIP la rechaza, lo dice con el motivo. \textbf{Tu compra y tus entradas siguen siendo válidas.}
+\end{itemize}
+
+\captura[0.95]{06-compra-confirmada.png}{Compra confirmada, con la factura en trámite.}
+\captura[0.75]{07-detalle-orden-factura.png}{Unos segundos después: factura emitida por AFIP, con su CAE.}
+
+\section{Comprar sin crear una cuenta}
+
+\begin{enumerate}
+  \item Elegí tus entradas y tocá \boton{Continuar como invitado}.
+  \item Completá tu \textbf{nombre} y tu \textbf{email}, y la tarjeta.
+  \item Al pagar ves tus entradas y te llega un \textbf{mail con un enlace privado} a tu compra. Guardalo: es la forma de
+        volver a ver tus QR.
+\end{enumerate}
+¿Preferís tu cuenta? Tocá \textbf{Ingresar y continuar con mi cuenta}: volvés al pago con las mismas entradas.
+
+\section{Mis entradas y los QR}
+
+\begin{enumerate}
+  \item Tocá \textbf{Mis entradas}. Tus compras están en \textbf{Próximas} y \textbf{Pasadas}.
+  \item Tocá \boton{Ver detalle}: ves las entradas de ese evento, con su QR y el estado de la factura.
+  \item Con \textbf{Descargar QR} guardás cada QR como imagen.
+  \item En la puerta, \textbf{mostrá un QR por persona}.
+\end{enumerate}
+
+\captura[0.9]{08-mis-entradas.png}{Mis entradas.}
+
+\section{Los mails que te llegan}
+
+\begin{itemize}
+  \item \textbf{Tus entradas}: con una imagen de QR por entrada (compra con cuenta) o con el enlace privado (invitado).
+  \item \textbf{Tu comprobante}: cuando AFIP autoriza la factura, un PDF de comprobante de la compra.
+  \item \textbf{Confirmá tu email}: al crear la cuenta.
+  \item \textbf{Se canceló el evento}: si la productora lo cancela.
+\end{itemize}
+
+\captura[0.85]{12-mail-entradas.png}{Mail con las entradas: nombre, fecha y lugar del evento, y un QR por entrada.}
+\captura[0.85]{13-mail-comprobante.png}{Mail con el comprobante en PDF.}
+
+\section{Si cancelan un evento al que vas}
+
+Te llega un mail que lo avisa, con el nombre, la fecha, el lugar y tu número de orden. El evento sale de la cartelera
+y su enlace muestra que fue cancelado. \textbf{Passly no devuelve el dinero}: para el reintegro, comunicate con la
+productora.
+
+% =====================================================================
+\chapter{Para quien organiza eventos}
+
+\section{Crear tu productora}
+
+\begin{enumerate}
+  \item Tocá \boton{Organizar eventos} y \boton{Crear mi productora}. Si no tenés cuenta, primero creala.
+  \item Completá el \textbf{nombre comercial}. CUIT, descripción y logo son opcionales (un CUIT no puede repetirse).
+  \item Quedás como \textbf{dueño} y entrás a tu panel. Si trabajás en varias productoras, elegís en cuál desde
+        \textbf{Mis productoras}.
+\end{enumerate}
+
+\captura[0.9]{14-mis-productoras.png}{Mis productoras.}
+
+\section{Crear un evento}
+
+\begin{enumerate}
+  \item En el panel, entrá a \textbf{Eventos} y tocá \boton{Crear evento}.
+  \item Completá nombre, descripción, fecha, hora y lugar.
+  \item Agregá al menos un \textbf{tipo de entrada}, con nombre, precio y cupo (cuántas hay).
+  \item Si querés, subí la \textbf{portada}: JPG, PNG o WebP de hasta 2 MB (ideal 1080 × 1350, vertical).
+  \item Tocá \boton{Guardar borrador}. El evento queda guardado pero \textbf{todavía no se ve en la cartelera}.
+\end{enumerate}
+
+\captura[0.72]{16-crear-evento.png}{Crear evento. Si el asistente de IA no está disponible, te avisa y escribís la descripción vos.}
+
+\textbf{¿No sabés qué poner en la descripción?} Escribí el nombre (y algunas ideas) y tocá
+\boton{Sugerir descripción con IA}. La propuesta aparece aparte: \textbf{Usar esta descripción} la pasa al campo y
+\textbf{Descartar} la borra. Nunca se guarda sola: revisala antes de guardar.
+
+\captura[0.7]{26-sugerencia-ia.png}{Una sugerencia del asistente (en la captura, con un proveedor de IA de prueba).}
+
+\section{Revisar y publicar}
+
+\begin{enumerate}
+  \item En \textbf{Eventos} ves tus borradores y publicados. Abrí el borrador con \boton{Gestionar evento}.
+  \item Podés \textbf{Editar evento} las veces que quieras o mirar la \textbf{Vista previa}.
+  \item Tocá \boton{Revisar y publicar} y después \boton{Publicar evento}. Desde ese momento aparece en la cartelera.
+\end{enumerate}
+
+\captura[0.9]{15-eventos-de-productora.png}{Los eventos de la productora.}
+
+\begin{atencion}[Después de publicar]
+Ya no podés cambiar nombre, fecha, lugar ni los tipos de entrada existentes, para no perjudicar a quien ya compró.
+\textbf{Sí podés} sumar cupo, agregar tipos de entrada nuevos y cambiar la portada.
+\end{atencion}
+
+\section{Compartir el link y gestionar un evento publicado}
+
+En la gestión del evento publicado tenés \boton{Copiar enlace público}: pegalo en Instagram, WhatsApp o un mail.
+Quien lo abra llega directo a la compra. Desde ahí también ves cuántas entradas quedan de cada tipo.
+
+\captura[0.85]{17-gestion-evento.png}{Gestión de un evento publicado.}
+
+\section{Sumar personas a tu productora}
+
+Solo el \textbf{dueño} puede invitar. En \textbf{Equipo}, escribí el email y elegí la tarea:
+\textbf{Staff} (crea, edita y publica eventos) o \textbf{Validador} (solo controla el ingreso). Tocá
+\boton{Enviar invitación}: le llega un mail con un enlace que dura \textbf{siete días}, y la persona acepta ingresando
+con la cuenta de ese mismo email.
+
+\captura[0.8]{18-equipo.png}{Equipo: invitar e integrantes.}
+
+\section{Cancelar un evento}
+
+En la gestión del evento, tocá \boton{Cancelar evento} y confirmá. \textbf{No se puede deshacer.} El evento sale de la
+cartelera, no se venden más entradas y \textbf{cada persona que compró recibe un mail}. Los reintegros los resuelve la
+productora.
+
+% =====================================================================
+\chapter{Para quien controla el ingreso}
+
+Podés validar con la \textbf{app Passly Validador} (recomendado) o desde la web, en \textbf{Validar entradas}. Solo
+podés validar eventos de las productoras que te invitaron como validador o staff.
+
+\section{Con la app del celular}
+
+\begin{enumerate}
+  \item Instalá la app \textbf{Passly Validador} (te la pasa quien administra Passly).
+  \item Ingresá con tu \textbf{email y contraseña}. La app ya sabe a qué servidor conectarse: no hay que configurar nada.
+  \item Elegí el \textbf{evento} que estás controlando.
+  \item Apuntá la cámara al QR. Si la cámara no puede leerlo, usá el ingreso manual.
+\end{enumerate}
+
+\dosceluares{24-app-ingreso.png}{Ingreso: solo email y contraseña}{25-app-eventos.png}{Elegir el evento}
+
+\section{Desde la web}
+
+\begin{enumerate}
+  \item Ingresá y tocá \textbf{Validar entradas}.
+  \item Elegí el \textbf{evento}, tocá \boton{Activar cámara} y apuntá al QR. Si la cámara no anda, pegá el contenido de la
+        entrada en \textbf{Ingreso manual del QR} y tocá \boton{Validar entrada}.
+\end{enumerate}
+
+\section{Qué significa cada resultado}
+
+\begin{figure}[H]\centering
+\begin{minipage}{0.24\linewidth}\centering\includegraphics[width=\linewidth]{20-validar-valido.png}\end{minipage}\hfill
+\begin{minipage}{0.24\linewidth}\centering\includegraphics[width=\linewidth]{21-validar-ya-usado.png}\end{minipage}\hfill
+\begin{minipage}{0.24\linewidth}\centering\includegraphics[width=\linewidth]{22-validar-invalido.png}\end{minipage}\hfill
+\begin{minipage}{0.24\linewidth}\centering\includegraphics[width=\linewidth]{19-validar-inicio.png}\end{minipage}
+\caption{Válido, ya usado, inválido y la pantalla de inicio, en el celular.}
+\end{figure}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}p{2.6cm}Lp{3.4cm}@{}}\toprule
+\cab{Resultado} & \cab{Qué significa} & \cab{Qué hacer} \\\midrule
+\textcolor{exito}{\textbf{Válido}} & La entrada es correcta y es la primera vez que se usa & Dejar pasar \\
+\textcolor{aviso}{\textbf{Ya usado}} & Esa entrada ya entró, a la hora que indica & No dejar pasar \\
+\textcolor{passly}{\textbf{Inválido}} & El QR no es una entrada de Passly o fue modificado & No dejar pasar \\
+\textbf{Otro evento} & La entrada es real pero de otra fiesta & Revisar el evento elegido \\\bottomrule
+\end{tabularx}
+\end{center}
+A los 3 segundos la pantalla vuelve a escanear sola; también podés tocar \boton{Validar siguiente entrada}.
+
+% =====================================================================
+\chapter{Para el administrador}
+
+El administrador da de alta cuentas con permisos especiales (las de comprador las crea cada persona).
+\begin{enumerate}
+  \item Ingresá y abrí tu nombre en la barra: \textbf{Mi perfil}.
+  \item En \textbf{Alta de usuario (admin)}, completá nombre, email y contraseña, y elegí el rol: organizador, validador
+        o administrador.
+  \item Tocá \boton{Crear usuario}.
+\end{enumerate}
+
+\captura[0.8]{23-admin-alta-usuarios.png}{Alta de usuarios con rol.}
+
+% =====================================================================
+\chapter{Problemas frecuentes}
+
+\section*{``Tu carrito venció''}
+Tenés \textbf{5 minutos} desde que elegís las entradas para pagar. Si pasan, la selección se descarta y \textbf{no se
+te cobra nada}. Tocá \textbf{Volver a elegir entradas}.
+
+\section*{``Pago rechazado''}
+La tarjeta no fue aprobada y no se te cobró nada. Probá de nuevo con otros datos (sección 2.3).
+
+\section*{El pago no responde}
+Si el servicio de pagos no contesta, Passly avisa que no está disponible a los pocos segundos. No se crea ninguna
+compra: esperá unos minutos y volvé a intentar.
+
+\section*{``Demasiados intentos'' al ingresar}
+Después de varios intentos fallidos, Passly bloquea el ingreso unos minutos para proteger tu cuenta. Esperá y probá de
+nuevo con la contraseña correcta.
+
+\section*{``Tu sesión venció''}
+Por seguridad, la sesión dura unas horas. Volvé a ingresar: Passly te lleva a donde estabas.
+
+\section*{En la puerta me dicen ``Ya usado''}
+Cada QR sirve una sola vez. Si compraste varias entradas, cada persona muestra \textbf{su} QR. Si nunca entraste y
+aparece ``Ya usado'', alguien usó una copia: contactá a la productora con tu número de orden.
+
+\section*{No me llegó el mail de la compra}
+Revisá spam. Si compraste como invitado, entrá a \textbf{Mis entradas} sin iniciar sesión, poné el número de orden y el
+email de la compra, y pedí un enlace nuevo (el anterior deja de funcionar).
+
+\section*{No me llega la invitación a una productora}
+Pedile al dueño que revise el email en \textbf{Equipo} y la reenvíe. Para aceptarla tenés que ingresar con una cuenta de
+\textbf{ese mismo email}.
+
+\section*{El asistente de IA no sugiere nada}
+Si aparece ``No pudimos sugerir una descripción'', el asistente no está disponible en ese momento. Escribí la
+descripción a mano y guardá el evento igual.
+
+\section*{La cámara no lee el QR}
+Usá el ingreso manual: pegá el contenido de la entrada (empieza con \cod{PASSLY:v1:}) y tocá \textbf{Validar entrada}.
+
+\section*{Cuentas para probar}
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}\toprule
+\cab{Rol} & \cab{Email} & \cab{Contraseña} \\\midrule
+Comprador & \cod{comprador@passly.test} & \cod{passly1234} \\
+Organizador & \cod{organizador@passly.test} & \cod{passly1234} \\
+Validador & \cod{validador@passly.test} & \cod{passly1234} \\
+Administrador & \cod{admin@passly.test} & \cod{passly1234} \\\bottomrule
+\end{tabular}
+\end{center}
+Tarjeta aprobada: \textbf{4242 4242 4242 4242}. Tarjeta que se rechaza: \textbf{4000 0000 0000 0002}. Cualquier
+vencimiento futuro y cualquier código de seguridad.
+
+\end{document}

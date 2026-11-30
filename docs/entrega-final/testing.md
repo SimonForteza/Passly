@@ -242,7 +242,7 @@ significa que no hay ningún defecto registrado para ese criterio ([defectos.md]
 | C5 · Dos validadores a la vez | CP-11-05 | `AccesosIntegrationTest.dosValidadoresConcurrentesSoloPermitenUnIngreso` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C6 · Quién puede validar | CP-11-06 | `AccesosIntegrationTest.rolYProductoraSeVerificanAntesDeConsumir`<br>`AccesoServiceImplTest.quienNoEsMiembroDeLaProductoraNoValidaNiDejaRastro` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C7 · Evento no publicado | CP-11-07 | `AccesoServiceImplTest.unEventoNoPublicadoNoAdmiteIngresos` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
-| C8 · Escaneo con la cámara | CP-11-08 | No tiene (caso manual) | No ejecutado | Requiere un dispositivo con cámara | — |
+| C8 · Escaneo con la cámara | CP-11-08 | No tiene (caso manual) | PASÓ | Manual, 30/11: app móvil (APK de release) contra Railway; la misma entrada dio VÁLIDO y después YA USADO. Ejecutó Simón Forteza. `docs/evidencia/README.md`, sección 4 | — |
 
 ### HU-12 · Dar de alta cuentas con permisos especiales
 
@@ -615,12 +615,13 @@ los tests o al entorno de desarrollo). Prioridad: P1 (bloquea la entrega) a P3.
 | DEF-019 | [PAS-88](https://linear.app/passly/issue/PAS-88) | Mayor | P2 | HU-15 | El comprador no veía el resultado de su factura de AFIP | **Esperado:** el detalle de la orden dice si la factura está emitida (CAE), en trámite o rechazada (motivo). **Obtenido:** el resultado solo estaba en `facturacion.factura` | Revisión de la integración SOAP contra la consigna | Cerrado (30/11) | El flujo asincrónico terminaba en la persistencia de la factura; nadie cerró el recorrido hasta el usuario |
 | DEF-020 | [PAS-86](https://linear.app/passly/issue/PAS-86) | Menor | P3 | HU-06 | "Ver detalle" de un evento en Mis entradas mostraba las entradas de toda la orden | **Esperado:** solo las entradas y el subtotal de ese evento. **Obtenido:** los QR y el total de todos los eventos de la compra | Prueba en el navegador | Cerrado (30/11) | La lista arma una tarjeta por evento, pero el enlace de todas apuntaba a la orden entera, sin decir qué evento |
 | DEF-021 | [PAS-87](https://linear.app/passly/issue/PAS-87) | Menor | P3 | HU-03 | Con Mercado Pago activo, todo pago daba 402 | **Esperado:** `APRO` aprobado en el sandbox. **Obtenido:** 402 con cualquier titular. **Workaround:** definir `PASSLY_MERCADOPAGO_EMAIL_PAGADOR` | Primera compra real contra el sandbox (PAS-62) | Cerrado (30/11) | El pagador por defecto era un `@testuser.com` que el sandbox rechaza ("Invalid users involved"); los tests usaban un servidor simulado, que no lo valida |
+| DEF-022 | [PAS-89](https://linear.app/passly/issue/PAS-89) | Menor | P3 | HU-03 | Un pago rechazado no tenía pantalla propia y durante el cobro no había indicador de espera | **Esperado:** aviso claro sin salir del checkout y con el carrito intacto. **Obtenido:** una línea de texto; el botón solo decía "Procesando…" | Prueba en el navegador contra Railway | Cerrado (30/11) | El 402 se mostraba como un error más del resumen; no había un estado de pantalla para el rechazo ni para la espera |
 
 **Pasos para reproducir y evidencia** de cada uno: `docs/defectos.md` y el issue de Linear.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
 
 **Abiertos: 1**, Menor y con workaround: DEF-014 (dos tests fallan con Java 25; el producto, la imagen y el CI
-usan Java 21). **Bloqueantes, Críticos o Mayores abiertos: 0.** De los 21, DEF-015 a DEF-018 los encontraron las
+usan Java 21). **Bloqueantes, Críticos o Mayores abiertos: 0.** De los 22, DEF-015 a DEF-018 los encontraron las
 pruebas de contrato agregadas el 30/11 (Schemathesis y la validación contra el WSDL). En Linear: filtro `Label = Bug` y `Status ≠ Done`.
 
 ---

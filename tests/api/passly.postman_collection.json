@@ -307,6 +307,86 @@
           }
         },
         {
+          "name": "POST /api/usuarios/verificar-email · 204 confirma el email con el enlace recibido",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const mailpit = pm.environment.get('mailpitUrl');",
+                  "const para = pm.collectionVariables.get('email_duenio');",
+                  "const buscar = (intentos) => pm.sendRequest(mailpit + '/api/v1/search?query=' + encodeURIComponent('to:' + para), (error, respuesta) => {",
+                  "  const correos = error ? [] : respuesta.json().messages;",
+                  "  const correo = correos.find(({Subject}) => Subject === 'Confirmá tu email en Passly');",
+                  "  if (!correo) {",
+                  "    if (intentos > 0) { setTimeout(() => buscar(intentos - 1), 1000); return; }",
+                  "    throw new Error('No llegó el correo de verificación al email registrado.');",
+                  "  }",
+                  "  pm.sendRequest(mailpit + '/api/v1/message/' + correo.ID, (errorMensaje, respuestaMensaje) => {",
+                  "    const token = errorMensaje ? null : respuestaMensaje.json().Text.match(/verificar-email#([A-Za-z0-9_-]{43})/);",
+                  "    if (!token) throw new Error('Correo de verificación sin enlace válido.');",
+                  "    pm.collectionVariables.set('token_verificacion', token[1]);",
+                  "  });",
+                  "});",
+                  "buscar(30);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios/verificar-email",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"token\": \"{{token_verificacion}}\" }"
+            }
+          }
+        },
+        {
+          "name": "POST /api/usuarios/verificar-email · 400 rechaza un enlace ya usado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/usuarios/verificar-email",
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"token\": \"{{token_verificacion}}\" }"
+            }
+          }
+        },
+        {
           "name": "POST /api/auth/login · 200 login de duenio",
           "event": [
             {
@@ -1385,7 +1465,7 @@
                   "const mailpit = pm.environment.get('mailpitUrl');",
                   "const para = pm.collectionVariables.get('email_invitado');",
                   "const esperar = (intentos) => pm.sendRequest(mailpit + '/api/v1/search?query=' + encodeURIComponent('to:' + para), (e, res) => {",
-                  "  const mensajes = e ? [] : res.json().messages;",
+                  "  const mensajes = e ? [] : res.json().messages.filter(({Subject}) => Subject.startsWith('Invitación a '));",
                   "  if (mensajes.length < 2) {",
                   "    if (intentos > 0) { setTimeout(() => esperar(intentos - 1), 1000); return; }",
                   "    throw new Error('No llegaron los correos a ' + para);",
@@ -1398,7 +1478,7 @@
                   "      return;",
                   "    }",
                   "    pm.sendRequest(mailpit + '/api/v1/message/' + mensajes[i].ID, (e2, m) => {",
-                  "      const hallado = m.json().Text.match(/#([A-Za-z0-9_-]{20,})/);",
+                  "      const hallado = e2 ? null : m.json().Text.match(/invitaciones#([A-Za-z0-9_-]{43})/);",
                   "      if (hallado && hallado[1] !== anterior) { pm.collectionVariables.set('token_invitacion', hallado[1]); }",
                   "      else { leer(i + 1); }",
                   "    });",
@@ -3849,8 +3929,8 @@
                   "const mailpit = pm.environment.get('mailpitUrl');",
                   "const para = pm.collectionVariables.get('email_orden');",
                   "const esperar = (intentos) => pm.sendRequest(mailpit + '/api/v1/search?query=' + encodeURIComponent('to:' + para), (e, res) => {",
-                  "  const mensajes = e ? [] : res.json().messages;",
-                  "  if (mensajes.length < 2) {",
+                  "  const mensajes = e ? [] : res.json().messages.filter(({Subject}) => Subject.startsWith('Nuevo enlace de tu orden '));",
+                  "  if (!mensajes.length) {",
                   "    if (intentos > 0) { setTimeout(() => esperar(intentos - 1), 1000); return; }",
                   "    throw new Error('No llegaron los correos a ' + para);",
                   "  }",
@@ -3862,7 +3942,7 @@
                   "      return;",
                   "    }",
                   "    pm.sendRequest(mailpit + '/api/v1/message/' + mensajes[i].ID, (e2, m) => {",
-                  "      const hallado = m.json().Text.match(/#([A-Za-z0-9_-]{20,})/);",
+                  "      const hallado = e2 ? null : m.json().Text.match(/orden-invitado#([A-Za-z0-9_-]{43})/);",
                   "      if (hallado && hallado[1] !== anterior) { pm.collectionVariables.set('token_orden_nuevo', hallado[1]); }",
                   "      else { leer(i + 1); }",
                   "    });",
