@@ -113,6 +113,12 @@ passly:
     remitente: ${PASSLY_CORREO_REMITENTE:entradas@passly.test}
     activo: ${PASSLY_CORREO_ACTIVO:true}
     intervalo-ms: ${PASSLY_CORREO_INTERVALO_MS:10000}
+    brevo:
+      activo: ${PASSLY_BREVO_ACTIVO:false}
+      api-key: ${PASSLY_BREVO_API_KEY:}
+      remitente: ${PASSLY_BREVO_REMITENTE:}
+      destinatario-piloto: ${PASSLY_BREVO_DESTINATARIO:}
+      despues-de-id: ${PASSLY_BREVO_DESPUES_DE_ID:-1}
   facturacion:
     consumidor-activo: ${PASSLY_FACTURACION_CONSUMIDOR_ACTIVO:true}
     afip-url: ${PASSLY_AFIP_URL:https://127.0.0.1:8088/afip}
