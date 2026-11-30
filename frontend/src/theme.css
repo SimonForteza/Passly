@@ -1,12 +1,12 @@
 /*
- * Tokens de diseño. El tema Normal es el del Figma "Passly — App Validador (Wireframes)"
+ * Tokens de diseño. El tema Oscuro (el de :root, por defecto) es el del Figma "Passly — App Validador (Wireframes)"
  * (variables bg/*, border/*, text/*, brand/*, status/*). Los nombres siguen en castellano; el
  * comentario de cada grupo dice a qué variable corresponden.
  *
- * Temas (PAS-56): Normal (sin atributo), Oscuro y Claro. Se eligen con data-tema en <html>
- * (public/tema.js y lib/tema.ts). Fuera de estos tres bloques no se escriben colores sueltos:
+ * Temas (PAS-56): Oscuro (sin atributo) y Claro (data-tema="claro" en <html>, ver public/tema.js
+ * y lib/tema.ts). Fuera de estos dos bloques no se escriben colores sueltos:
  * se usa un token, para que cada pantalla cambie sola con el tema. La excepción son las
- * superficies que se ven igual en los tres (portada sin imagen, flyer de fecha, QR, resultado
+ * superficies que se ven igual en los dos (portada sin imagen, flyer de fecha, QR, resultado
  * del validador).
  */
 :root {
@@ -61,40 +61,6 @@
   --radio-input: 8px;
 
   color-scheme: dark;
-}
-
-/* Oscuro: negro puro, rojo apagado y sin brillos. */
-:root[data-tema="oscuro"] {
-  --color-bg: #000000;
-  --color-surface: #0a0a0a;
-  --color-surface-alt: #121212;
-  --color-input: #050505;
-  --color-border: #1f1f1f;
-  --color-border-fuerte: #333333;
-
-  --color-acento: #b81228;
-  --color-acento-hover: #ff5a6e;
-  --color-acento-tinte: #19060a;
-  --color-acento-legible: #ff6b7d;
-  --color-acento-profundo: #36040b;
-  --color-sobre-acento: #f2f2f3;
-  --color-exito: #1fae53;
-  --color-exito-tinte: #07190e;
-  --color-advertencia: #e0981f;
-
-  --color-texto: #e8e8ea;
-  --color-texto-secundario: #a1a1aa;
-  --color-texto-terciario: #8b8b95;
-
-  --color-portada-medio: #1c0309;
-  --color-portada-fin: #000000;
-
-  --brillo-suave: transparent;
-  --brillo-medio: transparent;
-  --brillo-alto: transparent;
-  --brillo-fuerte: transparent;
-  --brillo-exito: transparent;
-  --brillo-exito-fuerte: transparent;
 }
 
 /* Claro: fondo claro y rojo más profundo para conservar el contraste. */

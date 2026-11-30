@@ -1477,14 +1477,16 @@ inestables, **DEF-007** y **DEF-008**; los tres están corregidos. *Para el oral
 breaker es estado compartido, así que un test que provoca fallas a propósito tiene que dejarlo cerrado
 para el siguiente.
 
-**Temas visuales (PAS-56, 29/11; punto extra del Anexo §7).** Normal (el diseño de Figma, por
-defecto), Oscuro (negro puro, sin brillos) y Claro, con un selector en el encabezado y en el menú del
+**Temas visuales (PAS-56, 29/11; punto extra del Anexo §7).** Oscuro (el diseño de Figma, por
+defecto) y Claro, con un selector en el encabezado y en el menú del
 panel de gestión. Todo es CSS: los tokens de `theme.css` se redefinen bajo `:root[data-tema=...]`, así
 que ninguna pantalla sabe qué tema está activo. `public/tema.js` aplica el tema guardado antes de
 pintar y es un archivo aparte porque la CSP es `script-src 'self'`; `localStorage` solo recuerda la
-elección. **Regla:** fuera de los tres bloques de tema no se escriben colores sueltos.
+elección. **Regla:** fuera de los dos bloques de tema no se escriben colores sueltos.
 `e2e/temas.spec.ts` mide el contraste WCAG (≥ 4,5:1) de cada tema. Las capturas encontraron **DEF-009**
-(corregido): el diálogo de cancelación seguía diciendo que no se avisaba a los compradores.
+(corregido): el diálogo de cancelación seguía diciendo que no se avisaba a los compradores. **30/11:** se sacó
+el tercer tema (negro puro, que se llamaba "Oscuro"); el diseño de Figma pasó a llamarse Oscuro. Un valor viejo
+guardado en el navegador cae en Oscuro.
 
 **Pruebas de API (PAS-63, 29/11).** `tests/api/passly.postman_collection.json` recorre los 51
 endpoints, cada uno con un caso de éxito y uno de error, y verifica que todo error sea un

@@ -19,13 +19,12 @@ te corresponde.
 
 ## Cambiar el tema de la pantalla
 
-En la barra de arriba hay tres botones, en este orden: **Oscuro** (luna), **Normal** (círculo a
-medias) y **Claro** (sol). Tocá el que prefieras: la pantalla cambia en el momento, sin recargar.
+En la barra de arriba hay dos botones: **Oscuro** (luna), que es el de siempre, y **Claro** (sol). Tocá el que prefieras: la pantalla cambia en el momento, sin recargar.
 En el panel de organización, los mismos botones están abajo, en el menú lateral.
 
 La elección queda guardada en ese navegador. Si usás otro dispositivo o una ventana privada, vas a
-ver el tema Normal. Las pantallas de resultado del control de ingreso (verde, amarillo y rojo) se
-ven igual en los tres temas.
+ver el tema Oscuro. Las pantallas de resultado del control de ingreso (verde, amarillo y rojo) se
+ven igual en los dos temas.
 
 ---
 

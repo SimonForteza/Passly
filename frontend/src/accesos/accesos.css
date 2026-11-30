@@ -18,7 +18,7 @@
 .validador-resultado h2 { font-size: clamp(3rem, 12vw, 6rem); }
 .validador-resultado p { font-size: clamp(1.1rem, 3vw, 1.6rem); margin: 0; max-width: 40ch; }
 .validador-resultado strong { font-size: 1.6rem; }
-/* Las pantallas de resultado son un semáforo: se ven igual en los tres temas. */
+/* Las pantallas de resultado son un semáforo: se ven igual en los dos temas. */
 .validador-resultado .validador-boton:focus-visible { outline-color: #fafafa; }
 .validador-simbolo { font-size: 4rem; line-height: 1; color: #22c55e; }
 .resultado-ya_usado { background: #362309; }
