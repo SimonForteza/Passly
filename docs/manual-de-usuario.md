@@ -315,3 +315,11 @@ No pasa nada: escribí la descripción a mano y guardá el evento igual.
 
 En este entorno los pagos son de prueba. Usá la tarjeta **4242 4242 4242 4242**, con cualquier
 vencimiento futuro y cualquier código de seguridad.
+
+También funcionan las tarjetas de prueba de Mercado Pago. Con ellas, el **titular** decide el
+resultado: **APRO** aprueba el pago y **OTHE** lo rechaza.
+
+| Tarjeta | Número | Vencimiento | Código |
+|---|---|---|---|
+| Mastercard | 5031 7557 3453 0604 | 11/30 | 123 |
+| Visa | 4509 9535 6623 3704 | 11/30 | 123 |

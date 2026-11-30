@@ -42,6 +42,8 @@ El **nombre del titular** decide el resultado:
 
 Passly manda el pago con `binary_mode: true`, así que no existe el estado "pendiente": `CONT` también da 402.
 
+**Con el mock también.** El mock de la pasarela acepta la Mastercard, la Visa y la Amex de esta tabla y responde igual: `APRO` aprueba y cualquier otro titular rechaza (402). Tarda 1,5 s, como el sandbox en un día normal (`PASSLY_PASARELA_MOCK_DEMORA_SANDBOX_MP`). Así el mismo flujo de compra se prueba con cualquiera de los dos proveedores, para cualquier usuario o invitado. Las tarjetas de siempre del mock (`4242…`, `4000…0002`, etc.) no cambian.
+
 ## Qué se demuestra
 
 - Una compra con `APRO` queda **aprobada en el sandbox**. Se ve en el panel de Mercado Pago, en la actividad de la cuenta de prueba, con la referencia externa = la Idempotency-Key de la compra.
@@ -80,3 +82,9 @@ Cambia el límite de la resiliencia y el de cada llamada HTTP a Mercado Pago. El
 **Límite conocido: API de Payments.** El panel de Mercado Pago avisa que la API de Payments "será descontinuada pronto" en favor de la API de Orders. Hoy funciona; migrar es cambiar el adapter `ProveedorMercadoPago`, sin tocar Ventas.
 
 **Límite conocido:** en producción, la tarjeta se tokenizaría en el navegador con MercadoPago.js y el número no pasaría por el backend. Para el sandbox alcanza tokenizarla en el servidor, sin cambiar el front.
+
+## Sandbox inestable: `error_pricing` (30/11)
+
+Desde las 13:47 del 30/11, el sandbox empezó a responder `400 error_pricing` (código 10107) a una parte de los pagos. No depende de la tarjeta, del email del pagador, del formato del monto ni de `issuer_id`: el mismo pedido a veces se aprueba y a veces no, también llamando a la API directo sin Passly. Un 400 no crea ningún pago. Con la misma `X-Idempotency-Key`, Mercado Pago repite el 400.
+
+Passly lo muestra como pago rechazado (402, `mp-datos-invalidos`). Mientras el sandbox esté así, conviene usar el proveedor `mock` con las tarjetas de arriba.

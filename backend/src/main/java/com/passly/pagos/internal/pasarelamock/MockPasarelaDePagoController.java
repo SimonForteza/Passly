@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -40,6 +42,14 @@ import java.util.UUID;
  * poner lenta para <i>todas</i> las tarjetas con {@code passly.pagos.mock.siempre-lenta=true}
  * (variable {@code PASSLY_PASARELA_MOCK_SIEMPRE_LENTA}), por ejemplo para abrir el circuit breaker.
  *
+ * <p><b>Tarjetas del sandbox de Mercado Pago:</b> el mock tambien acepta las tarjetas de prueba
+ * que publica Mercado Pago (Mastercard {@code 5031 7557 3453 0604}, Visa
+ * {@code 4509 9535 6623 3704} y Amex {@code 3711 803032 57522}) y, como el sandbox, decide por el
+ * titular: {@code APRO} aprueba y cualquier otro ({@code OTHE}, {@code FUND}, {@code SECU}...)
+ * rechaza. Tardan {@code passly.pagos.mock.demora-sandbox-mp} (1,5 s por defecto), lo que tarda el
+ * sandbox en un dia normal. Asi el mismo flujo se prueba con el proveedor {@code mercadopago} o con
+ * este mock, sin depender de que el sandbox este estable (ver docs/mercado-pago.md).
+ *
  * <p>Vive en su propio sub-paquete de {@code internal}, distinto de {@code internal.web}: no es
  * la API de Passly, es la simulacion de la API de otro. Que este dentro de {@code pagos} y no en
  * un modulo aparte es deliberado — no le agrega superficie de contacto al grafo de Spring
@@ -52,16 +62,22 @@ class MockPasarelaDePagoController {
     private static final String TARJETA_RECHAZADA = "4000000000000002";
     private static final String TARJETA_PASARELA_CAIDA = "4000000000000119";
     private static final String TARJETA_PASARELA_LENTA = "4000000000000051";
+    private static final Set<String> TARJETAS_SANDBOX_MP = Set.of(
+            "5031755734530604", "4509953566233704", "371180303257522");
+    private static final String TITULAR_QUE_APRUEBA = "APRO";
 
     private final Duration demoraLenta;
     private final boolean siempreLenta;
+    private final Duration demoraSandboxMp;
 
     MockPasarelaDePagoController(
             @Value("${passly.pagos.mock.demora-lenta:8s}") Duration demoraLenta,
-            @Value("${passly.pagos.mock.siempre-lenta:false}") boolean siempreLenta
+            @Value("${passly.pagos.mock.siempre-lenta:false}") boolean siempreLenta,
+            @Value("${passly.pagos.mock.demora-sandbox-mp:1500ms}") Duration demoraSandboxMp
     ) {
         this.demoraLenta = demoraLenta;
         this.siempreLenta = siempreLenta;
+        this.demoraSandboxMp = demoraSandboxMp;
     }
 
     /**
@@ -76,11 +92,17 @@ class MockPasarelaDePagoController {
         if (TARJETA_PASARELA_CAIDA.equals(solicitud.cardNumber())) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
         }
+        boolean tarjetaDelSandboxMp = TARJETAS_SANDBOX_MP.contains(solicitud.cardNumber());
         if (siempreLenta || TARJETA_PASARELA_LENTA.equals(solicitud.cardNumber())) {
-            demorar();
+            demorar(demoraLenta);
+        } else if (tarjetaDelSandboxMp) {
+            demorar(demoraSandboxMp);
         }
 
-        String estado = TARJETA_RECHAZADA.equals(solicitud.cardNumber()) ? "DECLINED" : "APPROVED";
+        boolean rechazada = tarjetaDelSandboxMp
+                ? !TITULAR_QUE_APRUEBA.equals(titular(solicitud))
+                : TARJETA_RECHAZADA.equals(solicitud.cardNumber());
+        String estado = rechazada ? "DECLINED" : "APPROVED";
         RespuestaExternaDeCobro respuesta = new RespuestaExternaDeCobro(
                 "ext-" + UUID.randomUUID(), estado, OffsetDateTime.now());
 
@@ -102,9 +124,16 @@ class MockPasarelaDePagoController {
         return ResponseEntity.ok(respuesta);
     }
 
-    private void demorar() {
+    private static String titular(SolicitudExternaDeCobro solicitud) {
+        return solicitud.cardHolder() == null ? "" : solicitud.cardHolder().trim().toUpperCase(Locale.ROOT);
+    }
+
+    private static void demorar(Duration demora) {
+        if (demora.isZero()) {
+            return;
+        }
         try {
-            Thread.sleep(demoraLenta);
+            Thread.sleep(demora);
         } catch (InterruptedException interrumpido) {
             Thread.currentThread().interrupt();
         }

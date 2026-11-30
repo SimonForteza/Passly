@@ -160,10 +160,12 @@ passly:
         umbral-de-fallas: 50
         abierto-durante: 20s
     # Mock de la pasarela: la tarjeta 4000000000000051 tarda demora-lenta (modo lento para la
-    # demo). Con siempre-lenta, tardan todas.
+    # demo). Con siempre-lenta, tardan todas. Las tarjetas del sandbox de Mercado Pago (titular
+    # APRO aprueba, cualquier otro rechaza) tardan demora-sandbox-mp.
     mock:
       demora-lenta: 8s
       siempre-lenta: ${PASSLY_PASARELA_MOCK_SIEMPRE_LENTA:false}
+      demora-sandbox-mp: ${PASSLY_PASARELA_MOCK_DEMORA_SANDBOX_MP:1500ms}
     # PAS-62: proveedor de pago (pagos.internal.ProveedorDePago). "mock" (default) es el mock HTTP
     # de este mismo proceso; "mercadopago" es el sandbox de Mercado Pago y necesita las dos
     # credenciales de abajo, solo en .env o en el panel del deploy (nunca en el repo).

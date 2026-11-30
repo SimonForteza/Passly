@@ -66,7 +66,7 @@ la puerta. Además, que las reglas que no se pueden romper se cumplen:
 
 **Datos:**
 - **Perfil `demo`** (idempotente): 2 productoras, eventos en los 3 estados y 5 usuarios, uno por rol, con clave `passly1234`.
-- **Tarjetas de prueba de la pasarela mock:** `4242…` se aprueba y la tarjeta de rechazo da 402.
+- **Tarjetas de prueba de la pasarela mock:** `4242…` se aprueba y la tarjeta de rechazo da 402. Las tarjetas del sandbox de Mercado Pago (`5031…`, `4509…`, `3711…`) se aprueban con titular `APRO` y dan 402 con cualquier otro, como `OTHE`.
 - **Tests de integración:** cada uno crea sus propios datos con emails únicos, así que no dependen del orden.
 
 ### 1.5 Criterios de entrada y de salida
