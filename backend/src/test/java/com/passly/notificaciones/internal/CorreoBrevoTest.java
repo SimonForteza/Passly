@@ -66,4 +66,40 @@ class CorreoBrevoTest {
         assertThat(List.of(anterior.estado, otro.estado)).containsOnly("ENVIADO");
         servidor.verify();
     }
+
+    @Test
+    void modoTodosUsaElDestinatarioDeCadaFilaSinReescribirlo() {
+        var todos = new CorreoBrevo(builder.build(), JsonMapper.builder().build(),
+                "origen@passly-mail.com", "", 100, true);
+        var primero = new Correo("primero@destino-real.testlab", "Primero", "Texto 1");
+        primero.id = 101L;
+        var segundo = new Correo("segundo@destino-real.testlab", "Segundo", "Texto 2");
+        segundo.id = 102L;
+        var repo = mock(CorreoRepository.class);
+        var smtp = mock(JavaMailSender.class);
+        when(repo.pendientes(any())).thenReturn(List.of(primero, segundo));
+        servidor.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andExpect(jsonPath("$.to[0].email").value("primero@destino-real.testlab"))
+                .andRespond(withSuccess());
+        servidor.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
+                .andExpect(jsonPath("$.to[0].email").value("segundo@destino-real.testlab"))
+                .andRespond(withSuccess());
+
+        new DespachadorDeCorreo(repo, smtp, "smtp@example.org", Optional.of(todos)).enviarPendientes();
+
+        assertThat(List.of(primero.estado, segundo.estado)).containsOnly("ENVIADO");
+        servidor.verify();
+    }
+
+    @Test
+    void modoTodosNoAdmiteDominiosReservados() {
+        var todos = new CorreoBrevo(builder.build(), JsonMapper.builder().build(),
+                "origen@passly-mail.com", "", 100, true);
+        for (String dominio : List.of("cuenta.test", "sub.cuenta.example", "cuenta.invalid",
+                "localhost", "sub.example.com", "example.net", "example.org")) {
+            var correo = new Correo("destino@" + dominio, "Asunto", "Texto");
+            correo.id = 101L;
+            assertThat(todos.admite(correo)).as(dominio).isFalse();
+        }
+    }
 }

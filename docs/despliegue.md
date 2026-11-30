@@ -49,6 +49,9 @@ Configurar el backend con las siguientes variables:
 | `PASSLY_JWT_SECRET`, `PASSLY_QR_SECRET` | Secretos distintos, estables y de al menos 32 caracteres. |
 | `PASSLY_SMTP_HOST`, `PASSLY_SMTP_PORT`, `PASSLY_SMTP_AUTH`, `PASSLY_SMTP_TLS` | SMTP del entorno. En una demo se puede usar Mailpit privado en 1025. |
 | `PASSLY_SMTP_USER`, `PASSLY_SMTP_PASSWORD`, `PASSLY_CORREO_REMITENTE` | Credenciales del SMTP si las requiere y remitente válido para ese proveedor. |
+| `PASSLY_BREVO_ACTIVO`, `PASSLY_BREVO_TODOS` | Con ambas en `true`, cada correo nuevo sale por Brevo a su destinatario. Las direcciones de prueba con dominios reservados usan el SMTP del entorno. |
+| `PASSLY_BREVO_API_KEY`, `PASSLY_BREVO_REMITENTE` | Clave transaccional de Brevo y dirección del remitente verificado. Cargar la clave como secreto del backend. |
+| `PASSLY_BREVO_DESPUES_DE_ID` | Último ID de `notificaciones.correo` al activar Brevo. Solo los correos posteriores salen por la API. |
 
 Para probar facturación SOAP, agregar el mock de PAS-50 como servicio privado. Con la raíz
 del repositorio como contexto, indicar `RAILWAY_DOCKERFILE_PATH=infra/afip-mock/Dockerfile`.
@@ -74,9 +77,9 @@ y a la API dos subdominios HTTPS del mismo dominio registrable, por ejemplo
 
 1. Abrir por HTTPS la web y `/actuator/health/readiness` del backend. Verificar una respuesta
    `Strict-Transport-Security` en ambos servicios.
-2. En una ventana nueva del navegador, comprar una entrada de prueba. Verificar que la sesión
-   del carrito se conserva entre operaciones y que llega al QR. Confirmar que el correo llega
-   al SMTP de prueba si se habilitó.
+2. Crear una cuenta de prueba y confirmar el correo desde el enlace recibido. Comprar una
+   entrada con el proveedor de pago de prueba, abrir el QR y comprobar el correo de compra.
+   En Railway, revisar los eventos de entrega en Brevo para el destinatario que se usó.
 3. En el APK, ingresar la URL del backend, autenticarse como validador, elegir el evento,
    escanear el QR y confirmar que un segundo intento informa **YA USADO**.
 4. Agregar al README las URLs públicas verificadas de la web y la API.

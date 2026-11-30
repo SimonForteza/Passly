@@ -7,7 +7,7 @@ Colección: [`tests/api/passly.postman_collection.json`](../tests/api/passly.pos
 Cómo correrla: [`tests/api/README.md`](../tests/api/README.md). El resultado de cada corrida está en el
 artefacto `reporte-newman` del CI.
 
-**52 endpoints**, cada uno con al menos un caso de éxito y uno de error.
+**53 endpoints**, cada uno con al menos un caso de éxito y uno de error.
 
 | Endpoint | Éxito | Error |
 |---|---|---|
@@ -50,6 +50,7 @@ artefacto `reporte-newman` del CI.
 | `POST /api/usuarios` | **201** alta de comprador (duenio) | **409** email repetido<br>**400** datos inválidos<br>**401** anónimo pide rol ADMIN |
 | `GET /api/usuarios/{id}` | **200** perfil propio | **403** perfil ajeno (BOLA)<br>**404** no existe |
 | `GET /api/usuarios/me` | **200** quién soy | **401** token adulterado |
+| `POST /api/usuarios/verificar-email` | **204** confirma el email con el enlace recibido | **400** rechaza un enlace ya usado |
 | `DELETE /api/ventas/carrito` | **200** abandona el carrito | **401** sin sesión |
 | `GET /api/ventas/carrito` | **200** ver el carrito | **401** sin sesión |
 | `POST /api/ventas/carrito/items` | **200** agrega dos entradas | **409** entrada de un borrador |

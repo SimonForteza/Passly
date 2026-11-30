@@ -154,7 +154,7 @@ class ConfiguracionDeSeguridad {
                         .requestMatchers(HttpMethod.GET, "/api/productoras", "/api/productoras/*").permitAll()
                         // Alta publica: el POST es anonimo; que solo pueda crear COMPRADOR lo impone
                         // el @PreAuthorize del controller, no este filtro.
-                        .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/usuarios", "/api/usuarios/verificar-email").permitAll()
                         // Login (PAS-33): canjea email + contraseña por un JWT. Publico por definicion.
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         // Healthcheck sin credenciales, para probes y demo.
