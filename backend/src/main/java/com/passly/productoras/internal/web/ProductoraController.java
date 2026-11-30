@@ -71,6 +71,8 @@ class ProductoraController {
         return productoraService.consultarProductora(id);
     }
 
+    // 201 en el contrato OpenAPI (springdoc lo lee de aca); el ResponseEntity ya responde 201.
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @PostMapping("/api/productoras")
     ResponseEntity<ProductoraDTO> crearProductora(
             Authentication authentication,
@@ -91,6 +93,8 @@ class ProductoraController {
         return productoraService.listarMiembros(id, idDelActuante(authentication));
     }
 
+    // 201 en el contrato OpenAPI (springdoc lo lee de aca); el ResponseEntity ya responde 201.
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @PostMapping("/api/productoras/{id}/miembros")
     ResponseEntity<MiembroDTO> agregarMiembro(
             @PathVariable("id") Long id,

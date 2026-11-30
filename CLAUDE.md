@@ -91,7 +91,7 @@ issues PAS-33 a PAS-40 para el 16/11. **Cada issue, al cerrarse, actualiza ese p
 
 Passly es **un backend y dos clientes**.
 
-- **Backend — el corazón del TP.** Ocho componentes Java sobre Spring Boot.
+- **Backend — el corazón del TP.** Doce módulos Java sobre Spring Boot (diez de negocio, `mensajeria` y `seguridad`).
   No es una página web: es un servidor que expone APIs (REST + un SOAP).
   Lógica pura, sin pantallas.
 - **App web** — la usan el **comprador** (compra entradas) y el **organizador**
@@ -151,7 +151,7 @@ se reintenta desde la cola.
 | Seguridad | **Spring Security** (+ OAuth2 Resource Server) | Autorización por rol declarativa. Autenticación: **JWT HS256** emitido por `POST /api/auth/login` (PAS-33; HTTP Basic hasta la O1). El frontend pasa a Bearer en PAS-34 |
 | Build | **Maven** | — |
 | App web | **React + Vite + TypeScript** (implementado, PAS-14) | Consume el backend por REST. Responsive obligatorio |
-| App móvil | **React Native** (a confirmar) | Cámara para escaneo de QR. Debe adaptarse a distintos tamaños y orientaciones |
+| App móvil | **React Native + Expo** (`app-validador/`, 16/11) | Cámara para escaneo de QR. Debe adaptarse a distintos tamaños y orientaciones |
 
 **Nota de versión (post-31/08):** el scaffold inicial se armó sobre Spring Boot 4.1.1 /
 Spring Modulith 2.1.1. Es la combinación correcta según la matriz de compatibilidad oficial
@@ -212,7 +212,7 @@ cumplir.
 que ser transaccional, y la consigna exige transacciones declarativas en un flujo
 multipaso. Distribuir en procesos obligaría a reemplazar eso por una saga con
 compensación: todo el costo de una arquitectura distribuida sin ninguno de sus
-beneficios. Este es un **ADR** a escribir.
+beneficios. Está escrito: [ADR-001](docs/adr/).
 
 ### 4.3 Estructura de paquetes
 
@@ -422,7 +422,7 @@ presentación (Controller + DTO) → negocio (Service) → datos (Repository + E
 - **Datos:** patrón DAO sobre Spring Data JPA. Entidades mapeadas al esquema
   propio del componente.
 
-### 4.6 Componentes (9 — mínimo pedido: 6)
+### 4.6 Componentes (10 de negocio — mínimo pedido: 6)
 
 | Componente / Interfaz | Responsabilidad | Estado |
 |---|---|---|
@@ -433,8 +433,11 @@ presentación (Controller + DTO) → negocio (Service) → datos (Repository + E
 | `ServicioDePagos` / `PagoService` | Adapter REST hacia la pasarela de pago | stateless |
 | **`ServicioDeTickets` / `TicketService`** | Emite un ticket por unidad con QR firmado y permite consultarlos por orden — **implementado (PAS-20)** | **stateless** |
 | `ServicioDeAccesos` / `AccesoService` | Valida QR en puerta y audita intentos — **implementado (PAS-31)** | stateless |
-| `ServicioDeNotificaciones` | Cola de correo con reintentos (invitaciones, compra como invitado) — **implementado (18/10)**. Suscripción al tópico `ticket.emitido`: pendiente | stateless |
-| `ServicioDeFacturacion` / `FacturacionService` | Registro JMS idempotente PENDIENTE_AFIP implementado; Adapter SOAP pendiente | stateless |
+| `ServicioDeNotificaciones` | Cola de correo con reintentos (invitaciones, compra como invitado, aviso de cancelación) y suscriptor del tópico `ticket.emitido` (mail con las entradas, PAS-41/PAS-51) | stateless |
+| `ServicioDeFacturacion` / `FacturacionService` | Consume la cola `orden.pagada` (idempotente, con DLQ) y factura contra AFIP por SOAP con WSDL, Fault y XXE (PAS-50) | stateless |
+| `ServicioDeAsistente` / `AsistenteService` | Sugiere la descripción de un evento con IA a través del `ia-gateway` (PAS-57) | stateless |
+
+Además, dos módulos de infraestructura: `mensajeria` (outbox transaccional y despachador hacia Artemis, PAS-51) y `seguridad` (JWT, autorización, Problem Details y contrato OpenAPI).
 
 **Grafo de dependencias:**
 
@@ -447,14 +450,15 @@ presentación (Controller + DTO) → negocio (Service) → datos (Repository + E
 | Ventas | Facturación | **Asincrónica, implementada** — cola P2P `orden.pagada` (PAS-32) |
 | Ventas | Notificaciones | **Síncrona, implementada (18/10)** — encola el correo de la compra como invitado en la misma transacción |
 | Productoras | Notificaciones | **Síncrona, implementada (18/10)** — encola el correo de invitación |
-| Tickets | Notificaciones, Accesos | **Asincrónica — PENDIENTE** (tópico `ticket.emitido`, 30/11). Hoy Accesos consulta a Tickets en proceso |
+| Tickets | Notificaciones, Accesos | **Asincrónica, implementada (PAS-51)** — tópico `ticket.emitido` vía outbox; Accesos precarga la huella del QR y Notificaciones manda el mail con las entradas |
+| Tickets, Ventas | Mensajería | Síncrona — registran el evento en el outbox dentro de su transacción |
 | Accesos | Tickets | **Síncrona, implementada** — firma, pertenencia al evento y uso único atómico |
 | **Eventos** | **Productoras** | Síncrona — quién puede gestionar, y el nombre comercial para la cartelera |
 | **Productoras** | **Usuarios** | Síncrona — identidad y rol global al incorporar un miembro |
 | **Usuarios** | — | **Sin dependencias salientes** |
 
-**Usuarios, Tickets y Facturacion son raices sin dependencias salientes.** Ninguno tiene
-dependencias salientes. El grafo de negocio implementado ya **no es una cadena**: es un grafo
+**Usuarios, Pagos, Facturación, Asistente y Mensajería son raíces:** no tienen dependencias salientes
+(Tickets depende solo de `mensajeria`). El grafo de negocio implementado ya **no es una cadena**: es un grafo
 acíclico con `ventas` en la cima, que llega a `usuarios` por dos caminos — directo, y vía
 `eventos → productoras → usuarios` — y también depende de Tickets, declarado en los
 `package-info` y verificado en cada build (§4.4).
@@ -572,16 +576,16 @@ de crear un evento, Eventos le pregunta a `ProductoraService` si quien opera pue
 gestionar esa productora — y esa pregunta da `false` para una productora inexistente, así
 que no hay forma de crear un evento colgado de la nada. La contracara honesta es que un
 borrado de productora podría dejar huérfanos; hoy ese borrado no existe, y queda declarado
-como deuda junto a Flyway (§10).
+como deuda (§10).
 
 **Por qué no una base por componente:** eliminaría las transacciones ACID locales
 entre componentes y obligaría a sagas con compensación. Como el sistema se
 despliega en una unidad única, sería asumir el costo completo de una arquitectura
 distribuida sin ninguno de sus beneficios — el antipatrón **monolito distribuido**.
-Este es el segundo **ADR** a escribir.
+Está escrito: [ADR-002](docs/adr/).
 
 **En desarrollo se corre contra Postgres local en Docker, no contra Supabase directo**
-(`docker-compose.yml`, esquema inicializado por `db/init/`). El componente no sabe contra qué
+(`docker-compose.yml`; `db/init/` crea los esquemas vacíos y Flyway las tablas, PAS-48). El componente no sabe contra qué
 Postgres corre: la URL, el usuario y la contraseña salen de variables de entorno
 (`PASSLY_DB_URL` / `PASSLY_DB_USER` / `PASSLY_DB_PASSWORD`, ver `.env.example`), con un default
 que apunta al contenedor local. Pasar a Supabase es cambiar esas tres variables, nada de código.
@@ -782,18 +786,18 @@ cambio de contrato de `UsuarioDTO` en esta entrega.
 
 ## 5. Checklist §6 — la vara de evaluación
 
-Estado al 14/11 sobre `main`. Los requisitos nuevos de la consigna del profe (JWT, State, ADR
+Estado al 30/11 sobre `develop`. Los requisitos nuevos de la consigna del profe (JWT, State, ADR
 por patrón, resiliencia, IA, testing, G1 a G9) están en
 [`docs/plan-entregas.md`](docs/plan-entregas.md).
 
-- [x] 6+ componentes de negocio, cada uno con interfaz explícita y documentada (9)
+- [x] 6+ componentes de negocio, cada uno con interfaz explícita y documentada (10)
 - [x] 1 stateful + 1 stateless, ambos justificados por escrito (§4.7)
 - [x] Arquitectura en capas explícita en cada componente (`web`/`negocio`/`datos`)
 - [x] 3+ patrones de diseño distintos, aplicados y justificados (Facade, Adapter/Port, DAO,
-  State — PAS-35), cada uno con su ADR (ADR-003 a ADR-007, PAS-36)
-- [ ] 1 integración SOAP con WSDL (legado) → AFIP — **pendiente, 30/11** (con Fault y XXE)
+  State — PAS-35), cada uno con su ADR (ADR-003 a ADR-014)
+- [x] 1 integración SOAP con WSDL (legado) → AFIP, con Fault y XXE (PAS-50)
 - [x] 1 integración REST (partner moderno) → pasarela de pago (PAS-7, PAS-29)
-- [ ] 2 procesos async: ~~1 cola P2P~~ ✅ (PAS-32) + 1 tópico pub/sub — **tópico pendiente, 30/11**
+- [x] 2 procesos async: cola P2P `orden.pagada` (PAS-32) y tópico `ticket.emitido` (PAS-51)
 - [x] Seguridad declarativa (auth + rol) en 2+ operaciones sensibles, con **JWT** (PAS-33 backend, PAS-34 web)
 - [x] Transacciones declarativas en 1 flujo crítico multipaso (`ConfirmacionDeCompra`)
 - [x] Stack consistente y justificado (Spring Boot)
@@ -801,10 +805,10 @@ por patrón, resiliencia, IA, testing, G1 a G9) están en
 
 ### Puntos extra (§7)
 
-- [ ] Resiliencia: si un externo cae, el resto sigue funcionando (Circuit Breaker opcional).
+- [x] Resiliencia: si un externo cae, el resto sigue funcionando (Resilience4j, outbox, DLQ; PAS-51/52).
   **Pasó a ser obligatorio para el 30/11:** timeout de 5 s con fallback, DLQ, sin pérdida de
   mensajes con el broker apagado
-- [ ] Heterogeneidad: un componente en otra tecnología que igual se integra
+- [x] Heterogeneidad: el `ia-gateway` en Node se integra por HTTP (PAS-57)
 - [ ] Escalabilidad: escalar un componente bajo carga y medir la mejora. Para el 07/12 se mide
   **p95 < 500 ms**
 - [x] **2 ADR** de arquitectura: (a) monolito modular vs. microservicios, (b) esquema por
@@ -839,9 +843,8 @@ el estado de cada requisito, está en [`docs/plan-entregas.md`](docs/plan-entreg
   **todos** los integrantes. Nada de un único commit final.
 - **Jira / Trello / Azure DevOps:** tablero al día **en todo momento**, no la
   víspera. Acceso de lectura al docente desde la primera entrega; puede pedirlo
-  sin aviso. **El equipo usa Linear** (`linear.app/passly`, equipo `PAS`), pero la consigna
-  nombra **Jira** para el 16/11, la designación de QA del 30/11 y la condición G4 del 07/12.
-  Registrar la decisión de la cátedra y el acceso de lectura en [el plan de entregas](docs/plan-entregas.md).
+  sin aviso. **El equipo usa Linear** (`linear.app/passly`, equipo `PAS`) y **la cátedra lo
+  aceptó** en lugar de Jira (G5). Cada defecto es un issue `Bug` con severidad y `HU-XX`.
   La [matriz de trazabilidad](docs/trazabilidad.md) vincula las historias con el tablero operativo.
 - **Documentación = subproducto del trabajo.** Los `.md` de `docs/` se escriben a
   medida que se decide, y en cada entrega se exportan a PDF. Es el 15% de la
@@ -914,6 +917,7 @@ passly/
 │                            PaginaProductoraPage — página PÚBLICA /productoras/:id (PAS-26)
 ├── tests/carga/, tests/mediciones/ ← k6 y Lighthouse/axe (PAS-64); resultados en docs/evidencia/
 ├── tests/api/            ← colección de Postman + Newman (PAS-63), corre en el job `api` del CI
+├── tests/contrato/       ← prueba de contrato SOAP: respuestas del mock de AFIP contra el WSDL (job `api`)
 └── app-validador/         ← app móvil del validador, Expo SDK 58 (16/11). App.tsx + src/api.ts;
                              android/ se genera con `expo prebuild` y no se versiona (ver su README)
 ```
@@ -1508,6 +1512,37 @@ ADR-008), 012 (Resilience4j), 013 (gateway de IA) y 014 (429 en el login). `docs
 y el diagrama SOA quedaron al día. Las capturas del manual encontraron **DEF-012** (abierto): el mail
 de entradas muestra "evento 4" en vez del nombre.
 
+**Casos y defectos en Linear (PAS-66, 29/11; G5 y G9).** La cátedra acepta Linear como tablero. Los
+**casos de prueba** siguen siendo documentación (`docs/entrega-final/testing.md`, con su evidencia): en Linear
+no hay un issue por caso. Cada historia tiene un ticket de implementación con la etiqueta `Caso de prueba` y un
+comentario con la tabla de sus casos y su resultado real. Todos los tickets de la historia llevan `HU-XX`. Los
+**defectos** sí son trabajo: DEF-001 es PAS-37 y DEF-002 a DEF-014 son PAS-69 a PAS-81, cada uno con `Bug`,
+una severidad del grupo `Severidad` (`Crítica`, `Mayor` o `Menor`), su `HU-XX` y la relación con su ticket.
+Quedan **3 abiertos, todos Menores y con workaround**: DEF-012 (mail con "evento 4"), DEF-013 (el F5 con un
+request en vuelo, que estaba en §10 sin registrar) y DEF-014 (dos tests fallan con Java 25). El mapa
+historia → ticket → defectos y los pasos para guardar la vista "Trazabilidad por HU" están en
+`docs/trazabilidad.md`. **Regla:** un defecto nuevo se carga en `docs/defectos.md` **y** como issue `Bug` en
+Linear; un caso nuevo, en `testing.md` y en el comentario de su ticket.
+
+**Chequeo global y pruebas de contrato (30/11, PAS-67/PAS-68).** Revisión contra
+`Criterios_Testing_TPO_Clase15.pdf` antes del tag. Faltaban las **pruebas de contrato** que pide el eje B, y
+al agregarlas aparecieron cuatro defectos (DEF-015 a DEF-018, todos cerrados).
+- **OpenAPI:** springdoc publica `/v3/api-docs` (solo `/api/**`). `seguridad.internal.ContratoOpenApi` hace que
+  los campos opcionales admitan `null` y que toda operación declare una respuesta `default` con ProblemDetail.
+  En el job `api`, Schemathesis valida cada respuesta real contra ese contrato.
+- **WSDL:** `tests/contrato/contrato_wsdl.py` valida contra el esquema del WSDL las respuestas reales del mock
+  de AFIP y su rechazo del XXE. `MensajeriaIntegrationTest.elPedidoSoapCumpleElEsquemaDelWsdl` cubre el lado
+  consumidor.
+- **Otros arreglos:**
+  - DEF-012: el mail de entradas nombra el evento. La descripción viaja en la emisión, porque
+    `notificaciones → eventos` sería un ciclo.
+  - DEF-013: `sessionFixation().none()`.
+  - El límite de login por IP pasó a `forward-headers-strategy: native`.
+- **Tests nuevos:** AFIP lento cortado a los 5 s y circuito abierto.
+- *Para el oral:* un `X-Forwarded-For` se lee **desde la derecha**. Lo de la izquierda lo escribe el cliente.
+  Con `framework`, Spring tomaba el primer valor y un atacante salteaba el límite cambiándolo en cada intento.
+  `PruebasDeSeguridadTest.unXForwardedForInventadoNoSalteaElLimitePorIp` falla con la configuración vieja.
+
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 
 1. ~~`ServicioDeEventos` — primer componente implementado~~ ✅ hecho
@@ -1525,7 +1560,7 @@ de entradas muestra "evento 4" en vez del nombre.
 
 ## 10. Dudas abiertas
 
-- **Stack de la app móvil:** decidido como React Native, falta confirmarlo con el equipo.
+- ~~**Stack de la app móvil**~~ **Resuelto:** React Native con Expo (`app-validador/`).
   El de la app web ya no es una duda: **React + Vite + TypeScript, implementado en
   `frontend/` (PAS-14)**.
 - ~~**Fecha de la Entrega Final:** 21/12 o 30/11~~ **Resuelto:** el profe fijó 2.ª entrega el
@@ -1533,21 +1568,16 @@ de entradas muestra "evento 4" en vez del nombre.
 - ~~**Nota mínima de la final**~~ **Resuelto:** hay que cumplir G1 a G9 y sacar **al menos 4 en
   cada eje** (A 25 %, B 25 %, C 20 %, D 20 %, E 10 %). Un eje por debajo de 4 desaprueba aunque
   el promedio alcance.
-- **¿La cátedra acepta Linear con acceso de lectura?** Sigue pendiente la respuesta para PAS-39.
-  Linear es el tablero operativo. La respuesta y la decisión sobre el tablero oficial van en
-  [el plan de entregas](docs/plan-entregas.md).
-- **¿Qué funcionalidad de IA?** La consigna del 30/11 pide "la funcionalidad de IA funcionando a
-  través de su gateway" y el eje E (10 %) la testea. No hay nada definido ni implementado.
-  Revisar qué se comprometió en la entrega del diseño.
-- **Numeración exacta de G1 a G9 y umbrales de cada eje:** están en el PDF de Criterios de
-  Testing, que todo el equipo tiene que leer.
+- ~~**¿La cátedra acepta Linear?**~~ **Resuelto:** sí. Linear es el tablero oficial.
+- ~~**¿Qué funcionalidad de IA?**~~ **Resuelto:** asistente que sugiere la descripción del evento (PAS-57, HU-16).
+- ~~**Numeración de G1 a G9**~~ **Resuelto:** está en [el plan de entregas](docs/plan-entregas.md), sección 3, tomada del PDF de Criterios de Testing.
 - **¿Separar `ServicioDeInventario` de `ServicioDeVentas`?** Sigue sin resolverse, y
   PAS-8 se implementó sin esa separación: Ventas es a la vez Facade y titular del
   carrito, dos responsabilidades en un componente. El cupo en sí no está duplicado —
   vive solo en `eventos.tipo_entrada`, con `EventoService.descontarCupo` como única
   puerta de escritura —, así que lo que quedaría por extraer es específicamente el
   carrito stateful, no el stock. **El argumento de "suma un componente más" ya no
-  aplica:** Productoras llevó el total a 9, muy por encima del mínimo de 6. La
+  aplica:** ya hay 10 de negocio, muy por encima del mínimo de 6. La
   decisión se juega solo en si vale la pena el diseño más limpio.
 - Confirmar que la comisión maneja las mismas fechas de checkpoints. **El Checkpoint 2 figura
   el 19/10 en la consigna; en la comisión se habló del 20/10.**
@@ -1555,12 +1585,11 @@ de entradas muestra "evento 4" en vez del nombre.
   productora quisiera difundir un evento únicamente por su link (sin listarlo), haría falta un
   atributo de visibilidad (`PUBLICO` / `SOLO_CON_LINK`). No forma parte de la visión del 18/10;
   se deja anotado por si aparece.
-- **Validador: web ahora, móvil después** (ver §2). La consigna nueva no menciona la app móvil;
-  confirmar si sigue dentro de las historias comprometidas.
-- **Rotación de `JSESSIONID`** (`sessionFixation().none()`, ver PAS-18 en §9): con JWT **sigue
+- **App móvil del validador:** existe (§2) pero no tiene pruebas automatizadas ni se probó en un equipo físico (tamaños y orientación); `/validar` en la web es el plan B.
+- ~~**Rotación de `JSESSIONID`**~~ (`sessionFixation().none()`, ver PAS-18 en §9): con JWT **sigue
   rotando** en cada request autenticado (verificado en PAS-33; el carrito conserva los datos).
-  PAS-34 mantuvo la cola serial del frontend. Desactivar la rotación resolvería el caso del F5
-  con un request en vuelo, pero es un cambio del backend: decisión pendiente del equipo.
+  PAS-34 mantuvo la cola serial del frontend. **Resuelto el 30/11 (DEF-013, [PAS-80](https://linear.app/passly/issue/PAS-80)):**
+  `sessionFixation().none()`; un F5 con un pedido en vuelo ya no vacía el carrito. La cola serial queda.
 
 ### Deuda técnica declarada
 
@@ -1580,9 +1609,9 @@ de entradas muestra "evento 4" en vez del nombre.
 - **Compensación del cobro, best-effort (PAS-8).** Si `ConfirmacionDeCompra.confirmar`
   falla después de que la pasarela aprobó el cobro, `VentaServiceImpl` llama a
   `PasarelaDePago.revertir` y relanza. Si *esa* llamada también fallara, el cobro
-  queda huérfano y hoy solo hay un log en `ERROR` — no hay outbox ni reintento. Es
-  el mismo problema de doble escritura que la cola `orden.pagada` de la Obligatoria
-  2 va a resolver correctamente; acá queda declarado como deuda, no escondido.
+  queda huérfano y solo hay un log en `ERROR`. El outbox (PAS-51) resolvió la doble escritura
+  de los mensajes, no la del cobro: la reversión sigue siendo una llamada directa a la pasarela.
+  Queda declarado como deuda, no escondido.
 - **Sin tabla `ventas.pago`, a propósito.** `ventas.orden` guarda una *referencia*
   al cobro (`comprobante_cobro`, `cobrada_en`), no su registro. Crear una tabla de
   pagos hoy, antes de que `ServicioDePagos` (PAS-7) exista como módulo propio, sería
@@ -1597,15 +1626,15 @@ de entradas muestra "evento 4" en vez del nombre.
 
 ## Actualizacion PAS-32 — Checkpoint 2
 
-**Mensajeria asincrona implementada:** Ventas → Facturacion por cola P2P `orden.pagada` en Artemis Docker. Es el primero de los dos procesos async del checklist (el topico queda pendiente).
+**Mensajeria asincrona implementada:** Ventas → Facturacion por cola P2P `orden.pagada` en Artemis Docker. Es el primero de los dos procesos async del checklist; el tópico llegó con PAS-51.
 `facturacion/` tiene contrato FacturacionService, `internal/{web,negocio,datos}`, esquema `facturacion.factura` y `allowedDependencies = {}`: no existe arista Java Facturacion → Ventas. Usa un record local para deserializar el contrato JSON.
-Docker Compose ya incluye broker durable, consola, redelivery y DLQ. La factura queda PENDIENTE_AFIP; el puerto ClienteAfip tiene solo un adapter que loguea, sin SOAP.
+Docker Compose ya incluye broker durable, consola, redelivery y DLQ. Desde PAS-50 la factura se autoriza por SOAP contra AFIP (`ClienteAfipSoap`).
 AFTER_COMMIT evita mensajes de compras revertidas; una restriccion unica + INSERT ON CONFLICT evita duplicados bajo concurrencia. Ver docs/mensajeria.md y docs/ddl-facturacion.sql.
-**Deuda tecnica: envio post-commit sin outbox** (al 14/11 pasa a ser requisito del 30/11: "si se apaga el broker, no se pierden mensajes", ver `docs/plan-entregas.md`). Si JMS falla, la compra sigue confirmada y se loguea ERROR con su id; no propagar hacia la compensacion del pago. Puede faltar factura y requiere conciliacion manual. Agregar outbox o Event Publication Registry en una entrega posterior.
+**Saldada con PAS-51 (outbox): envio post-commit sin outbox** (al 14/11 pasa a ser requisito del 30/11: "si se apaga el broker, no se pierden mensajes", ver `docs/plan-entregas.md`). Si JMS falla, la compra sigue confirmada y se loguea ERROR con su id; no propagar hacia la compensacion del pago. Puede faltar factura y requiere conciliacion manual. Agregar outbox o Event Publication Registry en una entrega posterior.
 
 ## Actualizacion PAS-31 — ServicioDeAccesos
 
 Accesos implementado con esquema `accesos.validacion`, DTO propio y frontend `/validar` con camara + ingreso manual. Ver docs/accesos.md y docs/ddl-accesos.sql.
 La operacion sensible del VALIDADOR ya esta implementada: `@PreAuthorize` por rol y `ProductoraService.puedeValidarEntradas` por membresia DUENIO/STAFF/VALIDADOR. El usuario sale del principal autenticado.
 Tickets conserva la custodia de su estado: UPDATE condicional EMITIDO→USADO, con usadoEn y chequeo de firma/evento antes de consumir. Dos solicitudes concurrentes producen un VALIDO y un YA_USADO; el segundo conserva el primer usadoEn. Auditoria y consumo comparten transaccion.
-Tickets y Usuarios siguen sin dependencias; Facturacion tambien es independiente de otros componentes. Accesos no accede a internos de Tickets. La suscripcion a ticket.emitido queda para la Obligatoria 2.
+Usuarios sigue sin dependencias (Tickets depende solo de `mensajeria`, PAS-51); Facturacion tambien es independiente de otros componentes. Accesos no accede a internos de Tickets. La suscripcion a `ticket.emitido` llegó con PAS-51 (`PrecargaDeTickets`).

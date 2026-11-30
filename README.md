@@ -20,11 +20,12 @@ CLAUDE.md §1 ("Visión de producto").
 Passly es **multi-productora**: un comprador elige entre fiestas de distintos organizadores y
 cada productora publica y gestiona solo las suyas.
 
-Diez modulos backend implementados: `usuarios`, `productoras`, `eventos`, `seguridad`, `ventas`,
-`pagos`, `tickets`, `accesos`, `notificaciones` (cola de correo) y `facturacion` (con mock SOAP de AFIP). Spring Modulith verifica sus fronteras en el build y las dependencias estan
-**declaradas** modulo por modulo. El grafo de negocio es aciclico: `ventas` depende directamente
-de `eventos`, `usuarios`, `tickets` y `pagos`; `eventos -> productoras -> usuarios`; `pagos` y `tickets` no dependen de otro
-modulo. Ventas cobra a traves de `PagoService` (PAS-29): el checkout manda la tarjeta, el cobro
+Doce modulos backend: diez de negocio (`usuarios`, `productoras`, `eventos`, `ventas`, `pagos`,
+`tickets`, `accesos`, `notificaciones`, `facturacion` con SOAP contra AFIP y `asistente` con IA) y dos de
+infraestructura (`mensajeria`, el outbox, y `seguridad`). Spring Modulith verifica sus fronteras en el build y
+las dependencias estan **declaradas** modulo por modulo. El grafo es aciclico: `ventas` depende de
+`eventos`, `usuarios`, `tickets`, `pagos`, `notificaciones` y `mensajeria`; `eventos -> productoras -> usuarios`;
+`pagos`, `facturacion`, `asistente` y `mensajeria` no dependen de otro modulo, y `tickets` solo de `mensajeria`. Ventas cobra a traves de `PagoService` (PAS-29): el checkout manda la tarjeta, el cobro
 pasa por el Adapter REST real hacia la pasarela (mockeada), y si la confirmacion falla despues de
 cobrar, el cobro se revierte. La compra ya emite un ticket con QR firmado por cada unidad adquirida.
 
@@ -250,8 +251,9 @@ Mide **solo la capa de negocio** (`*/internal/negocio/**`), que es lo que pide e
 cursada. Usar `clean`: JaCoCo acumula en `target/jacoco.exec` entre corridas y, sin limpiar, el
 numero mezcla ejecuciones viejas. En CI el reporte se descarga como artefacto
 `cobertura-negocio` de cada corrida del workflow
-[CI](https://github.com/SimonForteza/Passly/actions/workflows/ci.yml). Todavia no hay umbral
-que haga fallar el build.
+[CI](https://github.com/SimonForteza/Passly/actions/workflows/ci.yml). **El build falla** si la cobertura
+de negocio baja de 80 % en lineas o 70 % en ramas (`jacoco:check` en `verify`), y el job `mutation`, si PIT
+baja de 60 %.
 
 Incluye `EstructuraDeModulosTest`, que verifica las fronteras entre modulos
 (`ApplicationModules.verify()`), afirma la forma del grafo de dependencias y genera la
@@ -273,8 +275,8 @@ Falla con `Module 'eventos' depends on ... Allowed targets: none`.
 
 ## Mensajería (PAS-32, PAS-50, PAS-51 y PAS-41)
 
-`docker compose up -d` levanta Postgres y ActiveMQ Artemis. Consola: http://localhost:8161/console,
-usuario y clave de desarrollo `passly` (externalizables en `.env`). La cola durable `orden.pagada`
+`docker compose up` levanta, entre otros, ActiveMQ Artemis. Consola: http://localhost:8161/console,
+usuario `passly` y la clave `PASSLY_BROKER_PASSWORD` de tu `.env`. La cola durable `orden.pagada`
 consulta al mock SOAP de AFIP por cada compra confirmada. La factura queda `AUTORIZADA` con CAE
 o `RECHAZADA` con el motivo fiscal. Artemis reintenta los fallos técnicos y envía a `DLQ` los mensajes
 que agotan los intentos.
@@ -316,7 +318,7 @@ en [docs/ia.md](docs/ia.md).
 Los usuarios VALIDADOR y ORGANIZADOR tienen **Validar entradas** en el menu. Vera, del perfil demo,
 valida entradas de Aurora. La ruta `/validar` permite camara o ingreso manual, con uso unico bajo
 concurrencia. La camara necesita HTTPS o localhost. Guion: [docs/accesos.md](docs/accesos.md).
-En bases existentes crear `accesos` y `facturacion` antes de arrancar; no borrar datos.
+Flyway crea las tablas al arrancar; en una base vieja creada por Hibernate marca la línea base sin borrar datos.
 
 ## Despliegue
 
@@ -324,5 +326,8 @@ En bases existentes crear `accesos` y `facturacion` antes de arrancar; no borrar
 - [API de demostración · cartelera](https://web-production-1548baed.up.railway.app/api/eventos)
 
 En el campo **Servidor** de la app validadora, usar el origen HTTPS de la web, sin agregar `/api`.
+
+**Alcance del despliegue:** web, backend, Artemis, mock de AFIP y SMTP de prueba en Railway; base en
+Supabase. Detalle en la [guía de despliegue](docs/despliegue.md).
 
 Ver la [guía de despliegue](docs/despliegue.md) para Railway, Supabase, Vercel y el validador móvil.

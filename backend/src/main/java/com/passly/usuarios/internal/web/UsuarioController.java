@@ -36,6 +36,8 @@ class UsuarioController {
     // El "rol != null" es defensa en profundidad: un rol nulo ya cae en 400 por @NotNull (la
     // validacion de @RequestBody corre antes que este chequeo), pero evita un NPE en el SpEL si
     // alguna vez la validacion no se aplicara.
+    // 201 en el contrato OpenAPI (springdoc lo lee de aca); el ResponseEntity ya responde 201.
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.CREATED)
     @PostMapping("/api/usuarios")
     @PreAuthorize("#solicitud.rol != null and (#solicitud.rol.name() == 'COMPRADOR' or hasRole('ADMIN'))")
     ResponseEntity<UsuarioDTO> registrarUsuario(@Valid @RequestBody CrearUsuarioRequest solicitud) {

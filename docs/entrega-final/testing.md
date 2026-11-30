@@ -1,15 +1,17 @@
 # Passly: documento de testing
 
 **Clase 15, Grupo `<N>`.** Desarrollo de Aplicaciones II, UADE, 2.º cuatrimestre 2026.
-**QA designado:** Simón Forteza. **Equipo:** Simón Forteza, Federico (FedeTor), Juan Segundo Addamo y Lucio Dillon.
-**Corte:** 28/11/2026, rama `develop`, commit `b734c9f`, [CI en verde](https://github.com/SimonForteza/Passly/actions/runs/46182358711).
+**QA designado:** Simón Forteza. **Equipo:** Simón Forteza, Federico Torcini, Juan Segundo Addamo y Lucio Dillon.
+**Corte:** 30/11/2026, rama `main`, tag `v1.0-testing` (commit y run del CI en la parte 4).
 
 Este documento sigue la estructura de ISO/IEC/IEEE 29119-3 y tiene 8 partes: plan, trazabilidad, casos,
 ejecución, defectos, seguridad, IA y lecciones aprendidas.
 
 > **Partes pendientes**, marcadas con 🟡 en el texto:
+> - Encabezado: número de grupo.
+> - Parte 4.5: captura del Quality Gate sobre el tag.
+> - Parte 7.1: resultados de EV-01 a EV-05 (solo con API key).
 > - Parte 7.2: completar en `declaracion-ia.md` las partes de Simón, Juan y Federico.
-> - Parte 4: captura del Quality Gate.
 >
 > Antes de exportar a PDF, borrar este recuadro.
 
@@ -32,12 +34,12 @@ la puerta. Además, que las reglas que no se pueden romper se cumplen:
 
 | Dentro del alcance | Fuera del alcance (y por qué) |
 |---|---|
-| Backend: los 10 módulos (9 de negocio y `seguridad`) y sus contratos REST y JMS | Pasarela de pago real y AFIP real: se prueban contra mocks HTTP y SOAP que corren en el mismo proceso (ADR-004) |
+| Backend: los 12 módulos (10 de negocio, `mensajeria` y `seguridad`) y sus contratos REST, SOAP y JMS | Pasarela de pago real y AFIP real: se prueban contra mocks (la pasarela, HTTP en el mismo proceso; AFIP, SOAP con TLS en su propio contenedor). Mercado Pago sandbox se prueba a mano (ADR-004, `docs/mercado-pago.md`) |
 | Reglas de dominio: patrón State del evento, cupo, carrito stateful, uso único del QR | Proveedor de IA real en CI: se prueba con un proveedor simulado. Los casos EV-01 a EV-05 se corren a mano con key (parte 7) |
 | Seguridad: JWT, autorización por rol y por membresía, 401/403/404 | Compatibilidad entre navegadores: se prueba en Chrome y en un viewport de 360 px |
-| Mensajería: cola `orden.pagada`, DLQ, idempotencia de la factura | App móvil del validador: prueba manual en Android (APK). Usa los mismos 4 endpoints que la web |
-| Gateway de IA (Node) y su integración con el backend | Carga sostenida en producción: k6 se corre contra el entorno desplegado y no en CI |
-| Web: lint y build en CI, flujos E2E manuales con el guion de demo | |
+| Mensajería: cola `orden.pagada`, tópico `ticket.emitido`, outbox, DLQ, idempotencia de la factura | App móvil del validador: sin pruebas automatizadas. Usa los mismos 4 endpoints que la web, que sí están cubiertos; la prueba en un equipo físico (tamaños y orientación) no se ejecutó (parte 4.4) |
+| Gateway de IA (Node) y su integración con el backend | Carga en producción: k6 se corrió en local; contra Railway la red sola suma ~1,5 s por pedido y mediría la distancia, no el sistema |
+| Web: lint, build y 9 escenarios E2E con Playwright en CI; responsive y accesibilidad | |
 
 ### 1.3 Niveles y tipos de prueba
 
@@ -46,11 +48,11 @@ la puerta. Además, que las reglas que no se pueden romper se cumplen:
 | **Unitario** | Reglas de negocio y de dominio aisladas, con dependencias mockeadas: matriz de estados del evento, validadores, servicios | JUnit 5 + Mockito | CI, job `backend` |
 | **Integración** | Cada módulo con Spring real, Postgres real y JWT real: transacciones, rollbacks, 401/403/404/409, ProblemDetail, concurrencia del QR | `@SpringBootTest` + Postgres 17 (service container) | CI, job `backend` |
 | **Arquitectura** | Fronteras entre módulos y dependencias permitidas. Si un módulo toca los internos de otro, el build falla | Spring Modulith `verify()` | CI, jobs `backend` y `modulith-boundaries` |
-| **Contrato** | Contratos HTTP con externos: pasarela de pago, gateway de IA (timeouts, 429, 5xx) | Servidores HTTP reales en el test (mock de la pasarela, `HttpServer` del JDK) | CI |
+| **Contrato** | **OpenAPI:** cada respuesta real de la API contra el contrato publicado en `/v3/api-docs` (sin 5xx, códigos y Content-Type declarados, cuerpos que cumplen su esquema; los errores, ProblemDetail). **WSDL:** las respuestas del mock de AFIP (éxito y los Faults) y el pedido que arma Passly contra el esquema del WSDL. Además, los contratos HTTP con la pasarela y el gateway de IA (timeouts, 429, 5xx) | Schemathesis 4.33 (`/v3/api-docs` de springdoc), `tests/contrato/contrato_wsdl.py` (lxml), `MensajeriaIntegrationTest.elPedidoSoapCumpleElEsquemaDelWsdl`, servidores HTTP reales en los tests | CI, jobs `api` y `backend` |
 | **Mutación** | Que los tests detecten cambios en el código y no solo lo recorran | PIT 1.22 | CI, job `mutation` |
 | **Gateway de IA** | Prompt, rate limit, timeouts, logs sin contenido | `node --test` | CI, job `ia-gateway` |
 | **API** | Los 51 endpoints REST, cada uno con un caso de éxito y uno de error (401, 403, 404, 409, 412…), con asserts sobre el status y el cuerpo, y todo error en ProblemDetail | Postman + Newman (`tests/api/`, [tabla por endpoint](../pruebas-de-api.md)) | CI, job `api`, contra el Compose |
-| **E2E** | Recorridos completos en la web y la app móvil: compra, QR, validación | Manual con guion (`docs/entrega-2/guion-demo.md`) y colecciones `.http` | Local (`docker compose up`) y entorno desplegado |
+| **E2E** | 9 escenarios críticos en el navegador: compra con cuenta y QR, compra como invitado y recuperación de la orden, alta y publicación de un evento, validación en puerta (válido y ya usado), login fallido, volver al evento tras registrarse, diálogo de cancelación, temas con contraste WCAG y su persistencia. Además, el guion de demo a mano | Playwright (`frontend/e2e/`), 3 corridas sobre Compose limpios con `failOnFlakyTests`; guion `docs/entrega-2/guion-demo.md` | CI, job `e2e`; la demo, en local |
 | **No funcional: rendimiento** | p95 < 500 ms en cartelera, detalle y validación con 50 usuarios | k6 (`tests/carga/`) | Local, con el perfil `demo` |
 | **No funcional: accesibilidad** | Lighthouse ≥ 90 y axe sin violaciones críticas ni serias en 7 pantallas; capturas a 360, 768 y 1280 px | Lighthouse + axe-core (`tests/mediciones/`) | Local, sobre la build de producción |
 | **No funcional: seguridad** | Secretos, dependencias e imágenes vulnerables, análisis estático y dinámico, OWASP API Top 10 | gitleaks, Trivy, `npm audit`, SonarCloud, OWASP ZAP, `PruebasDeSeguridadTest` | CI, SonarCloud y `infra/zap/escanear.sh` (ver parte 6) |
@@ -61,7 +63,7 @@ la puerta. Además, que las reglas que no se pueden romper se cumplen:
 |---|---|---|
 | **CI (GitHub Actions)** | Postgres 17 efímero, con esquemas de `db/init` y tablas de Flyway | Toda la suite automática, en cada push y PR a `main` y `develop` |
 | **Local, un comando** | `docker compose up`: Postgres, Artemis, Mailpit, gateway de IA, backend y web | Condición G1 y demo. Verificado en un clon limpio: unos 4 min de build y 46 s de arranque |
-| **Desplegado** | Supabase (Postgres 17, us-west-2, session pooler en el 5432) y Railway | Demo pública y k6. Flyway V1 aplicada y flujo de compra verificado el 28/11 |
+| **Desplegado** | Supabase (Postgres 17, us-west-2, session pooler en el 5432) y Railway (web, backend y Artemis) | Demo pública. Flyway V1 a V4 aplicadas; compra, QR y validación (VALIDO y después YA_USADO) verificados el 29/11; factura AUTORIZADA y mail enviado, el 30/11, con el mock de AFIP y el SMTP de prueba en Railway |
 
 **Datos:**
 - **Perfil `demo`** (idempotente): 2 productoras, eventos en los 3 estados y 5 usuarios, uno por rol, con clave `passly1234`.
@@ -116,7 +118,7 @@ Escala de 1 (bajo) a 3 (alto). **Exposición = P × I.** Ordenada de mayor a men
 Historia → criterio → caso → test → resultado → evidencia → defecto. El texto de cada criterio está en
 [funcional.md](../funcional.md); las historias contra sus issues, en [trazabilidad.md](../trazabilidad.md).
 
-**CI #46312242690 (commit `2224061`, 29/11):** https://github.com/SimonForteza/Passly/actions/runs/46312242690
+**CI #46338610356 (commit `0edeaad`, 30/11):** https://github.com/SimonForteza/Passly/actions/runs/46338610356
 
 Un **PASÓ** solo figura con evidencia. Lo que no se ejecutó dice **No ejecutado**. En la columna defecto, `—`
 significa que no hay ningún defecto registrado para ese criterio ([defectos.md](../defectos.md)).
@@ -125,179 +127,184 @@ significa que no hay ningún defecto registrado para ese criterio ([defectos.md]
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Cartelera pública sin borradores | CP-01-01 | `CarteleraTest.laCarteleraAnonimaMuestraLosPublicadosYNoLosBorradores`<br>`EventoServiceImplTest.laCarteleraResuelveElOrganizadorDeCadaEvento` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Filtrar por productora | CP-01-02 | `CarteleraTest.elFiltroPorProductoraDevuelveSoloSusPublicados` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Productora sin eventos publicados | CP-01-03 | `CarteleraTest.filtrarPorUnaProductoraSinEventosDevuelveListaVacia` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Cartelera pública sin borradores | CP-01-01 | `CarteleraTest.laCarteleraAnonimaMuestraLosPublicadosYNoLosBorradores`<br>`EventoServiceImplTest.laCarteleraResuelveElOrganizadorDeCadaEvento` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · Filtrar por productora | CP-01-02 | `CarteleraTest.elFiltroPorProductoraDevuelveSoloSusPublicados` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Productora sin eventos publicados | CP-01-03 | `CarteleraTest.filtrarPorUnaProductoraSinEventosDevuelveListaVacia` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C4 · Buscar sin distinguir mayúsculas ni tildes | CP-01-04 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): `JÁZZ` mostró el evento; `zzzz` mostró 0 tarjetas y el mensaje | — |
 
 ### HU-02 · Llegar por el link de un evento
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Link de un evento publicado | CP-02-01 | `DetalleDeEventoTest.unAnonimoVeUnEventoPublicado`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Borrador ajeno o id inexistente | CP-02-02 | `DetalleDeEventoTest.unAnonimoNoVeUnBorrador`<br>`DetalleDeEventoTest.unAnonimoConTokenAnonimoTampocoVeUnBorrador`<br>`DetalleDeEventoTest.unOrganizadorDeOtraProductoraNoVeElBorrador`<br>`EventoServiceImplTest.consultarUnEventoInexistenteLanza404` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Vista previa del propio borrador | CP-02-03 | `DetalleDeEventoTest.elOrganizadorDeLaProductoraVeSuBorrador` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Link de un evento publicado | CP-02-01 | `DetalleDeEventoTest.unAnonimoVeUnEventoPublicado`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · Borrador ajeno o id inexistente | CP-02-02 | `DetalleDeEventoTest.unAnonimoNoVeUnBorrador`<br>`DetalleDeEventoTest.unAnonimoConTokenAnonimoTampocoVeUnBorrador`<br>`DetalleDeEventoTest.unOrganizadorDeOtraProductoraNoVeElBorrador`<br>`EventoServiceImplTest.consultarUnEventoInexistenteLanza404` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Vista previa del propio borrador | CP-02-03 | `DetalleDeEventoTest.elOrganizadorDeLaProductoraVeSuBorrador` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C4 · Link de un evento cancelado | CP-02-04 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): API 200 `CANCELADO`; la pantalla mostró el aviso y ningún botón de compra | — |
 
 ### HU-03 · Comprar con tarjeta y recibir los QR
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Pago aprobado | CP-03-01 | `ConfirmarCompraTest.confirmarCompraEmiteUnTicketPorCadaUnidad`<br>`VentaServiceImplTest.cobroAprobadoConfirmaLaOrdenYVaciaElCarrito`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Pago rechazado | CP-03-02 | `ConfirmarCompraTest.confirmarCompraConTarjetaRechazadaDevuelve402`<br>`VentaServiceImplTest.pagoRechazadoNoConfirmaNiVaciaElCarrito` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Falla después de cobrar | CP-03-03 | `ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden`<br>`VentaServiceImplTest.siLaConfirmacionFallaDespuesDeCobrarSeRevierteElCobroYSeRelanzaLaFalla` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · Pasarela caída o lenta | CP-03-04 | `ConfirmarCompraTest.confirmarCompraConPasarelaCaidaDevuelve503`<br>`ConfirmarCompraTest.pasarelaLentaCortaPorTimeoutConFallbackYCarritoIntacto`<br>`ResilienciaDePasarelaTest.unaPasarelaLentaSeCortaEnElTimeoutYNoSeReintenta` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C5 · Carrito vencido | CP-03-05 | `CarritoDeCompraTest.confirmarUnCarritoVencidoLanzaCarritoVencidoException` | PASÓ; manual: PASÓ | CI #46312242690 (commit `2224061`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): a los 5 minutos se mostró el aviso y el botón; el pago directo respondió 422 (sesión ya cerrada por el contenedor) y la base quedó con tantos pagos como órdenes | — |
-| C6 · Reintento con la misma Idempotency-Key | CP-03-06 | `ConfirmarCompraTest.laMismaIdempotencyKeyDosVecesCreaUnaSolaOrdenYDevuelveLaMismaRespuesta`<br>`ConfirmarCompraTest.laMismaIdempotencyKeyConOtraTarjetaDa409` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C7 · Pedido sin Idempotency-Key válida | CP-03-07 | `ConfirmarCompraTest.confirmarSinIdempotencyKeyDa400` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C8 · Entrada que no está a la venta | CP-03-08 | `ConfirmarCompraTest.agregarUnaEntradaDeUnBorradorDa409YNoTocaElCarrito`<br>`ConfirmarCompraTest.agregarUnaEntradaDeUnEventoCanceladoDa409`<br>`ConfirmarCompraTest.siElEventoSeCancelaConElCarritoAbiertoNoSeCobraNiSeConfirma` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | DEF-001 |
-| C9 · No se guardan datos de tarjeta | CP-03-09 | `VentaServiceImplTest.laHuellaDependeDeLaTarjetaYNoGuardaElNumero`<br>`PruebasDeSeguridadTest.losLogsNoTienenContraseniasTokensNiTarjetas` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Pago aprobado | CP-03-01 | `ConfirmarCompraTest.confirmarCompraEmiteUnTicketPorCadaUnidad`<br>`VentaServiceImplTest.cobroAprobadoConfirmaLaOrdenYVaciaElCarrito`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · Pago rechazado | CP-03-02 | `ConfirmarCompraTest.confirmarCompraConTarjetaRechazadaDevuelve402`<br>`VentaServiceImplTest.pagoRechazadoNoConfirmaNiVaciaElCarrito` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Falla después de cobrar | CP-03-03 | `ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden`<br>`VentaServiceImplTest.siLaConfirmacionFallaDespuesDeCobrarSeRevierteElCobroYSeRelanzaLaFalla` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · Pasarela caída o lenta | CP-03-04 | `ConfirmarCompraTest.confirmarCompraConPasarelaCaidaDevuelve503`<br>`ConfirmarCompraTest.pasarelaLentaCortaPorTimeoutConFallbackYCarritoIntacto`<br>`ResilienciaDePasarelaTest.unaPasarelaLentaSeCortaEnElTimeoutYNoSeReintenta` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C5 · Carrito vencido | CP-03-05 | `CarritoDeCompraTest.confirmarUnCarritoVencidoLanzaCarritoVencidoException` | PASÓ; manual: PASÓ | CI #46338610356 (commit `0edeaad`, 30/11). Ejecución local del 29/11 (perfil `demo`, Chromium): a los 5 minutos se mostró el aviso y el botón; el pago directo respondió 422 (sesión ya cerrada por el contenedor) y la base quedó con tantos pagos como órdenes | — |
+| C6 · Reintento con la misma Idempotency-Key | CP-03-06 | `ConfirmarCompraTest.laMismaIdempotencyKeyDosVecesCreaUnaSolaOrdenYDevuelveLaMismaRespuesta`<br>`ConfirmarCompraTest.laMismaIdempotencyKeyConOtraTarjetaDa409` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C7 · Pedido sin Idempotency-Key válida | CP-03-07 | `ConfirmarCompraTest.confirmarSinIdempotencyKeyDa400` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C8 · Entrada que no está a la venta | CP-03-08 | `ConfirmarCompraTest.agregarUnaEntradaDeUnBorradorDa409YNoTocaElCarrito`<br>`ConfirmarCompraTest.agregarUnaEntradaDeUnEventoCanceladoDa409`<br>`ConfirmarCompraTest.siElEventoSeCancelaConElCarritoAbiertoNoSeCobraNiSeConfirma` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-001 |
+| C9 · No se guardan datos de tarjeta | CP-03-09 | `VentaServiceImplTest.laHuellaDependeDeLaTarjetaYNoGuardaElNumero`<br>`PruebasDeSeguridadTest.losLogsNoTienenContraseniasTokensNiTarjetas` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C10 · Recarga en medio de la compra | CP-03-10 | `PruebasDeSeguridadTest.elIdDeSesionNoRotaYUnaCookieAnteriorSigueViendoElCarrito` (Tomcat real) | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-013 |
 
 ### HU-04 · Comprar como invitado y recuperar la orden
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Compra sin cuenta | CP-04-01 | `AltasInvitadosIntegrationTest.compraSinCuentaEmiteQrYReintentoNoDuplica`<br>`AltasInvitadosIntegrationTest.recuperacionRotaAccesoYLimitaSolicitudes`<br>Playwright `flows.spec.ts`: invitado compra y recupera su orden con el enlace privado | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Recuperar el enlace | CP-04-02 | `AltasInvitadosIntegrationTest.recuperacionRotaAccesoYLimitaSolicitudes` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Tarjeta rechazada o cupo agotado | CP-04-03 | `AltasInvitadosIntegrationTest.faltaDeCupoYPagoRechazadoNoEmitenOrden` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · Resultado de pago desconocido | CP-04-04 | `AltasInvitadosIntegrationTest.compraInvitadaConPasarelaCaidaBloqueaUnSegundoCobroConLaMismaClave`<br>`AltasInvitadosIntegrationTest.reversionFallidaDevuelve503YElIntentoNoVuelveACobrar` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C5 · Enlace vencido o adulterado | CP-04-05 | `AltasInvitadosIntegrationTest.enlaceVencidoOAdulteradoDa404` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C6 · Correo caído | CP-04-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C7 · Pedido desde otro origen | CP-04-07 | `AltasInvitadosIntegrationTest.protegeCarritoContraOrigenAjeno` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Compra sin cuenta | CP-04-01 | `AltasInvitadosIntegrationTest.compraSinCuentaEmiteQrYReintentoNoDuplica`<br>`AltasInvitadosIntegrationTest.recuperacionRotaAccesoYLimitaSolicitudes`<br>Playwright `flows.spec.ts`: invitado compra y recupera su orden con el enlace privado | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · Recuperar el enlace | CP-04-02 | `AltasInvitadosIntegrationTest.recuperacionRotaAccesoYLimitaSolicitudes` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Tarjeta rechazada o cupo agotado | CP-04-03 | `AltasInvitadosIntegrationTest.faltaDeCupoYPagoRechazadoNoEmitenOrden` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · Resultado de pago desconocido | CP-04-04 | `AltasInvitadosIntegrationTest.compraInvitadaConPasarelaCaidaBloqueaUnSegundoCobroConLaMismaClave`<br>`AltasInvitadosIntegrationTest.reversionFallidaDevuelve503YElIntentoNoVuelveACobrar` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C5 · Enlace vencido o adulterado | CP-04-05 | `AltasInvitadosIntegrationTest.enlaceVencidoOAdulteradoDa404` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C6 · Correo caído | CP-04-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C7 · Pedido desde otro origen | CP-04-07 | `AltasInvitadosIntegrationTest.protegeCarritoContraOrigenAjeno` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 
 ### HU-05 · Registrarse o ingresar sin perder lo que estaba haciendo
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Registro que vuelve al evento | CP-05-01 | Playwright `flows.spec.ts`: quien se registra desde el encabezado vuelve al mismo evento | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | DEF-006 |
-| C2 · La selección de invitado se conserva | CP-05-02 | `AltasInvitadosIntegrationTest.transferenciaExigeSesionYConservaSeleccion` | PASÓ; manual: PASÓ | CI #46312242690 (commit `2224061`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): Desde el carrito de invitado, tras el alta quedó en `/carrito` con la misma entrada | — |
-| C3 · Email ya registrado | CP-05-03 | `UsuarioServiceImplTest.registrarUnEmailYaUsadoLanzaConflictoYNoGuarda` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | DEF-003 |
-| C4 · El registro público no da permisos | CP-05-04 | `PruebasDeSeguridadTest.elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C5 · Credenciales incorrectas | CP-05-05 | `AutenticacionJwtTest.unaClaveIncorrectaYUnEmailInexistenteDanElMismo401`<br>Playwright `flows.spec.ts`: credenciales incorrectas muestran error y no crean sesión | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Registro que vuelve al evento | CP-05-01 | Playwright `flows.spec.ts`: quien se registra desde el encabezado vuelve al mismo evento | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-006 |
+| C2 · La selección de invitado se conserva | CP-05-02 | `AltasInvitadosIntegrationTest.transferenciaExigeSesionYConservaSeleccion` | PASÓ; manual: PASÓ | CI #46338610356 (commit `0edeaad`, 30/11). Ejecución local del 29/11 (perfil `demo`, Chromium): Desde el carrito de invitado, tras el alta quedó en `/carrito` con la misma entrada | — |
+| C3 · Email ya registrado | CP-05-03 | `UsuarioServiceImplTest.registrarUnEmailYaUsadoLanzaConflictoYNoGuarda` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-003 |
+| C4 · El registro público no da permisos | CP-05-04 | `PruebasDeSeguridadTest.elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C5 · Credenciales incorrectas | CP-05-05 | `AutenticacionJwtTest.unaClaveIncorrectaYUnEmailInexistenteDanElMismo401`<br>Playwright `flows.spec.ts`: credenciales incorrectas muestran error y no crean sesión | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C6 · Contraseña demasiado corta | CP-05-06 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): API 400 con error en `password` | — |
 
 ### HU-06 · Ver mis entradas y descargar los QR
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Entradas de una orden | CP-06-01 | `TicketServiceImplTest.listarLosTicketsDeUnaOrdenLosDevuelveConSuImagenQr`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Entradas de una orden | CP-06-01 | `TicketServiceImplTest.listarLosTicketsDeUnaOrdenLosDevuelveConSuImagenQr`<br>Playwright `flows.spec.ts`: comprador inicia sesión, compra una entrada y ve su QR | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C2 · Próximas y pasadas | CP-06-02 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): La orden futura apareció en Próximas y no en Pasadas; descarga en CP-06-05 | — |
-| C3 · Orden de otra persona | CP-06-03 | `ConfirmarCompraTest.unCompradorNoVeLaOrdenDeOtro`<br>`PruebasDeSeguridadTest.unCompradorNoVeLaOrdenNiLosTicketsNiElHistorialDeOtro` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · Sin sesión | CP-06-04 | `AltasInvitadosIntegrationTest.compraSinCuentaEmiteQrYReintentoNoDuplica` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C3 · Orden de otra persona | CP-06-03 | `ConfirmarCompraTest.unCompradorNoVeLaOrdenDeOtro`<br>`PruebasDeSeguridadTest.unCompradorNoVeLaOrdenNiLosTicketsNiElHistorialDeOtro` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · Sin sesión | CP-06-04 | `AltasInvitadosIntegrationTest.compraSinCuentaEmiteQrYReintentoNoDuplica` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C5 · Descargar el QR | CP-06-05 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): Descargó un archivo PNG | — |
 
 ### HU-07 · Crear mi productora
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Alta de productora | CP-07-01 | `AltasInvitadosIntegrationTest.altaAutonomaOtorgaCapacidadYDueno`<br>`ProductoraServiceImplTest.crearUnaProductoraHabilitaAlCreadorYLoHaceDuenio` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Nombre repetido | CP-07-02 | `AltasInvitadosIntegrationTest.altaInvalidaODuplicadaNoPromueveUsuario`<br>`ProductoraServiceImplTest.elNombreComercialEsUnico` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Nombre vacío | CP-07-03 | `AltasInvitadosIntegrationTest.altaInvalidaODuplicadaNoPromueveUsuario` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Alta de productora | CP-07-01 | `AltasInvitadosIntegrationTest.altaAutonomaOtorgaCapacidadYDueno`<br>`ProductoraServiceImplTest.crearUnaProductoraHabilitaAlCreadorYLoHaceDuenio` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · Nombre repetido | CP-07-02 | `AltasInvitadosIntegrationTest.altaInvalidaODuplicadaNoPromueveUsuario`<br>`ProductoraServiceImplTest.elNombreComercialEsUnico` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Nombre vacío | CP-07-03 | `AltasInvitadosIntegrationTest.altaInvalidaODuplicadaNoPromueveUsuario` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C4 · Logo con un esquema peligroso | CP-07-04 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): API 400 | — |
+| C5 · CUIT repetido | CP-07-05 | `ProblemDetailsTest.productoraConCuitRepetidoDa409` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-016 |
 
 ### HU-08 · Crear, editar y publicar un evento
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Publicar un borrador con cupo | CP-08-01 | `MatrizDeEstadosDeEventoTest.publicarUnBorradorLoLlevaAPublicado`<br>Playwright `flows.spec.ts`: organizador crea y publica un evento que aparece en cartelera | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Republicar | CP-08-02 | `MatrizDeEstadosDeEventoTest.cadaEstadoDecideQueOperacionesAdmite`<br>`CancelacionDeEventoTest.publicarUnEventoCanceladoDa409` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Publicado no cambia datos | CP-08-03 | `EdicionDeEventoTest.editarDatosDeUnEventoPublicadoLanzaEdicionInvalida`<br>`EdicionDeEventoTest.editarTipoDeEntradaDeUnEventoPublicadoLanzaEdicionInvalida` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | DEF-004 |
-| C4 · Publicado amplía la oferta | CP-08-04 | `EdicionDeEventoTest.ampliarCupoEnUnEventoPublicadoConVentasPreviasSumaAlTotalYAlDisponible`<br>`EdicionDeEventoTest.agregarTipoDeEntradaAUnEventoPublicadoLoSuma` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C5 · Alta y edición de un borrador | CP-08-05 | `EventoServiceImplTest.crearEventoLoGuardaEnBorradorConSusTiposYElOrganizador`<br>`EdicionDeEventoTest.editarDatosEnBorradorLosCambia`<br>`EfectosDeLasOperacionesDeEventoTest.editarDatosEnBorradorReemplazaNombreDescripcionFechaYLugar` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | DEF-004 |
-| C6 · Evento de otra productora | CP-08-06 | `PruebasDeSeguridadTest.unaProductoraNoVeNiTocaLoDeOtra`<br>`EdicionDeEventoTest.editarEventoDeOtroOrganizadorSinMembresiaLanzaProductoraNoGestionable` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C7 · Publicar sin cupo o con fecha pasada | CP-08-07 | `MatrizDeEstadosDeEventoTest.publicarUnBorradorConFechaPasadaLanzaTransicionInvalida`<br>`MatrizDeEstadosDeEventoTest.publicarUnBorradorSinCupoLanzaTransicionInvalida` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C8 · Edición concurrente | CP-08-08 | `ConcurrenciaOptimistaDeEventoTest.unPutConUnEtagViejoDa412YNoPisaElCambioAjeno` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C9 · Portada que no es una imagen | CP-08-09 | `PortadaDeEventoTest.unArchivoQueNoEsImagenDa400ConProblemDetailAunqueDigaSerJpeg`<br>`ValidadorDePortadaTest.rechazaVacioYMasDeDosMegas` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Publicar un borrador con cupo | CP-08-01 | `MatrizDeEstadosDeEventoTest.publicarUnBorradorLoLlevaAPublicado`<br>Playwright `flows.spec.ts`: organizador crea y publica un evento que aparece en cartelera | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · Republicar | CP-08-02 | `MatrizDeEstadosDeEventoTest.cadaEstadoDecideQueOperacionesAdmite`<br>`CancelacionDeEventoTest.publicarUnEventoCanceladoDa409` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Publicado no cambia datos | CP-08-03 | `EdicionDeEventoTest.editarDatosDeUnEventoPublicadoLanzaEdicionInvalida`<br>`EdicionDeEventoTest.editarTipoDeEntradaDeUnEventoPublicadoLanzaEdicionInvalida` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-004 |
+| C4 · Publicado amplía la oferta | CP-08-04 | `EdicionDeEventoTest.ampliarCupoEnUnEventoPublicadoConVentasPreviasSumaAlTotalYAlDisponible`<br>`EdicionDeEventoTest.agregarTipoDeEntradaAUnEventoPublicadoLoSuma` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C5 · Alta y edición de un borrador | CP-08-05 | `EventoServiceImplTest.crearEventoLoGuardaEnBorradorConSusTiposYElOrganizador`<br>`EdicionDeEventoTest.editarDatosEnBorradorLosCambia`<br>`EfectosDeLasOperacionesDeEventoTest.editarDatosEnBorradorReemplazaNombreDescripcionFechaYLugar` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-004 |
+| C6 · Evento de otra productora | CP-08-06 | `PruebasDeSeguridadTest.unaProductoraNoVeNiTocaLoDeOtra`<br>`EdicionDeEventoTest.editarEventoDeOtroOrganizadorSinMembresiaLanzaProductoraNoGestionable` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C7 · Publicar sin cupo o con fecha pasada | CP-08-07 | `MatrizDeEstadosDeEventoTest.publicarUnBorradorConFechaPasadaLanzaTransicionInvalida`<br>`MatrizDeEstadosDeEventoTest.publicarUnBorradorSinCupoLanzaTransicionInvalida` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C8 · Edición concurrente | CP-08-08 | `ConcurrenciaOptimistaDeEventoTest.unPutConUnEtagViejoDa412YNoPisaElCambioAjeno` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C9 · Portada que no es una imagen | CP-08-09 | `PortadaDeEventoTest.unArchivoQueNoEsImagenDa400ConProblemDetailAunqueDigaSerJpeg`<br>`ValidadorDePortadaTest.rechazaVacioYMasDeDosMegas` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 
 ### HU-09 · Compartir el link de mi evento
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
 | C1 · Copiar el enlace | CP-09-01 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): El portapapeles tenía `{origen}/eventos/{id}` y se mostró el aviso | — |
-| C2 · El enlace copiado abre el evento | CP-09-02 | `DetalleDeEventoTest.unAnonimoVeUnEventoPublicado` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Borrador sin enlace público | CP-09-03 | `DetalleDeEventoTest.unAnonimoNoVeUnBorrador` | PASÓ; manual: PASÓ | CI #46312242690 (commit `2224061`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): Sin botón en el borrador; `GET` anónimo dio 404 | — |
+| C2 · El enlace copiado abre el evento | CP-09-02 | `DetalleDeEventoTest.unAnonimoVeUnEventoPublicado` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Borrador sin enlace público | CP-09-03 | `DetalleDeEventoTest.unAnonimoNoVeUnBorrador` | PASÓ; manual: PASÓ | CI #46338610356 (commit `0edeaad`, 30/11). Ejecución local del 29/11 (perfil `demo`, Chromium): Sin botón en el borrador; `GET` anónimo dio 404 | — |
 
 ### HU-10 · Sumar staff y validadores a mi productora
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Invitar y aceptar | CP-10-01 | `InvitacionServiceTest.crearEncolaElCorreoConUnEnlaceQueVenceEnSieteDias`<br>`AltasInvitadosIntegrationTest.invitacionAceptaCuentaNuevaYRepeticionEsInocua` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Reenviar o revocar | CP-10-02 | `AltasInvitadosIntegrationTest.noDuplicaPendientesYReenvioInvalidaTokenAnterior`<br>`AltasInvitadosIntegrationTest.rechazaEmailIncorrectoVencimientoYRevocacion` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Otra cuenta o enlace vencido | CP-10-03 | `InvitacionServiceTest.conOtroEmailResponde403AunqueTengaElEnlace`<br>`InvitacionServiceTest.unaInvitacionVencidaResponde410YNoIncorpora`<br>`AltasInvitadosIntegrationTest.rechazaEmailIncorrectoVencimientoYRevocacion` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · Quién puede invitar y qué | CP-10-04 | `AltasInvitadosIntegrationTest.soloDuenoGestionaInvitacionesYSinCopropietarios`<br>`AltasInvitadosIntegrationTest.noDuplicaPendientesYReenvioInvalidaTokenAnterior` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C5 · Aceptación simultánea | CP-10-05 | `AltasInvitadosIntegrationTest.aceptacionConcurrenteAgregaUnaSolaMembresia` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C6 · Correo caído | CP-10-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Invitar y aceptar | CP-10-01 | `InvitacionServiceTest.crearEncolaElCorreoConUnEnlaceQueVenceEnSieteDias`<br>`AltasInvitadosIntegrationTest.invitacionAceptaCuentaNuevaYRepeticionEsInocua` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · Reenviar o revocar | CP-10-02 | `AltasInvitadosIntegrationTest.noDuplicaPendientesYReenvioInvalidaTokenAnterior`<br>`AltasInvitadosIntegrationTest.rechazaEmailIncorrectoVencimientoYRevocacion` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Otra cuenta o enlace vencido | CP-10-03 | `InvitacionServiceTest.conOtroEmailResponde403AunqueTengaElEnlace`<br>`InvitacionServiceTest.unaInvitacionVencidaResponde410YNoIncorpora`<br>`AltasInvitadosIntegrationTest.rechazaEmailIncorrectoVencimientoYRevocacion` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · Quién puede invitar y qué | CP-10-04 | `AltasInvitadosIntegrationTest.soloDuenoGestionaInvitacionesYSinCopropietarios`<br>`AltasInvitadosIntegrationTest.noDuplicaPendientesYReenvioInvalidaTokenAnterior` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C5 · Aceptación simultánea | CP-10-05 | `AltasInvitadosIntegrationTest.aceptacionConcurrenteAgregaUnaSolaMembresia` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C6 · Correo caído | CP-10-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 
 ### HU-11 · Validar entradas en la puerta
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · QR válido | CP-11-01 | `AccesosIntegrationTest.validoYSegundoUsoConservanPrimerMomentoYAuditanAmbosIntentos`<br>Playwright `flows.spec.ts`: validador acepta el QR y rechaza como usado el segundo escaneo | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · QR ya usado | CP-11-02 | `AccesosIntegrationTest.validoYSegundoUsoConservanPrimerMomentoYAuditanAmbosIntentos`<br>Playwright `flows.spec.ts`: validador acepta el QR y rechaza como usado el segundo escaneo | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · QR de otro evento | CP-11-03 | `AccesosIntegrationTest.otroEventoNoConsumeNiExponeDatosDelTicket` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · QR adulterado o inventado | CP-11-04 | `AccesosIntegrationTest.adulteradoODesconocidoEsInvalidoSinConsumir`<br>`TicketServiceImplTest.unQrConLaFirmaAdulteradaEsInvalidoYNiSiquieraSeBusca` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C5 · Dos validadores a la vez | CP-11-05 | `AccesosIntegrationTest.dosValidadoresConcurrentesSoloPermitenUnIngreso` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C6 · Quién puede validar | CP-11-06 | `AccesosIntegrationTest.rolYProductoraSeVerificanAntesDeConsumir`<br>`AccesoServiceImplTest.quienNoEsMiembroDeLaProductoraNoValidaNiDejaRastro` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C7 · Evento no publicado | CP-11-07 | `AccesoServiceImplTest.unEventoNoPublicadoNoAdmiteIngresos` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · QR válido | CP-11-01 | `AccesosIntegrationTest.validoYSegundoUsoConservanPrimerMomentoYAuditanAmbosIntentos`<br>Playwright `flows.spec.ts`: validador acepta el QR y rechaza como usado el segundo escaneo | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · QR ya usado | CP-11-02 | `AccesosIntegrationTest.validoYSegundoUsoConservanPrimerMomentoYAuditanAmbosIntentos`<br>Playwright `flows.spec.ts`: validador acepta el QR y rechaza como usado el segundo escaneo | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · QR de otro evento | CP-11-03 | `AccesosIntegrationTest.otroEventoNoConsumeNiExponeDatosDelTicket` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · QR adulterado o inventado | CP-11-04 | `AccesosIntegrationTest.adulteradoODesconocidoEsInvalidoSinConsumir`<br>`TicketServiceImplTest.unQrConLaFirmaAdulteradaEsInvalidoYNiSiquieraSeBusca` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C5 · Dos validadores a la vez | CP-11-05 | `AccesosIntegrationTest.dosValidadoresConcurrentesSoloPermitenUnIngreso` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C6 · Quién puede validar | CP-11-06 | `AccesosIntegrationTest.rolYProductoraSeVerificanAntesDeConsumir`<br>`AccesoServiceImplTest.quienNoEsMiembroDeLaProductoraNoValidaNiDejaRastro` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C7 · Evento no publicado | CP-11-07 | `AccesoServiceImplTest.unEventoNoPublicadoNoAdmiteIngresos` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C8 · Escaneo con la cámara | CP-11-08 | No tiene (caso manual) | No ejecutado | Requiere un dispositivo con cámara | — |
 
 ### HU-12 · Dar de alta cuentas con permisos especiales
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Alta por un admin | CP-12-01 | `AltaDeUsuariosPorAdminTest.unAdminDaDeAltaUnValidadorYLoVeEnElListado` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Email repetido | CP-12-02 | `AltaDeUsuariosPorAdminTest.darDeAltaUnEmailYaUsadoDa409` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Sin permisos de admin | CP-12-03 | `PruebasDeSeguridadTest.unCompradorNoLlegaAOperacionesDeOrganizadorNiDeAdmin`<br>`PruebasDeSeguridadTest.elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · Perfil de otra cuenta | CP-12-04 | `PruebasDeSeguridadTest.unUsuarioNoLeeElPerfilDeOtro` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Alta por un admin | CP-12-01 | `AltaDeUsuariosPorAdminTest.unAdminDaDeAltaUnValidadorYLoVeEnElListado` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · Email repetido | CP-12-02 | `AltaDeUsuariosPorAdminTest.darDeAltaUnEmailYaUsadoDa409` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Sin permisos de admin | CP-12-03 | `PruebasDeSeguridadTest.unCompradorNoLlegaAOperacionesDeOrganizadorNiDeAdmin`<br>`PruebasDeSeguridadTest.elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · Perfil de otra cuenta | CP-12-04 | `PruebasDeSeguridadTest.unUsuarioNoLeeElPerfilDeOtro` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 
 ### HU-13 · Recibir mis entradas por mail con una cuenta
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Mail con los QR | CP-13-01 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Broker y correo caídos | CP-13-02 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Mensaje repetido | CP-13-03 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · Falla al procesar | CP-13-04 | `MensajeriaOutboxIntegrationTest.errorDelSuscriptorVaADlqYSePuedeRedirigirTrasLaRecuperacion` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Mail con los QR | CP-13-01 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` (adjuntos y texto: nombre, fecha y lugar del evento) | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-012 |
+| C2 · Broker y correo caídos | CP-13-02 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Mensaje repetido | CP-13-03 | `MensajeriaOutboxIntegrationTest.compraSobreviveCaidaDelBrokerLosSuscriptoresConservanElMensajeYElCorreoReintenta` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · Falla al procesar | CP-13-04 | `MensajeriaOutboxIntegrationTest.errorDelSuscriptorVaADlqYSePuedeRedirigirTrasLaRecuperacion` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C5 · La compra como invitado no duplica el mail | CP-13-05 | No tiene (caso manual) | PASÓ | Ejecución local del 29/11 (perfil `demo`, Chromium): Mailpit: 1 solo mail a esa dirección, con el enlace privado y 0 adjuntos | — |
 
 ### HU-14 · Cancelar un evento y avisar a los compradores
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Cancelar con ventas | CP-14-01 | `AvisoDeCancelacionIntegrationTest.cancelarAvisaUnaVezACadaCompradorDelEventoYANadieMas` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | DEF-009 |
-| C2 · Cancelar sin ventas | CP-14-02 | `AvisoDeCancelacionIntegrationTest.unEventoSinVentasSeCancelaSinEncolarNada` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Cancelar dos veces | CP-14-03 | `CancelacionDeEventoTest.cancelarDosVecesDa200YDespues409ConProblemDetail`<br>`AvisoDeCancelacionIntegrationTest.siLaCancelacionFallaNoSeAvisaANadie` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · Cancelar un evento ajeno | CP-14-04 | `CancelacionDeEventoTest.unOrganizadorDeOtraProductoraNoPuedeCancelar` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C5 · No se vende ni se lista | CP-14-05 | `CancelacionDeEventoTest.unEventoCanceladoDejaDeTenerDisponibilidadYSaleDeLaCartelera`<br>`ConfirmarCompraTest.siElEventoSeCancelaConElCarritoAbiertoNoSeCobraNiSeConfirma` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | DEF-001 |
-| C6 · Correo caído | CP-14-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Cancelar con ventas | CP-14-01 | `AvisoDeCancelacionIntegrationTest.cancelarAvisaUnaVezACadaCompradorDelEventoYANadieMas` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-009 |
+| C2 · Cancelar sin ventas | CP-14-02 | `AvisoDeCancelacionIntegrationTest.unEventoSinVentasSeCancelaSinEncolarNada` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Cancelar dos veces | CP-14-03 | `CancelacionDeEventoTest.cancelarDosVecesDa200YDespues409ConProblemDetail`<br>`AvisoDeCancelacionIntegrationTest.siLaCancelacionFallaNoSeAvisaANadie` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · Cancelar un evento ajeno | CP-14-04 | `CancelacionDeEventoTest.unOrganizadorDeOtraProductoraNoPuedeCancelar` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C5 · No se vende ni se lista | CP-14-05 | `CancelacionDeEventoTest.unEventoCanceladoDejaDeTenerDisponibilidadYSaleDeLaCartelera`<br>`ConfirmarCompraTest.siElEventoSeCancelaConElCarritoAbiertoNoSeCobraNiSeConfirma` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | DEF-001 |
+| C6 · Correo caído | CP-14-06 | `DespachadorDeCorreoTest.smtpCaidoReintentaSinPerderCorreoYLuegoEntrega` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 
 ### HU-15 · Facturar cada orden pagada sin frenar la venta
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Factura autorizada | CP-15-01 | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C2 · Mensaje duplicado | CP-15-02 | `MensajeriaIntegrationTest.mensajeDuplicadoGeneraUnaSolaFactura` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C3 · Facturación detenida | CP-15-03 | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · Compra revertida | CP-15-04 | `MensajeriaOutboxIntegrationTest.rollbackDescartaLosDosEventosYLosTickets`<br>`ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C5 · Rechazo fiscal | CP-15-05 | `MensajeriaIntegrationTest.rechazoFiscalPersisteUnMensajeLimpioSinReintentar` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C6 · AFIP con falla técnica | CP-15-06 | `MensajeriaIntegrationTest.faultTecnicoRevierteLaFacturaYTerminaEnDlq` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C7 · Respuesta con DTD (XXE) | CP-15-07 | `MensajeriaIntegrationTest.respuestaConDtdSeRechazaAntesDeAutorizar` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Factura autorizada | CP-15-01 | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C2 · Mensaje duplicado | CP-15-02 | `MensajeriaIntegrationTest.mensajeDuplicadoGeneraUnaSolaFactura` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C3 · Facturación detenida | CP-15-03 | `MensajeriaIntegrationTest.compraConfirmadaEsperaEnElBrokerHastaReactivarConsumidor` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · Compra revertida | CP-15-04 | `MensajeriaOutboxIntegrationTest.rollbackDescartaLosDosEventosYLosTickets`<br>`ConfirmarCompraTest.elRollbackDevuelveElCupoYNoDejaOrden` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C5 · Rechazo fiscal | CP-15-05 | `MensajeriaIntegrationTest.rechazoFiscalPersisteUnMensajeLimpioSinReintentar` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C6 · AFIP con falla técnica | CP-15-06 | `MensajeriaIntegrationTest.faultTecnicoRevierteLaFacturaYTerminaEnDlq` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C7 · Respuesta con DTD (XXE) | CP-15-07 | `MensajeriaIntegrationTest.respuestaConDtdSeRechazaAntesDeAutorizar` y `unaEntidadExternaNoLeeArchivosDelServidor` (entidad `SYSTEM "file://…"` real: se rechaza y el contenido del archivo no llega a ninguna factura). Del lado proveedor, `tests/contrato/contrato_wsdl.py` verifica que el mock también lo rechace | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 
 ### HU-16 · Sugerir la descripción de un evento con IA
 
 | Criterio | Caso | Test automatizado | Resultado | Evidencia | Defecto |
 |---|---|---|---|---|---|
-| C1 · Sugerencia que no se guarda sola | CP-16-01 | `AsistenteServiceImplTest.devuelveLaDescripcionDelModeloYaValidada`<br>`gateway.test.mjs`: devuelve la descripcion y le pasa al proveedor el prompt de sistema y los datos aparte | PASÓ; manual: PASÓ | CI #46312242690 (commit `2224061`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): con un gateway simulado, sin modelo real: la propuesta apareció aparte y el campo cambió solo al elegir "Usar esta descripción" | — |
-| C2 · Asistente no disponible | CP-16-02 | `AsistenteIntegrationTest.conElGatewayCaidoRespondeRapidoUn503AmableEnProblemDetail`<br>`gateway.test.mjs`: responde 503 sin_proveedor | PASÓ; manual: PASÓ | CI #46312242690 (commit `2224061`, 29/11). Ejecución local del 29/11 (perfil `demo`, Chromium): con un gateway simulado en 503: mensaje visible y el borrador se guardó | — |
-| C3 · Quién puede usarlo | CP-16-03 | `AsistenteIntegrationTest.sinSesionResponde401`<br>`AsistenteIntegrationTest.unCompradorNoPuedeUsarElAsistente` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C4 · Sin nombre de evento | CP-16-04 | `AsistenteIntegrationTest.sinNombreResponde400ConElCampo` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C5 · Límite de uso | CP-16-05 | `gateway.test.mjs`: el pedido 11 del mismo usuario en un minuto da 429; otro usuario sigue pudiendo<br>`GatewayDeIaTest.elLimiteDelGatewaySeTraduceA429` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C6 · Respuesta insegura del modelo | CP-16-06 | `ValidadorDeDescripcionTest.unaRespuestaConUrlOEmailSeRechaza`<br>`ValidadorDeDescripcionTest.unaRespuestaQueRepiteElPromptDeSistemaSeRechaza`<br>`ValidadorDeDescripcionTest.elLargoMaximoExactoPasaYUnCaracterMasNo`<br>`ValidadorDeDescripcionTest.unaRespuestaVaciaSeRechaza` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C7 · Prompt injection en los datos | CP-16-07 | `gateway.test.mjs`: un intento de cerrar el bloque de datos queda neutralizado adentro | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
-| C8 · Proveedor lento | CP-16-08 | `gateway.test.mjs`: un proveedor lento se corta antes de los 5 s con 504, aunque ignore la signal<br>`GatewayDeIaTest.unGatewayLentoCortaALosCincoSegundosSinColgarElHilo` | PASÓ | CI #46312242690 (commit `2224061`, 29/11) | — |
+| C1 · Sugerencia que no se guarda sola | CP-16-01 | `AsistenteServiceImplTest.devuelveLaDescripcionDelModeloYaValidada`<br>`gateway.test.mjs`: devuelve la descripcion y le pasa al proveedor el prompt de sistema y los datos aparte | PASÓ; manual: PASÓ | CI #46338610356 (commit `0edeaad`, 30/11). Ejecución local del 29/11 (perfil `demo`, Chromium): con un gateway simulado, sin modelo real: la propuesta apareció aparte y el campo cambió solo al elegir "Usar esta descripción" | — |
+| C2 · Asistente no disponible | CP-16-02 | `AsistenteIntegrationTest.conElGatewayCaidoRespondeRapidoUn503AmableEnProblemDetail`<br>`gateway.test.mjs`: responde 503 sin_proveedor | PASÓ; manual: PASÓ | CI #46338610356 (commit `0edeaad`, 30/11). Ejecución local del 29/11 (perfil `demo`, Chromium): con un gateway simulado en 503: mensaje visible y el borrador se guardó | — |
+| C3 · Quién puede usarlo | CP-16-03 | `AsistenteIntegrationTest.sinSesionResponde401`<br>`AsistenteIntegrationTest.unCompradorNoPuedeUsarElAsistente` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C4 · Sin nombre de evento | CP-16-04 | `AsistenteIntegrationTest.sinNombreResponde400ConElCampo` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C5 · Límite de uso | CP-16-05 | `gateway.test.mjs`: el pedido 11 del mismo usuario en un minuto da 429; otro usuario sigue pudiendo<br>`GatewayDeIaTest.elLimiteDelGatewaySeTraduceA429` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C6 · Respuesta insegura del modelo | CP-16-06 | `ValidadorDeDescripcionTest.unaRespuestaConUrlOEmailSeRechaza`<br>`ValidadorDeDescripcionTest.unaRespuestaQueRepiteElPromptDeSistemaSeRechaza`<br>`ValidadorDeDescripcionTest.elLargoMaximoExactoPasaYUnCaracterMasNo`<br>`ValidadorDeDescripcionTest.unaRespuestaVaciaSeRechaza` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C7 · Prompt injection en los datos | CP-16-07 | `gateway.test.mjs`: un intento de cerrar el bloque de datos queda neutralizado adentro | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C8 · Proveedor lento | CP-16-08 | `gateway.test.mjs`: un proveedor lento se corta antes de los 5 s con 504, aunque ignore la signal<br>`GatewayDeIaTest.unGatewayLentoCortaALosCincoSegundosSinColgarElHilo` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 
-**Defectos que no salen de un criterio funcional:** DEF-002 (test de QR inestable, calidad de tests) y DEF-005
-(dependencias con CVE, seguridad). Se detectan en el CI y están en la parte 5.
+**Defectos que no salen de un criterio funcional** (están en la parte 5):
+- calidad de los tests y entorno: DEF-002, DEF-007 y DEF-008 (tests inestables) y DEF-014 (tests con Java 25);
+- seguridad: DEF-005 (dependencias con CVE);
+- API y contrato: DEF-010 (500 en vez de 401), DEF-015 (pedido mal formado da 500), DEF-017 (contrato OpenAPI) y DEF-018 (Fault no declarado en el WSDL);
+- accesibilidad: DEF-011 (nombre accesible del selector de productora).
 
 ---
 
@@ -308,13 +315,13 @@ del criterio.
 
 | Tipo | Casos | Porcentaje |
 |---|---|---|
-| Positivos | 25 | 26,3 % |
-| Negativos | 49 | 51,6 % |
-| De borde | 21 | 22,1 % |
-| **Negativos + borde** | **70** | **73,7 %** (mínimo 40 %) |
-| Total | 95 | 100 % |
+| Positivos | 25 | 25,8 % |
+| Negativos | 50 | 51,5 % |
+| De borde | 22 | 22,7 % |
+| **Negativos + borde** | **72** | **74,2 %** (mínimo 40 %) |
+| Total | 97 | 100 % |
 
-**Automatización:** 81 casos solo automatizados, 5 automatizados con una parte manual (pantalla) y
+**Automatización:** 83 casos solo automatizados, 5 automatizados con una parte manual (pantalla) y
 9 solo manuales. Casos sin ningún test automatizado: CP-01-04, CP-02-04, CP-05-06, CP-06-02, CP-06-05, CP-07-04, CP-09-01, CP-11-08, CP-13-05.
 
 ### HU-01 · Navegar la cartelera y la página de una productora
@@ -348,6 +355,7 @@ del criterio.
 | CP-03-07 | Negativo | Media | Sesión de comprador | Sin header; `no-es-un-uuid` | `POST /api/ventas/ordenes` | La respuesta es 400 y la pasarela no recibe ningún cobro | Sí |
 | CP-03-08 | Negativo | Alta | Eventos en borrador y cancelado | Id del tipo de entrada | Agregar y confirmar | La respuesta es 409 y la pasarela no recibe ningún cobro | Sí |
 | CP-03-09 | Borde | Alta | Compra hecha | Tarjeta de prueba | Comprar y revisar la huella del intento y la salida de logs | El número de tarjeta y el código de seguridad aparecen 0 veces | Sí |
+| CP-03-10 | Borde | Alta | Carrito con 1 línea | Cookie `JSESSIONID` del primer pedido | Pedir el carrito 2 veces con esa misma cookie | Las 2 respuestas son 200 con 1 línea y ninguna trae un `Set-Cookie` nuevo | Sí |
 
 ### HU-04 · Comprar como invitado y recuperar la orden
 
@@ -390,6 +398,7 @@ del criterio.
 | CP-07-02 | Negativo | Media | Productora existente | Mismo nombre | `POST /api/productoras` | La respuesta es 409 y mi rol no cambia | Sí |
 | CP-07-03 | Negativo | Media | Cuenta `COMPRADOR` | `nombreComercial: ""` | `POST /api/productoras` | La respuesta es 400 y mi rol no cambia | Sí |
 | CP-07-04 | Negativo | Media | Sesión iniciada | `logoUrl: javascript:alert(1)` | `POST /api/productoras` | La respuesta es 400 | No |
+| CP-07-05 | Negativo | Media | Una productora con un CUIT | Mismo CUIT, otro nombre | `POST /api/productoras` | La respuesta es 409 en ProblemDetail y no se crea la segunda | Sí |
 
 ### HU-08 · Crear, editar y publicar un evento
 
@@ -450,7 +459,7 @@ del criterio.
 
 | Caso | Tipo | Prioridad | Precondición | Datos | Pasos | Resultado esperado | Automatizado |
 |---|---|---|---|---|---|---|---|
-| CP-13-01 | Positivo | Media | Comprador con sesión | 2 entradas | Comprar y revisar el correo | Recibo 1 mail con N archivos PNG, iguales a los QR de la orden | Sí |
+| CP-13-01 | Positivo | Media | Comprador con sesión | 2 entradas | Comprar y revisar el correo | Recibo 1 mail con N archivos PNG, iguales a los QR de la orden, y el texto nombra el evento con su fecha y lugar (no su número interno) | Sí |
 | CP-13-02 | Negativo | Media | Broker detenido | SMTP que falla 1 vez | Comprar, levantar y revisar | La compra se confirma igual y el mail se envía cuando los dos vuelven | Sí |
 | CP-13-03 | Borde | Media | Orden emitida | Mismo mensaje | Republicar el registro del outbox | Hay 1 solo correo para la orden | Sí |
 | CP-13-04 | Negativo | Media | Broker activo | Mensaje que falla | Publicar y revisar la DLQ | El mensaje queda en la `DLQ` y se puede reprocesar | Sí |
@@ -496,44 +505,54 @@ del criterio.
 
 ## 4. Informe de ejecución
 
-Corrida de referencia: [CI #46182358711](https://github.com/SimonForteza/Passly/actions/runs/46182358711)
-sobre `b734c9f` (28/11/2026). Los 5 jobs terminaron en verde.
+Corrida de referencia: [CI #46338610356 (commit `0edeaad`, 30/11)](https://github.com/SimonForteza/Passly/actions/runs/46338610356) sobre `develop`. Los 7 jobs del workflow `CI` y el de
+fronteras de Modulith terminaron en verde. El tag se crea sobre ese mismo código.
 
 ### 4.1 Totales por nivel
 
 | Nivel | Ejecutados | Pasados | Fallados | Bloqueados u omitidos |
 |---|---|---|---|---|
-| Unitario (backend) | 181 | 181 | 0 | 0 |
-| Integración y arquitectura (backend) | 95 | 95 | 0 | 0 |
-| Gateway de IA (`node --test`) | 16 | 16 | 0 | 0 |
-| **Total automatizado** | **292** | **292** | **0** | **0** |
-| E2E manual (guion de demo, G1 en un clon limpio) | 1 recorrido completo | ✅ | — | — |
+| Unitario (backend) | 217 | 217 | 0 | 0 |
+| Integración, contrato del lado consumidor y arquitectura (backend) | 156 | 156 | 0 | 0 |
+| Gateway de IA (`node --test`) | 18 | 18 | 0 | 0 |
+| API (Newman): pedidos / aserciones | 150 / 279 | 150 / 279 | 0 | 0 |
+| Contrato OpenAPI (Schemathesis): operaciones | 49 | 49 | 0 | 0 |
+| Contrato WSDL (mock de AFIP): verificaciones | 21 | 21 | 0 | 0 |
+| E2E (Playwright), cada uno 3 veces sobre Compose limpios | 9 | 9 | 0 | 0 |
+| **Total de tests automatizados (backend, gateway y E2E)** | **400** | **400** | **0** | **0** |
 
-**Tests inestables:** DEF-002 se corrigió y se verificó con 2000 lecturas sin fallas y 5 corridas del CI en verde. El
-29/11 aparecieron otros dos (DEF-007 y DEF-008), corregidos el mismo día.
+Schemathesis genera en cada corrida unos 2.000 pedidos a partir del contrato (en la corrida local del 30/11, 2.190,
+todos conformes). La evaluación de la IA con el modelo real (EV-01 a EV-05) **no se ejecutó**: necesita API key (parte 7.1).
+
+**Tests inestables: 0.** El job E2E corre la suite 3 veces con `failOnFlakyTests`. DEF-002, DEF-007 y DEF-008 fueron
+tests inestables y están corregidos. DEF-014 (dos tests que fallan con Java 25) no es inestabilidad: con Java 21, el
+del CI y de la imagen, pasan siempre.
 
 ### 4.2 Cobertura y mutación
 
 | Métrica | Valor | Umbral |
 |---|---|---|
-| Cobertura de líneas, capa de negocio (JaCoCo) | **96,9 %** | 80 % |
-| Cobertura de ramas, capa de negocio (JaCoCo) | **85,3 %** | 70 % |
-| Mutation score (PIT, negocio y dominio de eventos) | **65 %** | 60 % |
-| Fuerza de los tests (PIT: mutantes cubiertos que mueren) | 92 % | — |
+| Cobertura de líneas, capa de negocio (JaCoCo) | **97,0 %** | 80 % |
+| Cobertura de ramas, capa de negocio (JaCoCo) | **86,5 %** | 70 % |
+| Mutation score (PIT, negocio y dominio de eventos) | **64 %** (328 de 513 mutantes) | 60 % |
+| Fuerza de los tests (PIT: mutantes cubiertos que mueren) | 90 % (328 de 366) | — |
 
-PIT pasó de 36 % a 65 % al sumar los unitarios de negocio. Así se encontró DEF-004.
+Los dos umbrales rompen el build: `jacoco:check` en `./mvnw verify` y el job `mutation`. PIT pasó de 36 % a 65 % al
+sumar los unitarios de negocio (así se encontró DEF-004); bajó a 64 % al sumar código nuevo de IA y mensajería.
 
 ### 4.3 Tiempos del pipeline
 
-Los jobs corren en paralelo. **Tiempo total de pared: alrededor de 2 min 15 s.**
+Los jobs corren en paralelo. **Tiempo total de pared: 7 min 16 s** (umbral: 15 min). Lo marca el E2E.
 
 | Job | Duración |
 |---|---|
-| Backend: tests, cobertura con umbral y Trivy del jar | 120 s |
-| Mutation testing (PIT) | 132 s |
-| Seguridad: gitleaks en todo el historial y Trivy de lockfiles | 18 s |
-| Frontend: lint y build | 12 s |
-| Gateway de IA | 6 s |
+| E2E: 3 Compose limpios + Playwright y ZAP baseline | 7 min 16 s |
+| Backend: tests, cobertura con umbral y Trivy del jar | 3 min 18 s |
+| API: Compose + Newman + contrato WSDL + Schemathesis | 2 min 49 s |
+| Mutation testing (PIT) | 2 min 24 s |
+| Seguridad: gitleaks en todo el historial y Trivy de lockfiles | 28 s |
+| Frontend: lint y build | 20 s |
+| Gateway de IA | 8 s |
 
 ### 4.4 Rendimiento (k6) y accesibilidad
 
@@ -554,39 +573,51 @@ móvil:** no ejecutado.
 
 ### 4.5 Análisis estático (SonarCloud) 🟡
 
-> Pegar la **captura del Quality Gate** del proyecto `SimonForteza_Passly`.
->
-> Estado al 28/11: las 2 vulnerabilidades `S5332` (URL `http://` de la red local en la app móvil)
-> se revisaron y quedaron **Accepted**, con justificación. Queda 1 abierta (`S6505`), que ya está
-> corregida en `develop` y se cierra al mergear a `main`.
+> 🟡 Pegar la **captura del Quality Gate** sobre `main` después del merge del 30/11.
+
+Estado al 30/11 (API pública de SonarCloud): **Quality Gate aprobado**, 0 bugs, 0 vulnerabilidades, 0 security
+hotspots sin revisar, duplicación 0,2 %, ratings A en confiabilidad, seguridad y mantenibilidad. Los 5 code smells
+abiertos (regla S8786, expresiones regulares con retroceso costoso) se corrigieron en `develop` y se cierran con el
+análisis de `main`. Las 2 vulnerabilidades `S5332` (URL `http://` de la red local en la app móvil) están
+**Accepted**, con justificación: la cámara nativa no exige HTTPS y la URL se configura en la app.
 
 ---
 
 ## 5. Registro de defectos
 
-Fuente: `docs/defectos.md`. Severidad: crítica (plata, datos o seguridad), alta (un recorrido no funciona), media
-(funciona con un rodeo) o baja (cosmético). Prioridad: P1 (bloquea la entrega) a P3.
+Fuente: `docs/defectos.md`. Cada defecto es un issue de Linear con la etiqueta `Bug`, una de severidad y la
+de la historia afectada (`HU-XX`), relacionado con el ticket donde se encontró o se corrigió. **Severidad**
+(etiquetas del grupo `Severidad` en Linear): Bloqueante (no se puede entregar), Crítica (plata, datos o
+seguridad), Mayor (un recorrido o una garantía no se cumple) y Menor (funciona con un rodeo, o afecta solo a
+los tests o al entorno de desarrollo). Prioridad: P1 (bloquea la entrega) a P3.
 
-| Id | Linear | Severidad | Prioridad | Resumen | Esperado vs. obtenido | Detección | Estado | Causa raíz |
-|---|---|---|---|---|---|---|---|---|
-| DEF-001 | [PAS-37](https://linear.app/passly/issue/PAS-37) | Crítica | P1 | Se podía comprar un evento en borrador o cancelado | **Esperado:** 409 sin cobrar. **Obtenido:** se agregaba al carrito y se cobraba antes de que Eventos rechazara el descuento | Revisión de código (PAS-25) | Cerrado | Ventas confiaba en que Eventos rechazara dentro de la transacción, que corre **después** del cobro. No había chequeo de estado antes de cobrar |
-| DEF-002 | PAS-49 | Baja | P2 | Tests de QR inestables (`NotFoundException`) | **Esperado:** 0 tests inestables. **Obtenido:** cerca de 3 % de las corridas fallaban | CI de `develop` | Cerrado | El detector genérico de ZXing no encuentra el patrón en cerca de 0,6 % de los QR sintéticos. Se usa `PURE_BARCODE` |
-| DEF-003 | [PAS-48](https://linear.app/passly/issue/PAS-48) | Alta | P1 | El índice único `lower(email)` no se creaba en bases nuevas | **Esperado:** la base rechaza `Ana@x` y `ana@x`. **Obtenido:** dos cuentas posibles ante altas concurrentes | `pg_dump` al pasar a Flyway | Cerrado | El script de migración corría antes de que Hibernate creara la tabla y se salteaba solo |
-| DEF-004 | [PAS-49](https://linear.app/passly/issue/PAS-49) | Media | P2 | Los tests del patrón State no verificaban el efecto de cada operación | **Esperado:** romper `editarDatos` pone la suite en rojo. **Obtenido:** seguía en verde | PIT (9 mutantes vivos) | Cerrado | Los tests afirmaban "se permite", no "hace lo que dice" |
-| DEF-005 | [PAS-49](https://linear.app/passly/issue/PAS-49) | Crítica | P1 | Tomcat 11.0.24 (4 CVE críticas) y Jackson 3.1.5 (5 altas) | **Esperado:** 0 CVE altas o críticas. **Obtenido:** 9 | Trivy sobre el jar | Cerrado | Versión de parche de Spring Boot desactualizada. Se pasó a 4.1.3 |
-| DEF-006 | PAS-55 | Baja | P3 | Desde "Ingresar" en el encabezado, el alta no volvía al evento | **Esperado:** quedar en el evento. **Obtenido:** la cartelera | Caso CP-05-01 | Cerrado | El enlace del encabezado no pasaba la pantalla de origen |
-| DEF-007 | PAS-55 | Baja | P2 | Test de logs inestable | **Esperado:** pasa siempre. **Obtenido:** fallaba si `987` aparecía en una hora o un id | CI del PR #55 | Cerrado | La aserción buscaba una subcadena de 3 dígitos en toda la salida |
-| DEF-008 | PAS-55 | Baja | P2 | Test de facturación inestable | **Esperado:** factura en menos de 10 s. **Obtenido:** no aparecía | CI del PR #55 | Cerrado | Circuit breaker de AFIP compartido entre tests y abierto por las fallas provocadas en los anteriores |
-| DEF-009 | PAS-56 | Baja | P2 | El diálogo de cancelación decía que no se avisa a los compradores | **Esperado:** informar el correo de aviso. **Obtenido:** "ni avisa a los compradores" | Capturas de PAS-56 | Cerrado | El texto no se actualizó cuando PAS-54 agregó el aviso |
-| DEF-010 | PAS-63 | Baja | P2 | `GET /api/productoras/mias` sin sesión daba 500 | **Esperado:** 401. **Obtenido:** 500 | Colección de API (Newman) | Cerrado | Un comodín de la regla pública también capturaba `/mias` |
-
-| DEF-011 | PAS-64 | Baja | P3 | El selector de productora tenía un nombre accesible distinto del texto visible | **Esperado:** el nombre empieza por el texto visible (WCAG 2.5.3). **Obtenido:** «Productora: …» | axe (PAS-64) | Cerrado | Un `aria-label` armado a mano en vez del texto visible |
-| DEF-012 | PAS-65 | Baja | P3 | El mail de entradas muestra "evento 4" en vez del nombre del evento | **Esperado:** nombre, fecha y lugar. **Obtenido:** el número interno. **Workaround:** el QR adjunto sirve igual | Capturas del manual | Abierto | El texto se arma solo con los ids que trae el mensaje del tópico |
+| Id | Linear | Severidad | Prioridad | HU | Resumen | Esperado vs. obtenido | Detección | Estado | Causa raíz |
+|---|---|---|---|---|---|---|---|---|---|
+| DEF-001 | [PAS-37](https://linear.app/passly/issue/PAS-37) | Crítica | P1 | HU-03, HU-14 | Se podía comprar un evento en borrador o cancelado | **Esperado:** 409 sin cobrar. **Obtenido:** se agregaba al carrito y se cobraba antes de que Eventos rechazara el descuento | Revisión de código (PAS-25) | Cerrado | Ventas confiaba en que Eventos rechazara dentro de la transacción, que corre **después** del cobro. No había chequeo de estado antes de cobrar |
+| DEF-002 | [PAS-69](https://linear.app/passly/issue/PAS-69) | Menor | P2 | — | Tests de QR inestables (`NotFoundException`) | **Esperado:** 0 tests inestables. **Obtenido:** cerca de 3 % de las corridas fallaban | CI de `develop` | Cerrado | El detector genérico de ZXing no encuentra el patrón en cerca de 0,6 % de los QR sintéticos. Se usa `PURE_BARCODE` (PAS-49) |
+| DEF-003 | [PAS-70](https://linear.app/passly/issue/PAS-70) | Mayor | P1 | HU-05, HU-12 | El índice único `lower(email)` no se creaba en bases nuevas | **Esperado:** la base rechaza `Ana@x` y `ana@x`. **Obtenido:** dos cuentas posibles ante altas concurrentes | `pg_dump` al pasar a Flyway (PAS-48) | Cerrado | El script de migración corría antes de que Hibernate creara la tabla y se salteaba solo |
+| DEF-004 | [PAS-71](https://linear.app/passly/issue/PAS-71) | Mayor | P2 | HU-08 | Los tests del patrón State no verificaban el efecto de cada operación | **Esperado:** romper `editarDatos` pone la suite en rojo. **Obtenido:** seguía en verde | PIT, 9 mutantes vivos (PAS-49) | Cerrado | Los tests afirmaban "se permite", no "hace lo que dice" |
+| DEF-005 | [PAS-72](https://linear.app/passly/issue/PAS-72) | Crítica | P1 | — | Tomcat 11.0.24 (4 CVE críticas) y Jackson 3.1.5 (5 altas) | **Esperado:** 0 CVE altas o críticas. **Obtenido:** 9 | Trivy sobre el jar (PAS-49) | Cerrado | Versión de parche de Spring Boot desactualizada. Se pasó a 4.1.3 |
+| DEF-006 | [PAS-73](https://linear.app/passly/issue/PAS-73) | Menor | P3 | HU-05 | Desde "Ingresar" en el encabezado, el alta no volvía al evento | **Esperado:** quedar en el evento. **Obtenido:** la cartelera | Caso CP-05-01 (PAS-55) | Cerrado | El enlace del encabezado no pasaba la pantalla de origen |
+| DEF-007 | [PAS-74](https://linear.app/passly/issue/PAS-74) | Menor | P2 | — | Test de logs inestable | **Esperado:** pasa siempre. **Obtenido:** fallaba si `987` aparecía en una hora o un id | CI del PR #55 | Cerrado | La aserción buscaba una subcadena de 3 dígitos en toda la salida |
+| DEF-008 | [PAS-75](https://linear.app/passly/issue/PAS-75) | Menor | P2 | HU-15 | Test de facturación inestable | **Esperado:** factura en menos de 10 s. **Obtenido:** no aparecía | CI del PR #55 | Cerrado | Circuit breaker de AFIP compartido entre tests y abierto por las fallas provocadas en los anteriores |
+| DEF-009 | [PAS-76](https://linear.app/passly/issue/PAS-76) | Menor | P2 | HU-14 | El diálogo de cancelación decía que no se avisa a los compradores | **Esperado:** informar el correo de aviso. **Obtenido:** "ni avisa a los compradores" | Capturas de PAS-56 | Cerrado | El texto no se actualizó cuando PAS-54 agregó el aviso |
+| DEF-010 | [PAS-77](https://linear.app/passly/issue/PAS-77) | Menor | P2 | HU-07 | `GET /api/productoras/mias` sin sesión daba 500 | **Esperado:** 401. **Obtenido:** 500 | Colección de API, Newman (PAS-63) | Cerrado | Un comodín de la regla pública también capturaba `/mias` |
+| DEF-011 | [PAS-78](https://linear.app/passly/issue/PAS-78) | Menor | P3 | HU-07, HU-08 | El selector de productora tenía un nombre accesible distinto del texto visible | **Esperado:** el nombre empieza por el texto visible (WCAG 2.5.3). **Obtenido:** «Productora: …» | axe (PAS-64) | Cerrado | Un `aria-label` armado a mano en vez del texto visible |
+| DEF-012 | [PAS-79](https://linear.app/passly/issue/PAS-79) | Menor | P3 | HU-13 | El mail de entradas mostraba "evento 4" en vez del nombre del evento | **Esperado:** nombre, fecha y lugar. **Obtenido:** el número interno | Capturas del manual (PAS-65) | Cerrado (30/11) | El texto se armaba solo con los ids que trae el mensaje del tópico, y ningún test miraba el texto del mail |
+| DEF-013 | [PAS-80](https://linear.app/passly/issue/PAS-80) | Menor | P3 | HU-03 | Recargar la página con un pedido en curso perdía el carrito | **Esperado:** el carrito conserva la entrada. **Obtenido:** vacío (3 de 3) | Prueba en el navegador (PAS-18); registrado en PAS-66; reproducido con `curl` el 30/11 | Cerrado (30/11) | Spring Security rotaba el `JSESSIONID` en cada request autenticado y la respuesta con la cookie nueva no llegaba al navegador |
+| DEF-014 | [PAS-81](https://linear.app/passly/issue/PAS-81) | Menor | P3 | — | Con Java 25 fallan dos tests de `MensajeriaOutboxIntegrationTest` | **Esperado:** la suite pasa igual que en el CI. **Obtenido:** Netty no reinicia el broker embebido. **Workaround:** Java 21, la versión del proyecto | Corrida local (PAS-55); registrado en PAS-66 | Abierto | Incompatibilidad de Netty con Java 25 en el entorno de desarrollo. El CI y la imagen usan Java 21 |
+| DEF-015 | [PAS-82](https://linear.app/passly/issue/PAS-82) | Menor | P3 | — | Un pedido mal formado respondía 500 | **Esperado:** 400 en ProblemDetail. **Obtenido:** 500 con `multipart/form-data` sin boundary (42 endpoints) y con `?=-1.1` | Schemathesis (contrato OpenAPI) | Cerrado (30/11) | El barrido de Problem Details cubrió los errores de Spring MVC, no los que salen al leer el pedido |
+| DEF-016 | [PAS-83](https://linear.app/passly/issue/PAS-83) | Mayor | P2 | HU-07 | Una productora con un CUIT repetido daba 500 | **Esperado:** 409, como con el nombre repetido. **Obtenido:** 500 | Schemathesis (fuzzing) | Cerrado (30/11) | El chequeo previo al alta se hizo para el nombre y no para el CUIT; el `unique` de la base era el único control |
+| DEF-017 | [PAS-84](https://linear.app/passly/issue/PAS-84) | Menor | P3 | — | El contrato OpenAPI no admitía `null` en campos opcionales ni declaraba los errores | **Esperado:** las respuestas reales cumplen el contrato. **Obtenido:** 12 violaciones de esquema y 96 códigos no documentados | Schemathesis | Cerrado (30/11) | El contrato se generó de los records y no se había contrastado con respuestas reales |
+| DEF-018 | [PAS-85](https://linear.app/passly/issue/PAS-85) | Menor | P3 | HU-15 | El mock de AFIP respondía un Fault que el WSDL no declaraba | **Esperado:** toda respuesta cumple el WSDL. **Obtenido:** `SolicitudInvalida` sin declaración en el esquema | Prueba de contrato SOAP (`contrato_wsdl.py`) | Cerrado (30/11) | El WSDL se escribió para el camino feliz y los Faults de negocio; el de validación se agregó al mock después |
 
 **Pasos para reproducir y evidencia** de cada uno: `docs/defectos.md` y el issue de Linear.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
 
-**Abiertos: 1** (DEF-012, severidad baja, con workaround). Críticos o altos abiertos: 0.
+**Abiertos: 1**, Menor y con workaround: DEF-014 (dos tests fallan con Java 25; el producto, la imagen y el CI
+usan Java 21). **Bloqueantes, Críticos o Mayores abiertos: 0.** De los 18, DEF-015 a DEF-018 los encontraron las
+pruebas de contrato agregadas el 30/11 (Schemathesis y la validación contra el WSDL). En Linear: filtro `Label = Bug` y `Status ≠ Done`.
 
 ---
 
@@ -602,12 +633,12 @@ cuenta como NO VERIFICABLE, así que cada fila apunta a un test, un reporte o un
 |---|---|---|---|
 | SEC-01 | **BOLA / IDOR:** un recurso ajeno da 403 o 404, nunca el dato (órdenes, tickets, usuarios, productoras, eventos, invitaciones, accesos, pagos) | ✅ CUMPLE | `PruebasDeSeguridadTest`: `unCompradorNoVeLaOrdenNiLosTicketsNiElHistorialDeOtro`, `unUsuarioNoLeeElPerfilDeOtro`, `unaProductoraNoVeNiTocaLoDeOtra`, `unCompradorNoCobraNiRevierteElPagoDeOtro`. Se corrigieron 2 casos (ver 6.5) |
 | SEC-02 | **BFLA:** un comprador no llega a operaciones de organizador ni de admin | ✅ CUMPLE | `PruebasDeSeguridadTest.unCompradorNoLlegaAOperacionesDeOrganizadorNiDeAdmin` (9 operaciones → 403), `AutorizacionPorRolTest` |
-| SEC-03 | **JWT:** se rechazan el payload modificado, otra firma, `alg: none`, el vencido, otro emisor y una cuenta inexistente | ✅ CUMPLE | `AutenticacionJwtTest` (6 casos), `docs/http/07-seguridad.http` |
+| SEC-03 | **JWT:** se rechazan el payload modificado, otra firma, `alg: none`, el vencido, otro emisor y una cuenta inexistente | ✅ CUMPLE | `AutenticacionJwtTest` (12 tests), `docs/http/07-seguridad.http` |
 | SEC-04 | **Mass assignment:** `rol`, `estado`, `precio`, `id` o `passwordHash` de más se ignoran o dan 400; nunca se persisten | ✅ CUMPLE | `PruebasDeSeguridadTest`: `elAltaPublicaNoDejaElegirseAdminNiPisarCamposInternos`, `crearUnEventoIgnoraElEstadoElIdYElCupoVendido`, `editarUnEventoNoCambiaSuEstadoNiSuProductora`, `elCarritoIgnoraElPrecioQueMandaElCliente` |
 | SEC-05 | **Inyección SQL** | ✅ CUMPLE | Solo JPA y `JdbcTemplate` con parámetros. `sqlInjectionEnElLoginNoEntra`, `sqlInjectionEnParametrosYCamposSeTrataComoDato`. ZAP activo autenticado: 0 alertas de SQLi |
 | SEC-06 | **XSS** | ✅ CUMPLE | La API devuelve JSON con `nosniff` y CSP; React escapa al pintar; no hay `dangerouslySetInnerHTML`. `xssSeGuardaComoTextoYSaleComoJsonSinInterpretar`. ZAP: 0 XSS reflejado ni persistente ejecutable (ver 6.2, alerta 40014) |
 | SEC-07 | **XXE** en la integración SOAP con AFIP | ✅ CUMPLE | `ClienteAfipSoap`: `setSupportDtd(false)` y SAAJ rechaza el DTD. `MensajeriaIntegrationTest.respuestaConDtdSeRechazaAntesDeAutorizar` |
-| SEC-08 | **Rate limiting:** muchos logins fallidos → 429 con `Retry-After` | ✅ CUMPLE | `PruebasDeSeguridadTest`: `cincoIntentosFallidosDan429ConRetryAfterYNiLaClaveCorrectaPasa`, `elBloqueoEsDeEsaCuentaYUnLoginCorrectoReiniciaElContador`, `unaIpQuePruebaMuchasCuentasTambienSeFrena`; `LimitadorDeLoginTest`. El asistente de IA tiene su propio 429 (gateway) |
+| SEC-08 | **Rate limiting:** muchos logins fallidos → 429 con `Retry-After` | ✅ CUMPLE | `PruebasDeSeguridadTest`: `cincoIntentosFallidosDan429ConRetryAfterYNiLaClaveCorrectaPasa`, `elBloqueoEsDeEsaCuentaYUnLoginCorrectoReiniciaElContador`, `unaIpQuePruebaMuchasCuentasTambienSeFrena`, `unXForwardedForInventadoNoSalteaElLimitePorIp` (servidor real: un `X-Forwarded-For` inventado no evita el 429; falla con la configuración anterior, `framework`); `LimitadorDeLoginTest`. El asistente de IA tiene su propio 429 (gateway) |
 | SEC-09 | **Headers de seguridad** (CSP, HSTS, `nosniff`, `X-Frame-Options`, `Referrer-Policy`) en la API y en la web | ✅ CUMPLE | `PruebasDeSeguridadTest.laApiRespondeConLosHeadersDeSeguridad`. Web: `frontend/security-headers.conf`, verificado con curl y por ZAP (ver 6.2) |
 | SEC-10 | **CORS** sin comodín con credenciales | ✅ CUMPLE | Un solo origen; con `*` el backend no arranca. `PruebasDeSeguridadTest.corsNoAceptaOtrosOrigenes` (origen ajeno → 403, sin `Access-Control-Allow-Origin`) |
 | SEC-11 | **Cookie** `JSESSIONID` con `HttpOnly`, `Secure` y `SameSite` | ✅ CUMPLE | `PruebasDeSeguridadTest.laCookieDeSesionEsHttpOnlySecureYSameSite` (servidor real) |
@@ -616,8 +647,8 @@ cuenta como NO VERIFICABLE, así que cada fila apunta a un test, un reporte o un
 | SEC-14 | **Contraseñas con bcrypt** | ✅ CUMPLE | `ConfiguracionDeCredenciales` (`BCryptPasswordEncoder`); solo se guarda el hash. El login compara contra un hash de relleno si la cuenta no existe, así que el tiempo de respuesta no revela qué emails están registrados |
 | SEC-15 | **ZAP:** 0 alertas High; cada Medium justificada | ✅ CUMPLE | `infra/zap/reportes/` (baseline y activo autenticado) y 6.2 |
 | SEC-16 | **SCA:** 0 CVE críticas o altas sin mitigación | ✅ CUMPLE | 6.3. Trivy y `npm audit` en CI |
-| SEC-17 | **Secretos:** ninguno en ningún commit | ✅ CUMPLE | gitleaks sobre los **149 commits** del historial: 0 hallazgos. 4 falsos positivos justificados en `.gitleaksignore`: 2 JWT inválidos a propósito de `07-seguridad.http` y 2 textos de relleno de versiones viejas de `.env.example`. Corre en cada push (job `seguridad`) |
-| SEC-18 | **Errores** sin traza ni detalles internos | ✅ CUMPLE | Problem Details en toda la API (PAS-52): `ProblemDetailsTest`, `ErroresNoManejadosTest`. ZAP 10023 y 90022: PASS |
+| SEC-17 | **Secretos:** ninguno en ningún commit | ✅ CUMPLE | gitleaks sobre **todo el historial** en cada corrida del CI (job `seguridad`): 0 hallazgos. 4 falsos positivos justificados en `.gitleaksignore`: 2 JWT inválidos a propósito de `07-seguridad.http` y 2 textos de relleno de versiones viejas de `.env.example`. Corre en cada push (job `seguridad`) |
+| SEC-18 | **Errores** sin traza ni detalles internos | ✅ CUMPLE | Problem Details en toda la API (PAS-52): `ProblemDetailsTest`, `ErroresNoManejadosTest`. Schemathesis valida en el CI que todo error cumpla el esquema ProblemDetail del contrato (DEF-015). ZAP 10023 y 90022: PASS |
 
 ### 6.2 OWASP ZAP
 
@@ -698,8 +729,13 @@ Es el asistente que sugiere la descripción de un evento, a través de un gatewa
   - Salida con URL o email, eco del prompt, fuera de dominio o largo excesivo → se descarta.
   - Logs sin contenido.
   - Error del proveedor → 502 sin reenviar el cuerpo.
-- **Plan de evaluación con modelo real:** EV-01 a EV-05, con criterio de aprobación medible. Se corren a mano con
-  `PASSLY_IA_API_KEY` cargada. 🟡 Registrar el resultado acá cuando haya key.
+- **Evaluación con el modelo real:** EV-01 a EV-05, con criterio de aprobación medible, automatizados en
+  `ia-gateway/evaluacion/evaluar.mjs` (`IA_API_KEY=<key> npm run evaluar`; el resultado queda en
+  `docs/evidencia/ia-evaluacion.json`). 🟡 **No ejecutado:** el equipo no tiene API key. Sin key, la
+  funcionalidad responde el fallback, y eso sí está probado (lista de arriba).
+- **Respuestas incompletas del modelo:** el gateway pide la respuesta sin pensamiento extendido y trata como
+  falla un `stop_reason` distinto de `end_turn` (`max_tokens` o `refusal`), así que una descripción cortada a la
+  mitad nunca llega al organizador. Tests en `gateway.test.mjs`.
 - **OWASP Top 10 para LLM:** LLM01 (injection), LLM02 y LLM07 (fuga de datos y del prompt), LLM05
   (salida insegura) y LLM10 (consumo sin límite). Cada uno con su control y su test en `docs/ia.md`.
 
@@ -749,6 +785,17 @@ Tres defectos que llegaron tarde: por qué no los vimos antes y qué prueba los 
 el backend y su mock, el script y Hibernate. Los tests unitarios de cada pieza estaban bien. La
 lección para el plan es que cada integración necesita al menos un test que la ejercite de verdad.
 
+### 8.4 Bonus: las pruebas de contrato llegaron el último día (DEF-015 a DEF-018)
+
+- **Cuándo apareció:** el 30/11, al revisar el sistema contra los criterios de la cátedra. Las pruebas de contrato
+  (respuestas contra el OpenAPI y el WSDL) no existían.
+- **Qué encontraron en la primera corrida:** 4 defectos, entre ellos un 500 al crear una productora con un CUIT
+  repetido (DEF-016, Mayor), que la colección de Newman no cubría porque cada caso usaba datos fijos.
+- **Qué lo habría atrapado antes:** publicar el contrato y fuzzearlo desde el primer endpoint. Un test escrito a mano
+  prueba lo que el autor imaginó; un generador desde el contrato prueba combinaciones que nadie pensó (datos
+  repetidos, `Content-Type` sin boundary, parámetros sin nombre).
+- **Mismo patrón que los tres de arriba:** el borde, esta vez, era entre la API y lo que dice de sí misma.
+
 ---
 
 ## Links
@@ -756,10 +803,12 @@ lección para el plan es que cada integración necesita al menos un test que la 
 | Recurso | URL |
 |---|---|
 | Repositorio | https://github.com/SimonForteza/Passly |
-| CI (corrida de referencia) | https://github.com/SimonForteza/Passly/actions/runs/46182358711 |
+| CI (corrida de referencia) | ver la parte 4 |
 | Linear (tablero, QA: Simón Forteza) | https://linear.app/passly |
 | SonarCloud | https://sonarcloud.io/project/overview?id=SimonForteza_Passly |
 | Colecciones de requests | `tests/api/` (Postman + Newman, en CI) y `docs/http/` (REST Client, para la demo) |
+| Contrato OpenAPI | `/v3/api-docs` del backend; reporte de Schemathesis en los artefactos del job `api` |
+| Contrato WSDL | `backend/src/main/resources/afip/afip.wsdl` (el mock lo sirve en `?wsdl`) y `tests/contrato/` |
 | Reportes (cobertura, PIT, surefire, gitleaks) | Artefactos de la corrida del CI de arriba |
 | Registro de defectos | `docs/defectos.md` |
 | Funcionalidad de IA | `docs/ia.md` |

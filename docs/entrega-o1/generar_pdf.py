@@ -246,10 +246,11 @@ def parse_markdown(markdown: str):
             index += 1
             continue
 
-        heading = re.match(r"^(#{1,3})\s+(.+)$", stripped)
+        # "# Titulo" a "### Titulo", sin regex de grupos con .+ (SonarCloud S8786).
+        level = len(stripped) - len(stripped.lstrip("#"))
+        title = stripped[level:].strip()
+        heading = 1 <= level <= 3 and stripped[level:level + 1].isspace() and bool(title)
         if heading:
-            level = len(heading.group(1))
-            title = heading.group(2)
             if level == 1 and first_h1:
                 story.append(Spacer(1, 42 * mm))
                 story.append(paragraph(title, "cover_title"))

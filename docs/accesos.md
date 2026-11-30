@@ -2,9 +2,8 @@
 
 ## Preparacion
 
-Con una base existente, ejecutar `CREATE SCHEMA IF NOT EXISTS accesos;` antes de iniciar el backend.
-Hibernate agrega `tickets.ticket.usado_en`, nullable para conservar los tickets emitidos.
-No borrar el volumen de Postgres. Para mensajeria, crear tambien el esquema facturacion.
+Flyway crea el esquema y las tablas al iniciar el backend (PAS-48); `tickets.ticket.usado_en` es nullable
+para conservar los tickets emitidos. No hace falta preparar nada a mano.
 
 ## Demo
 
@@ -28,5 +27,5 @@ Spring Security exige VALIDADOR u ORGANIZADOR. Productoras decide la capacidad p
 Tickets verifica firma y pertenencia antes de ejecutar UPDATE condicionado a EMITIDO y al evento. La cantidad de filas actualizadas decide quien gano; un segundo consumidor recibe YA_USADO sin cambiar usadoEn. El consumo y la auditoria comparten transaccion local.
 Los intentos autorizados, incluso QR invalidos, se guardan en accesos.validacion. Las solicitudes rechazadas por seguridad no consumen ni crean registros de negocio.
 
-Accesos depende de los contratos de Tickets, Eventos y Productoras; Tickets sigue sin dependencias. No hay joins ni FKs entre esquemas.
-Fuera de alcance: resumen opcional, React Native, offline y suscripcion a ticket.emitido.
+Accesos depende de los contratos de Tickets, Eventos y Productoras; Tickets depende solo de `mensajeria` (PAS-51). No hay joins ni FKs entre esquemas.
+Fuera de alcance: resumen opcional y validacion offline. La app movil (`app-validador/`) y la suscripcion a `ticket.emitido` (`PrecargaDeTickets`, PAS-51) ya existen.

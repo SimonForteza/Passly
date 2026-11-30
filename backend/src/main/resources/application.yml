@@ -68,6 +68,11 @@ spring:
 
 server:
   port: 8080
+  # En Compose el backend esta detras del nginx de la web. Sin esto, getRemoteAddr() es la IP
+  # de nginx para todos y el limite de login por IP (30 fallas) bloquearia a todos a la vez.
+  # native (RemoteIpValve) solo cree en X-Forwarded-For si llega desde un proxy interno, y lo
+  # lee desde la derecha: un valor inventado por el cliente queda a la izquierda y se ignora.
+  forward-headers-strategy: native
   # PAS-52 (barrido de Problem Details): /error responde en ProblemDetail y sin traza (ver
   # seguridad.internal.ErroresComoProblemDetail). No se usa spring.mvc.problemdetails.enabled: su
   # handler tiene @Order(0) y les gana a los advices de cada modulo (se perderia el mapa "errores").
@@ -180,6 +185,13 @@ passly:
     # Default al puerto de Vite en desarrollo; en deploy se pisa por variable de entorno, mismo
     # patron que el resto de las propiedades externalizadas de este archivo.
     origen: ${PASSLY_WEB_ORIGEN:http://localhost:5173}
+
+# Contrato OpenAPI publicado en /v3/api-docs (pruebas de contrato con Schemathesis en CI).
+# Solo la API de Passly: el mock de la pasarela (/mock/**) simula a un tercero y no es contrato.
+springdoc:
+  paths-to-match: /api/**
+  api-docs:
+    version: openapi_3_1
 
 management:
   endpoints:

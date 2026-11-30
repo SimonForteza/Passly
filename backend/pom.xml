@@ -67,6 +67,14 @@
             <version>${resilience4j.version}</version>
         </dependency>
 
+        <!-- Contrato publicado (eje B, pruebas de contrato): /v3/api-docs, generado desde los
+             controllers. Schemathesis valida las respuestas reales contra este documento en CI. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-api</artifactId>
+            <version>3.2.0</version>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.ws</groupId>
             <artifactId>spring-ws-core</artifactId>

@@ -246,7 +246,7 @@ elegido el evento correcto.
 ### 3.1 Con la app del celular
 
 También podés validar con la **app Passly Validador** para Android, que usa la cámara del celular.
-Funciona en vertical y en horizontal.
+Está pensada para usarse con el celular en vertical.
 
 1. Instalá la app (te la pasa quien administra Passly).
 2. La primera vez, en **Servidor**, escribí la dirección que te den. La app la recuerda.

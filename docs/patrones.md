@@ -10,8 +10,8 @@
 |---|---|---|---|---|---|
 | State | Turno | Envío | Reserva | **Evento:** Borrador → Publicado → Cancelado | ✅ implementado (ADR-006) |
 | Strategy | Copago por plan | Transportista | Tarifa por temporada | Precio por tipo de entrada (preventa, general, cortesía) | ⏳ candidato, sin ADR |
-| Adapter (legado SOAP) | Obra social | Transportista legado | PMS del hotel | **AFIP** (SOAP) y pasarela de pago (REST) | ✅ REST / 🟡 SOAP con puerto (ADR-004) |
-| Observer / pub-sub | TurnoConfirmado → avisos | EnvioEntregado → comercio | ReservaConfirmada → OTA | **OrdenPagada → facturación**; TicketEmitido → mail, accesos | ✅ cola / ⏳ tópico (ADR-008) |
+| Adapter (legado SOAP) | Obra social | Transportista legado | PMS del hotel | **AFIP** (SOAP) y pasarela de pago (REST) | ✅ REST y SOAP (ADR-004, ADR-010) |
+| Observer / pub-sub | TurnoConfirmado → avisos | EnvioEntregado → comercio | ReservaConfirmada → OTA | **OrdenPagada → facturación**; TicketEmitido → mail, accesos | ✅ cola y tópico, con outbox (ADR-008, ADR-011) |
 
 **Patrones elegidos para la entrega (≥3):**
 

@@ -1,8 +1,9 @@
 # Plan de entregas — lo que falta para aprobar Passly
 
-> **Fuente única de "qué falta".** Armado el **14/11/2026** a partir del mensaje del profe
-> ("TPO: entregas que quedan y horarios de exposición") y contrastado contra `main`
-> (`b677f7e`, 19/10). Cada issue que se cierra tacha su fila acá **y** actualiza CLAUDE.md §9.
+> **Fuente única de "qué falta".** Armado el 14/11/2026 a partir del mensaje del profe
+> ("TPO: entregas que quedan y horarios de exposición"). **Secciones 2 y 3 contrastadas contra
+> el código el 30/11**, después de PAS-48 a PAS-66 y del chequeo global contra
+> `Criterios_Testing_TPO_Clase15.pdf`. Cada issue que se cierra tacha su fila acá **y** actualiza CLAUDE.md §9.
 > Si una consigna nueva contradice CLAUDE.md, manda este archivo.
 
 **Estado:** ✅ hecho en `main` · 🟡 parcial · ❌ falta · ❓ sin verificar
@@ -40,15 +41,14 @@ diseño**.
 | Mensajería funcionando en al menos un proceso | ✅ cola `orden.pagada` (PAS-32) | — | — |
 | Primeros tests unitarios | ✅ 4 clases nuevas de unitarios puros de negocio (Ventas, Productoras, Accesos, Invitaciones; 47 casos), 11 unitarias en total; CI con la suite completa | [PAS-38](https://linear.app/passly/issue/PAS-38) | Simón |
 | Sin defectos conocidos sin registrar | ✅ ~~se pueden comprar entradas de un **borrador**~~ corregido y registrado como DEF-001 | [PAS-37](https://linear.app/passly/issue/PAS-37) | Simón |
-| **Jira** al día | ❓ Linear es el tablero operativo. Pendiente confirmación de la cátedra y acceso de lectura | [PAS-39](https://linear.app/passly/issue/PAS-39) | Fede |
+| **Jira** al día | ✅ La cátedra acepta Linear como tablero. Casos y defectos vinculados a cada HU desde PAS-66 | [PAS-39](https://linear.app/passly/issue/PAS-39), [PAS-66](https://linear.app/passly/issue/PAS-66) | Fede, Lucio |
 | Feedback del diseño incorporado | ❓ Registro preparado. Pendiente relevar devoluciones de O1, C2 y Teams | [PAS-39](https://linear.app/passly/issue/PAS-39) | Fede |
 | Demo en vivo + documentación + declaración de IA | 🟡 guion e informe listos para revisión. Ensayo y presentación pendientes | [PAS-40](https://linear.app/passly/issue/PAS-40) | Fede |
 
 **Tablero:** [PAS-33 a PAS-40 con responsables y estados](trazabilidad.md#tablero-del-1611).
-Falta confirmar por Teams si la cátedra acepta Linear con acceso de lectura. Si exige Jira, migrar
-los issues y acordar con el equipo el cambio de tablero antes de dar acceso al docente. Registrar
-aquí la respuesta y cuándo se verificó el acceso. Para QA al 30/11 se propone a **Simón Forteza**,
-responsable de PAS-38. La designación queda pendiente de confirmación del equipo en el tablero oficial.
+La cátedra acepta Linear como tablero, así que no hay migración a Jira. Desde PAS-66 cada historia
+tiene sus casos de prueba y sus defectos en Linear: ver
+[trazabilidad.md](trazabilidad.md#casos-de-prueba-y-defectos-en-linear-pas-66). **QA designado: Simón Forteza** (PAS-67).
 
 **Diseño:** [matriz de historias](trazabilidad.md) y [registro de feedback](feedback-diseno.md).
 La HU-13 tiene seguimiento en [PAS-41](https://linear.app/passly/issue/PAS-41).
@@ -62,30 +62,22 @@ Después de exponer el 16/11, registrar el resultado y las observaciones para el
 
 ## 2. 3er Checkpoint — 30/11
 
-Los issues restantes se cargan después del 16/11, con las observaciones del profe. **Todo el
-equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
-
-| Requisito | Estado hoy | Notas |
+| Requisito | Estado | Dónde |
 |---|---|---|
-| **SOAP** con el sistema legado (AFIP) | ❌ solo el puerto `ClienteAfip` con un adapter que escribe en el log | Spring WS + JAXB contra un mock con WSDL. Facturas hoy en `PENDIENTE_AFIP` |
-| SOAP: manejo de **Fault** | ❌ | Mapear el Fault a un estado de factura y reintento |
-| SOAP: protección contra **XXE** | ❌ | Parser con DTD y entidades externas deshabilitadas, con un test que lo demuestre |
-| REST con el sistema moderno | ✅ pasarela de pago (PAS-7, PAS-29) | |
-| Mensajería completa | 🟡 cola sí; **tópico `ticket.emitido` no** | Suscriptores: Notificaciones (mail con entradas, HU-13) y Accesos |
-| Resiliencia: **timeout de 5 s con fallback** | 🟡 la pasarela tiene 5 s de lectura y 3 s de conexión, pero no hay fallback: solo 503 | Definir el fallback (por ejemplo, circuit breaker con mensaje claro y carrito intacto) |
-| Consumidores idempotentes y **DLQ** | ✅ en `orden.pagada` | Repetirlo en el consumidor del tópico |
-| **Si se apaga el broker no se pierden mensajes** | ❌ sin outbox: si el broker cae al publicar, el mensaje se pierde | Outbox o Event Publication Registry de Spring Modulith |
-| **Idempotency-Key** en la API REST | 🟡 solo en la compra como invitado | Extender a la compra autenticada |
-| **ETag** en la API REST | ❌ | Por ejemplo, GET de evento con `ETag` y `If-Match` en la edición (ya hay `@Version`) |
-| Errores en formato **Problem Details** | ✅ en general | Revisar que no quede ningún 500 sin `ProblemDetail` |
-| **Funcionalidad de IA** a través de su gateway | ❌ no hay nada | Definir la funcionalidad y el gateway. Pesa 10 % del final (eje E) |
-| **QA designado** en el tablero | ❌ | Simón Forteza propuesto en PAS-39. Falta confirmación y designación en el tablero oficial. |
-| **Pipeline de CI** con reporte de cobertura parcial | ✅ `ci.yml`: suite completa contra Postgres + JaCoCo como artefacto + lint/build del front (PAS-38) | Falta fijar el umbral que rompe el build |
-| Plan de pruebas (1.ª versión) | ❌ | |
-| Matriz de trazabilidad (1.ª versión) | ✅ 16 historias en Gherkin con MoSCoW, 95 criterios y casos (74 % negativos o de borde) y matriz completa (PAS-55) | [funcional.md](funcional.md), [testing.md](entrega-final/testing.md) partes 2 y 3; [historias → issues](trazabilidad.md) |
-| Registro de defectos (1.ª versión) | ✅ [`docs/defectos.md`](defectos.md) con DEF-001 (PAS-37) | Seguir registrando cada defecto apenas se detecta |
-| Manual de usuario (1.ª versión) | ✅ `docs/manual-de-usuario.md` | Actualizar con JWT, cancelación e IA |
-| **Ensayo de G1 a G9** | ❌ | Mostrar cómo se va a cumplir cada una y qué falta |
+| **SOAP** con AFIP, WSDL, **Fault** y **XXE** | ✅ Spring WS + JAXB contra un mock con TLS; Fault de negocio → factura RECHAZADA, técnico → reintento y DLQ; DTD y entidades externas rechazadas | PAS-50, ADR-010, `MensajeriaIntegrationTest` |
+| REST con el sistema moderno | ✅ pasarela mock y Mercado Pago sandbox como segundo Adapter | PAS-29, PAS-62 |
+| Mensajería: cola P2P y **tópico** | ✅ `orden.pagada` → Facturación; `ticket.emitido` → Accesos y Notificaciones | PAS-32, PAS-51 |
+| **Broker apagado sin pérdida** | ✅ outbox transaccional | PAS-51, ADR-011 |
+| **Timeout de 5 s con fallback** | ✅ pasarela y AFIP con TimeLimiter + circuit breaker (Resilience4j) | PAS-52, ADR-012 |
+| Consumidores idempotentes y **DLQ** | ✅ en la cola y en las dos suscripciones del tópico | PAS-32, PAS-51 |
+| **Idempotency-Key** y **ETag → 412** | ✅ compra con cuenta y como invitado; `If-Match` en la edición del evento | PAS-52 |
+| Errores en **Problem Details** | ✅ todos, verificado por Schemathesis contra el contrato | PAS-52, DEF-015 |
+| **Funcionalidad de IA** con gateway | ✅ asistente de descripción vía `ia-gateway` (Node). Sin API key responde el fallback | PAS-57, ADR-013, [ia.md](ia.md) |
+| **QA designado** | ✅ Simón Forteza | PAS-67 |
+| **CI** con cobertura, mutación y análisis estático | ✅ JaCoCo 80/70 y PIT 60 rompen el build; SonarCloud, gitleaks, Trivy, Newman, Schemathesis, Playwright y ZAP | PAS-49, PAS-59, PAS-61, PAS-63 |
+| Plan de pruebas, trazabilidad, casos y defectos | ✅ [testing.md](entrega-final/testing.md): 16 HU, 97 criterios con su caso (74 % negativos o de borde), DEF-001 a DEF-018 en Linear | PAS-55, PAS-66, PAS-67 |
+| Manual de usuario | ✅ [manual](manual-de-usuario.md) y PDF, con JWT, cancelación, portada, IA y app móvil | PAS-65 |
+| **Ensayo de G1 a G9** | 🟡 chequeo hecho el 30/11 (tabla de abajo); falta el ensayo con todo el equipo | PAS-68 |
 
 ---
 
@@ -93,43 +85,34 @@ equipo tiene que leer el PDF de Criterios de Testing**, no solo el QA.
 
 ### Condiciones G1 a G9 (eliminatorias: con una sola que falle, se desaprueba)
 
-| | Condición | Estado hoy |
-|---|---|---|
-| G | Build reproducible con **un solo comando** | ❌ hoy son tres pasos (compose, backend, frontend) |
-| G | Tag **`v1.0-final`** en `main` antes del turno | ❌ no hay tags |
-| G | Pipeline de **CI en verde** | ✅ `ci.yml` (PAS-38) |
-| G | **Jira** al día | ❓ (PAS-39) |
-| G | **Sin secretos** en el historial | ✅ revisión rápida sin hallazgos. Correr `gitleaks` antes del final |
-| G | **Demo en vivo** | — |
-| G | **Declaración de uso de IA** | 🟡 [`declaracion-ia.md`](entrega-final/declaracion-ia.md) (PAS-65): parte de Lucio y plan de IA completos; Simón, Juan y Federico completan la suya |
-| G | **Informe honesto** | ❌ |
+Numeración de `Criterios_Testing_TPO_Clase15.pdf`, sección 2.
 
-> La numeración exacta G1 a G9 está en el PDF de Criterios de Testing: completar esta tabla con
-> ese PDF.
+| | Condición | Estado al 30/11 |
+|---|---|---|
+| G1 | Build reproducible desde cero con **un solo comando**, en ≤ 15 min | ✅ clon limpio + `docker compose up`: 7 contenedores sanos en 2 min 45 s; compra, factura AUTORIZADA y mail en Mailpit |
+| G2 | **Tag** de release en `main` antes del turno | 🟡 se crea al cerrar el ensayo (PAS-68): `v1.0-testing` para el 30/11 y `v1.0-final` para el 07/12 |
+| G3 | CI que compila, corre todas las pruebas y el análisis estático, **en verde sobre el tag** | ✅ 9 jobs verdes en `develop`; Quality Gate de SonarCloud aprobado (0 bugs, 0 vulnerabilidades, 0 hotspots) |
+| G4 | Plan, trazabilidad, informe de ejecución y defectos **en Teams** | 🟡 [testing.md](entrega-final/testing.md) completo salvo número de grupo y captura del Quality Gate; falta exportar el PDF y subirlo |
+| G5 | Tablero con cada caso y cada defecto con estado, responsable y HU | ✅ Linear (aceptado por la cátedra): etiquetas `HU-XX`, `Caso de prueba`, `Bug` y severidad (PAS-66) |
+| G6 | Sin secretos en ningún commit | ✅ gitleaks sobre todo el historial en cada corrida del CI |
+| G7 | Demo en vivo de punta a punta | ✅ en local (Compose) y en Railway, con factura y mail (verificado el 30/11) |
+| G8 | Declaración de uso de IA completa | 🟡 [declaracion-ia.md](entrega-final/declaracion-ia.md): faltan las partes de Simón, Juan y Federico |
+| G9 | Informe honesto: ningún defecto conocido omitido | ✅ DEF-001 a DEF-018 en `defectos.md`, `testing.md` y Linear; abierto solo DEF-014 (Menor) |
 
 ### Ejes A a E (mínimo 4 en **cada** eje)
 
-| Eje | Peso | Qué se mide (ejemplos del mensaje) | Estado hoy |
-|---|---|---|---|
-| A — Historias de usuario y documentación | 25 % | Documentación completa | ✅ HU en Gherkin y trazabilidad (PAS-55), [documento técnico](entrega-final/documento-tecnico.pdf), ADR 001 a 014, manual actualizado e integraciones al día (PAS-65). Falta la prueba del manual con alguien de afuera |
-| B — Código y tests | 25 % | Cobertura de negocio **≥ 80 % líneas / ≥ 70 % ramas**, **mutation ≥ 60 %**, **Quality Gate de Sonar** | 🟡 JaCoCo listo (PAS-38). Cobertura de negocio al 15/11: **suite completa 94,8 % líneas / 80,8 % ramas**; **solo unitarios 32,9 % / 31,2 %** (lo demás lo cubren los tests de integración). Faltan PIT y Sonar. **Colección de API:** ✅ 51 endpoints con éxito y error, Newman en CI ([PAS-63](https://linear.app/passly/issue/PAS-63), [tabla](pruebas-de-api.md)) |
-| C — Integración | 20 % | SOAP, REST y mensajería con resiliencia; **carga p95 < 500 ms** | 🟡 / ✅ k6 con 50 usuarios: p95 14 ms y 0 % de errores, en local ([PAS-64](https://linear.app/passly/issue/PAS-64), [evidencia](evidencia/README.md)) |
-| D — Seguridad | 20 % | BOLA/IDOR, BFLA, **JWT inválidos**, inyecciones, **429 ante fuerza bruta**, **ZAP sin alertas High** | 🟡 IDOR de órdenes ya responde 404; ❌ sin 429 en login ni ZAP |
-| E — IA | 10 % | Testing de la funcionalidad de IA | ❌ |
-| Transversal | — | Responsive y **Lighthouse accesibilidad ≥ 90** | ✅ Lighthouse 100 en 7 pantallas, axe sin violaciones y capturas a 360/768/1280 px ([evidencia](evidencia/README.md)). App móvil sin probar |
-| Transversal | — | **Ningún defecto Bloqueante ni Crítico abierto**, máximo 3 Mayores con workaround | ❓ |
+| Eje | Peso | Estado al 30/11 |
+|---|---|---|
+| A — HU, criterios y documentación | 25 % | ✅ 16 HU en Gherkin con MoSCoW, 9 escenarios E2E en el CI, Lighthouse 100 y axe sin violaciones a 360/768/1280 px, manual. Falta: la app móvil en un equipo físico (tamaños y orientación) |
+| B — Código y pruebas | 25 % | ✅ 373 tests; cobertura de negocio 97,0 % líneas y 86,5 % ramas; PIT 64 %; Newman sobre los 51 endpoints; **contrato** con Schemathesis (OpenAPI) y contra el WSDL; State con 409 |
+| C — Integración y resiliencia | 20 % | ✅ SOAP con Fault y XXE, timeout de 5 s con fallback (pasarela y AFIP), broker apagado sin pérdida, DLQ, Idempotency-Key, ETag 412, k6 p95 14 ms |
+| D — Seguridad | 20 % | ✅ BOLA, BFLA, JWT inválidos, inyección, XXE, 429 (no se saltea con `X-Forwarded-For`), ZAP sin alertas High, headers y cookies |
+| E — IA | 10 % | 🟡 declaración y plan; funcionalidad con defensas OWASP LLM y fallback probados. EV-01 a EV-05 contra el modelo real necesitan API key (`npm run evaluar` en `ia-gateway`) |
 
-### Otros pendientes del producto (si están entre las historias comprometidas)
+### Otros pendientes
 
-- App móvil del validador (React Native). Hoy es la pantalla web `/validar`.
-- Reintegros al cancelar un evento (HU-14). El aviso a los compradores ya está (PAS-54).
-- Mail con entradas para compradores con cuenta (HU-13, llega con el tópico).
-
-### Deuda técnica que conviene cerrar antes del 07/12
-
-- `ddl-auto: update` → Flyway o `validate`. Ayuda al build reproducible.
+- Reintegros al cancelar un evento (HU-14): fuera de alcance, declarado. El aviso por mail ya está (PAS-54).
 - Compensación del cobro best-effort (CLAUDE.md §10).
-- Rotación de `JSESSIONID`: con JWT sigue rotando (verificado en PAS-33); PAS-34 mantuvo la cola serial del frontend; `sessionFixation().none()` queda como decisión del equipo.
 
 ---
 

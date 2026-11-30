@@ -107,7 +107,13 @@ class ConfiguracionDeSeguridad {
                 // Spring Security no crea ni lee HttpSession para el SecurityContext: cada
                 // request se autentica de nuevo con su token. No impide que la app pida sesion
                 // por otro motivo (ver Javadoc de la clase).
-                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // DEF-013: sin cambiar el id de sesion en cada request autenticado. La proteccion
+                // contra session fixation no aplica: la sesion no lleva identidad (la da el Bearer)
+                // y el carrito valida a su dueño. Rotarlo hacia que un F5 con un request en vuelo
+                // dejara al navegador con un id ya descartado y el carrito vacio.
+                .sessionManagement(s -> s
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                        .sessionFixation(f -> f.none()))
                 // PAS-53: headers de seguridad. Spring ya manda X-Content-Type-Options: nosniff,
                 // X-Frame-Options y Cache-Control: no-store. La API solo devuelve JSON e
                 // imagenes, asi que la CSP no habilita nada: si una respuesta se abriera como
@@ -153,6 +159,9 @@ class ConfiguracionDeSeguridad {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                         // Healthcheck sin credenciales, para probes y demo.
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/readiness").permitAll()
+                        // El contrato OpenAPI es publico, como el WSDL del mock de AFIP: describe
+                        // la API, no expone datos.
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs", "/v3/api-docs/**").permitAll()
                         // El mock de la pasarela de pago (PAS-7/PAS-29, com.passly.pagos.internal.pasarelamock)
                         // simula un proveedor externo al que PagoServiceImpl le habla por HTTP real.
                         // Un proveedor real tendria su propio esquema de autenticacion, nunca las
