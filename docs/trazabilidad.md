@@ -52,7 +52,7 @@ Los defectos sí son trabajo: cada uno es un issue con la etiqueta `Bug` (ver [d
 | HU-12 | [PAS-6](https://linear.app/passly/issue/PAS-6) | 4 de 4 | PAS-5, PAS-15, PAS-33 | DEF-003 (PAS-70) |
 | HU-13 | [PAS-41](https://linear.app/passly/issue/PAS-41) | 5 de 5 | PAS-51 | DEF-012 (PAS-79) |
 | HU-14 | [PAS-54](https://linear.app/passly/issue/PAS-54) | 6 de 6 | PAS-35, PAS-37 | DEF-001 (PAS-37), DEF-009 (PAS-76) |
-| HU-15 | [PAS-50](https://linear.app/passly/issue/PAS-50) | 7 de 7 | PAS-32, PAS-51 | DEF-008 (PAS-75) |
+| HU-15 | [PAS-50](https://linear.app/passly/issue/PAS-50) | 8 de 8 | PAS-32, PAS-51 | DEF-008 (PAS-75), DEF-019 (PAS-88) |
 | HU-16 | [PAS-57](https://linear.app/passly/issue/PAS-57) | 8 de 8 | — | — |
 
 PAS-25 lleva dos comentarios, uno por HU-02 y otro por HU-09. Los defectos que no son de una historia (DEF-002,

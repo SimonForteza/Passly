@@ -285,6 +285,7 @@ significa que no hay ningún defecto registrado para ese criterio ([defectos.md]
 | C5 · Rechazo fiscal | CP-15-05 | `MensajeriaIntegrationTest.rechazoFiscalPersisteUnMensajeLimpioSinReintentar` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C6 · AFIP con falla técnica | CP-15-06 | `MensajeriaIntegrationTest.faultTecnicoRevierteLaFacturaYTerminaEnDlq` | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
 | C7 · Respuesta con DTD (XXE) | CP-15-07 | `MensajeriaIntegrationTest.respuestaConDtdSeRechazaAntesDeAutorizar` y `unaEntidadExternaNoLeeArchivosDelServidor` (entidad `SYSTEM "file://…"` real: se rechaza y el contenido del archivo no llega a ninguna factura). Del lado proveedor, `tests/contrato/contrato_wsdl.py` verifica que el mock también lo rechace | PASÓ | CI #46338610356 (commit `0edeaad`, 30/11) | — |
+| C8 · El comprador ve el resultado | CP-15-08 | `FacturaDelCompradorTest.elCompradorVeLaFacturaAutorizadaConSuCae`<br>`FacturaDelCompradorTest.elRechazoFiscalSeVeConSuMotivoYSinCae`<br>`FacturaDelCompradorTest.mientrasAfipNoContestaLaFacturaFiguraPendiente`<br>`FacturaDelCompradorTest.laFacturaDeOtroCompradorDa404ComoSiNoExistiera`<br>Newman, carpeta "07b Facturación" | PASÓ | CI #46417886200 (commit `5b2a02a`, 30/11) | DEF-019 (PAS-88) |
 
 ### HU-16 · Sugerir la descripción de un evento con IA
 
@@ -314,13 +315,13 @@ del criterio.
 
 | Tipo | Casos | Porcentaje |
 |---|---|---|
-| Positivos | 25 | 25,8 % |
-| Negativos | 50 | 51,5 % |
-| De borde | 22 | 22,7 % |
-| **Negativos + borde** | **72** | **74,2 %** (mínimo 40 %) |
-| Total | 97 | 100 % |
+| Positivos | 25 | 25,5 % |
+| Negativos | 51 | 52,0 % |
+| De borde | 22 | 22,4 % |
+| **Negativos + borde** | **73** | **74,5 %** (mínimo 40 %) |
+| Total | 98 | 100 % |
 
-**Automatización:** 83 casos solo automatizados, 5 automatizados con una parte manual (pantalla) y
+**Automatización:** 84 casos solo automatizados, 5 automatizados con una parte manual (pantalla) y
 9 solo manuales. Casos sin ningún test automatizado: CP-01-04, CP-02-04, CP-05-06, CP-06-02, CP-06-05, CP-07-04, CP-09-01, CP-11-08, CP-13-05.
 
 ### HU-01 · Navegar la cartelera y la página de una productora
@@ -486,6 +487,7 @@ del criterio.
 | CP-15-05 | Negativo | Media | Mock en modo rechazo | Fault `CuitInvalido` | Publicar el mensaje | La factura queda `RECHAZADA` sin CAE, con el motivo, y se consulta a AFIP 1 sola vez | Sí |
 | CP-15-06 | Negativo | Alta | Mock en modo técnico | Fault `ServicioNoDisponible` | Publicar el mensaje | Hace 3 intentos, no deja factura y el mensaje termina en la `DLQ` | Sí |
 | CP-15-07 | Negativo | Alta | Mock malicioso | XML con DTD | Publicar el mensaje | La respuesta se rechaza, no se autoriza ninguna factura y el mensaje termina en la `DLQ` | Sí |
+| CP-15-08 | Negativo | Alta | AFIP respondió (autorizó o rechazó) | Orden propia y orden ajena | Abrir el detalle de la orden; pedir la factura de una orden ajena | Veo "Factura emitida" con el CAE, o "AFIP rechazó la factura" con el motivo, o "en trámite"; la de otra persona da 404 | Sí |
 
 ### HU-16 · Sugerir la descripción de un evento con IA
 
@@ -610,6 +612,7 @@ los tests o al entorno de desarrollo). Prioridad: P1 (bloquea la entrega) a P3.
 | DEF-016 | [PAS-83](https://linear.app/passly/issue/PAS-83) | Mayor | P2 | HU-07 | Una productora con un CUIT repetido daba 500 | **Esperado:** 409, como con el nombre repetido. **Obtenido:** 500 | Schemathesis (fuzzing) | Cerrado (30/11) | El chequeo previo al alta se hizo para el nombre y no para el CUIT; el `unique` de la base era el único control |
 | DEF-017 | [PAS-84](https://linear.app/passly/issue/PAS-84) | Menor | P3 | — | El contrato OpenAPI no admitía `null` en campos opcionales ni declaraba los errores | **Esperado:** las respuestas reales cumplen el contrato. **Obtenido:** 12 violaciones de esquema y 96 códigos no documentados | Schemathesis | Cerrado (30/11) | El contrato se generó de los records y no se había contrastado con respuestas reales |
 | DEF-018 | [PAS-85](https://linear.app/passly/issue/PAS-85) | Menor | P3 | HU-15 | El mock de AFIP respondía un Fault que el WSDL no declaraba | **Esperado:** toda respuesta cumple el WSDL. **Obtenido:** `SolicitudInvalida` sin declaración en el esquema | Prueba de contrato SOAP (`contrato_wsdl.py`) | Cerrado (30/11) | El WSDL se escribió para el camino feliz y los Faults de negocio; el de validación se agregó al mock después |
+| DEF-019 | [PAS-88](https://linear.app/passly/issue/PAS-88) | Mayor | P2 | HU-15 | El comprador no veía el resultado de su factura de AFIP | **Esperado:** el detalle de la orden dice si la factura está emitida (CAE), en trámite o rechazada (motivo). **Obtenido:** el resultado solo estaba en `facturacion.factura` | Revisión de la integración SOAP contra la consigna | Cerrado (30/11) | El flujo asincrónico terminaba en la persistencia de la factura; nadie cerró el recorrido hasta el usuario |
 | DEF-020 | [PAS-86](https://linear.app/passly/issue/PAS-86) | Menor | P3 | HU-06 | "Ver detalle" de un evento en Mis entradas mostraba las entradas de toda la orden | **Esperado:** solo las entradas y el subtotal de ese evento. **Obtenido:** los QR y el total de todos los eventos de la compra | Prueba en el navegador | Cerrado (30/11) | La lista arma una tarjeta por evento, pero el enlace de todas apuntaba a la orden entera, sin decir qué evento |
 | DEF-021 | [PAS-87](https://linear.app/passly/issue/PAS-87) | Menor | P3 | HU-03 | Con Mercado Pago activo, todo pago daba 402 | **Esperado:** `APRO` aprobado en el sandbox. **Obtenido:** 402 con cualquier titular. **Workaround:** definir `PASSLY_MERCADOPAGO_EMAIL_PAGADOR` | Primera compra real contra el sandbox (PAS-62) | Cerrado (30/11) | El pagador por defecto era un `@testuser.com` que el sandbox rechaza ("Invalid users involved"); los tests usaban un servidor simulado, que no lo valida |
 
@@ -617,7 +620,7 @@ los tests o al entorno de desarrollo). Prioridad: P1 (bloquea la entrega) a P3.
 DEF-001 se reproduce con `docs/http/14-compra-fuera-de-venta.http`.
 
 **Abiertos: 1**, Menor y con workaround: DEF-014 (dos tests fallan con Java 25; el producto, la imagen y el CI
-usan Java 21). **Bloqueantes, Críticos o Mayores abiertos: 0.** De los 20, DEF-015 a DEF-018 los encontraron las
+usan Java 21). **Bloqueantes, Críticos o Mayores abiertos: 0.** De los 21, DEF-015 a DEF-018 los encontraron las
 pruebas de contrato agregadas el 30/11 (Schemathesis y la validación contra el WSDL). En Linear: filtro `Label = Bug` y `Status ≠ Done`.
 
 ---

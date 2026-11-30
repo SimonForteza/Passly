@@ -149,7 +149,7 @@ historias e issues, redactar el guion y el informe, generar el PDF y asistir con
 
 ## 8.2 Plan de IA del equipo
 
-Reglas que seguimos y que valen hasta el 07/12:
+Reglas que seguimos hasta la entrega final (30/11):
 
 1. **La IA propone, la persona decide.** Nadie mergea un cambio que no entiende. La nota del TP es
    individual y cada integrante tiene que poder explicar cualquier parte, incluidos los tests.
@@ -164,6 +164,6 @@ Reglas que seguimos y que valen hasta el 07/12:
    nota de la herramienta. Este documento se actualiza en cada entrega.
 6. **Los errores de la IA se registran** como cualquier defecto, en [`defectos.md`](../defectos.md),
    y alimentan las lecciones aprendidas del documento de testing.
-7. **Hasta el 07/12:** se usa para revisar consistencia entre la documentación y el código,
+7. **En la recta final:** se usa para revisar consistencia entre la documentación y el código,
    preparar el ensayo de G1 a G9 y redactar; las decisiones de arquitectura y la defensa oral son de
    cada integrante.

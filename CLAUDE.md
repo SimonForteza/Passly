@@ -18,8 +18,8 @@ Es el **TP Integrador de Desarrollo de Aplicaciones II** (3.4.218, comisión
 Lunes TM, 2.º cuatrimestre 2026).
 
 > **Qué falta y para cuándo: [`docs/plan-entregas.md`](docs/plan-entregas.md)** (actualizado el
-> 14/11 con la consigna nueva del profe: 2.ª entrega **16/11**, 3er checkpoint **30/11** y final
-> **07/12**). Ese archivo manda sobre el cronograma y el checklist de este documento.
+> 14/11 con la consigna nueva del profe: 2.ª entrega **16/11** y **entrega final única el 30/11**,
+> con el tag `v1.0-testing`; la fecha del 07/12 que figuraba antes no existe). Ese archivo manda sobre el cronograma y el checklist de este documento.
 
 **Lo que se evalúa no es la cantidad de código sino la calidad de las decisiones
 de arquitectura y la capacidad de defenderlas oralmente.** Cada integrante debe
@@ -809,8 +809,8 @@ por patrón, resiliencia, IA, testing, G1 a G9) están en
   **Pasó a ser obligatorio para el 30/11:** timeout de 5 s con fallback, DLQ, sin pérdida de
   mensajes con el broker apagado
 - [x] Heterogeneidad: el `ia-gateway` en Node se integra por HTTP (PAS-57)
-- [ ] Escalabilidad: escalar un componente bajo carga y medir la mejora. Para el 07/12 se mide
-  **p95 < 500 ms**
+- [ ] Escalabilidad: escalar un componente bajo carga y medir la mejora. No se escaló, pero sí se
+  midió: k6 con 50 usuarios da **p95 14 ms** en local (PAS-64)
 - [x] **2 ADR** de arquitectura: (a) monolito modular vs. microservicios, (b) esquema por
   componente vs. base por componente
 
@@ -827,8 +827,7 @@ sobre la anterior. No se puede mostrar menos que en la entrega previa.
 | Obligatoria 1 | **14/09** ✅ | Obligatoria, defensa oral | 3+ componentes andando + 1 stateful/1 stateless + 3 patrones + seguridad por rol + doc 5-8 pág |
 | Checkpoint 2 | **19/10** ✅ | Formativo, no obligatorio | Diagrama SOA + 1 proceso async real + doc funcional + manual de usuario + **prototipo Figma** |
 | **2.ª Entrega Parcial** | **16/11** | Obligatoria, en vivo | Núcleo funcionando: capas, flujo punta a punta, patrones con ADR, **State con 409**, **JWT** + rol, mensajería, primeros tests unitarios, Jira al día, feedback del diseño |
-| **3er Checkpoint** | **30/11** | Integración completa + ensayo de testing | SOAP (Fault + XXE), REST, mensajería, resiliencia, Idempotency-Key + ETag, Problem Details, **IA vía gateway**, QA designado, CI con cobertura, plan de pruebas, trazabilidad, defectos, manual, ensayo G1-G9 |
-| **Final** | **07/12** | Obligatoria, defensa individual | G1-G9 eliminatorias + ejes A-E (mín. 4 en cada uno) |
+| **Entrega final** | **30/11** | Única y última entrega: integración completa + testing. G1-G9 eliminatorias + ejes A-E (mín. 4 en cada uno), tag `v1.0-testing` | SOAP (Fault + XXE), REST, mensajería, resiliencia, Idempotency-Key + ETag, Problem Details, **IA vía gateway**, QA designado, CI con cobertura, plan de pruebas, trazabilidad, defectos, manual, ensayo G1-G9 |
 | Recuperatorio | a confirmar | — | Correcciones marcadas: qué se corrigió y dónde |
 
 **Esta tabla reemplaza a la anterior** (que tenía la Obligatoria 2 el 09/11 y el final el 21/12
@@ -876,7 +875,7 @@ passly/
 │   │                        salud, cartelera con filtro, flujo feliz (incl. republicar → 409),
 │   │                        errores (401/403/404/409), productoras, y **aislamiento entre
 │   │                        productoras** — el guion central de la demo
-│   ├── plan-entregas.md   ← QUÉ FALTA: requisitos del 16/11, 30/11 y 07/12 con estado e issue
+│   ├── plan-entregas.md   ← QUÉ FALTA: requisitos del 16/11 y del 30/11 (entrega final) con estado e issue
 │   ├── adr/               ← README (índice), ADR-001/002 (arquitectura) y ADR-003 a 007 (patrones, PAS-36)
 │   ├── mensajeria.md, accesos.md, invitaciones-y-compra-invitada.md, correcciones-ux-flujos.md
 │   ├── integraciones.md   ← inventario SOA: cada integración, canal, sync/async, estado (PAS-27)
@@ -1543,6 +1542,22 @@ al agregarlas aparecieron cuatro defectos (DEF-015 a DEF-018, todos cerrados).
   Con `framework`, Spring tomaba el primer valor y un atacante salteaba el límite cambiándolo en cada intento.
   `PruebasDeSeguridadTest.unXForwardedForInventadoNoSalteaElLimitePorIp` falla con la configuración vieja.
 
+**Cierre del 30/11: la factura llega al comprador y tres arreglos del equipo.**
+- **DEF-019 ([PAS-88](https://linear.app/passly/issue/PAS-88), Mayor):** la integración SOAP guardaba el CAE o el
+  rechazo, pero el comprador nunca lo veía. `GET /api/facturas/ordenes/{idOrden}` devuelve `PENDIENTE`,
+  `AUTORIZADA` (con CAE) o `RECHAZADA` (con motivo), solo al dueño (ajena → 404, mismo criterio que las órdenes), y
+  `EstadoDeFactura` lo muestra en el detalle de la orden. Criterio nuevo HU-15.C8. *Para el oral:* una integración
+  asincrónica no termina cuando el dato se persiste, sino cuando el usuario se entera del resultado.
+- **Comprobante en PDF por mail (Federico):** cuando AFIP autoriza, Facturación publica `FacturaAutorizada` (evento de
+  Spring, en la raíz de `facturacion`) y Notificaciones encola un mail con un PDF de demostración (PDFBox, sin validez
+  fiscal). Arista nueva `notificaciones → facturacion`; Facturación sigue sin dependencias, así que no hay ciclo.
+  El listener es síncrono y corre en la transacción que registra la autorización: el mail pendiente y la factura se
+  confirman juntos. `V5__adjuntos_correo.sql` suma el tipo MIME de cada adjunto.
+- **DEF-020 ([PAS-86](https://linear.app/passly/issue/PAS-86), Juan):** "Ver detalle" de un evento en Mis entradas
+  abría la orden entera; ahora pasa `?evento=` y muestra solo ese evento.
+- **DEF-021 ([PAS-87](https://linear.app/passly/issue/PAS-87), Juan):** con Mercado Pago activo todo pago daba 402 por
+  el email de pagador del sandbox. Ver `docs/mercado-pago.md`. El proveedor por defecto sigue siendo el mock.
+
 **Orden de implementación sugerido** (sale del grafo de dependencias):
 
 1. ~~`ServicioDeEventos` — primer componente implementado~~ ✅ hecho
@@ -1564,7 +1579,7 @@ al agregarlas aparecieron cuatro defectos (DEF-015 a DEF-018, todos cerrados).
   El de la app web ya no es una duda: **React + Vite + TypeScript, implementado en
   `frontend/` (PAS-14)**.
 - ~~**Fecha de la Entrega Final:** 21/12 o 30/11~~ **Resuelto:** el profe fijó 2.ª entrega el
-  **16/11**, 3er checkpoint el **30/11** y final el **07/12** (§6).
+  **16/11** y la entrega final, única, el **30/11** (§6). No hay entrega el 07/12.
 - ~~**Nota mínima de la final**~~ **Resuelto:** hay que cumplir G1 a G9 y sacar **al menos 4 en
   cada eje** (A 25 %, B 25 %, C 20 %, D 20 %, E 10 %). Un eje por debajo de 4 desaprueba aunque
   el promedio alcance.

@@ -50,7 +50,7 @@ Fuente editable: [`diagramas/casos-de-uso.mmd`](diagramas/casos-de-uso.mmd).
 | HU-12 · Dar de alta cuentas con permisos especiales | **Should** | Se usa para administrar la plataforma, no para vender. | ✅ | 4 |
 | HU-13 · Recibir mis entradas por mail con una cuenta | **Should** | Las entradas ya están disponibles en "Mis entradas". | ✅ | 5 |
 | HU-14 · Cancelar un evento y avisar a los compradores | **Should** | La cancelación es excepcional; el reintegro queda fuera. | ✅ | 6 |
-| HU-15 · Facturar cada orden pagada sin frenar la venta | **Should** | Obligación fiscal que puede regularizarse después: no bloquea la venta (BR-03). | ✅ | 7 |
+| HU-15 · Facturar cada orden pagada sin frenar la venta | **Should** | Obligación fiscal que puede regularizarse después: no bloquea la venta (BR-03). | ✅ | 8 |
 | HU-16 · Sugerir la descripción de un evento con IA | **Should** | Lo pide la consigna (eje E), pero el evento se puede cargar sin el asistente. | ✅ | 8 |
 
 **Won't (esta versión):** reintegros al cancelar un evento y reventa de entradas entre compradores.
@@ -236,6 +236,7 @@ La validación existe como pantalla web `/validar` y como app Android (`app-vali
 - **HU-15.C5 · Rechazo fiscal** (negativo). **Dado** AFIP responde un Fault de negocio (CUIT inválido), **cuando** Facturación lo procesa, **entonces** la factura queda `RECHAZADA` sin CAE, con el motivo, y se consulta a AFIP 1 sola vez.
 - **HU-15.C6 · AFIP con falla técnica** (negativo). **Dado** AFIP responde un Fault técnico, **cuando** Facturación reintenta, **entonces** hace 3 intentos, no deja factura y el mensaje termina en la `DLQ`.
 - **HU-15.C7 · Respuesta con DTD (XXE)** (negativo). **Dado** AFIP responde un XML con DTD, **cuando** Facturación lo procesa, **entonces** la respuesta se rechaza, no se autoriza ninguna factura y el mensaje termina en la `DLQ`.
+- **HU-15.C8 · El comprador ve el resultado** (negativo). **Dado** AFIP ya respondió por la factura de una orden, **cuando** el comprador abre el detalle de esa orden, **entonces** ve "Factura emitida" con el CAE, "AFIP rechazó la factura" con el motivo, o "en trámite" si todavía no hay respuesta; y quien pide la factura de una orden ajena recibe 404 (DEF-019).
 
 ### HU-16 · Sugerir la descripción de un evento con IA — ✅ (PAS-57)
 

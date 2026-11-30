@@ -70,4 +70,4 @@ El resto de los componentes son singletons stateless.
 
 ## Criterio de revision
 
-Revisar si hace falta escalar Ventas en mas de una instancia (el punto extra de escalabilidad del 07/12) o si se decide reservar cupo. En ambos casos, el carrito pasa a la base o a una cache y Ventas queda stateless. Este ADR se reemplaza por uno nuevo.
+Revisar si hace falta escalar Ventas en mas de una instancia (el punto extra de escalabilidad) o si se decide reservar cupo. En ambos casos, el carrito pasa a la base o a una cache y Ventas queda stateless. Este ADR se reemplaza por uno nuevo.
